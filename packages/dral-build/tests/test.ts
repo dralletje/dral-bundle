@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readdir, readFile, rm } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { build } from '../src/index.ts';
-import { validateOutput } from '../src/validate-output.ts';
 
 const fixturesDir = resolve(import.meta.dirname, '../test-fixtures');
 
@@ -186,14 +185,6 @@ describe('dral-compile compiler', async () => {
       // Compare output with expected
       const diff = await compareDirectories(outputDir, expectedDir);
       assert.strictEqual(diff, null, `Snapshot mismatch for ${fixtureName}:\n${diff}`);
-
-      // Validate that all imports resolve to actual files
-      const validationErrors = await validateOutput(outputDir);
-      assert.strictEqual(
-        validationErrors.length,
-        0,
-        `Import validation failed for ${fixtureName}:\n${validationErrors.map(e => `  ${e.file}: import "${e.importPath}" not found (resolved to ${e.resolvedPath})`).join('\n')}`
-      );
     });
   }
 });

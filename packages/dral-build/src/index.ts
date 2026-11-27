@@ -9,9 +9,21 @@ import { generateDeclarations } from './declarations.ts';
 import { packageImports, loaderFlagsIn } from 'package-loaders';
 import { nodeImportsToEsbuild } from 'node-hooks-to-esbuild';
 
+/**
+ * Where an import outside the package should point in the output instead of
+ * where it was written: a specifier to write in place of `specifier`, or
+ * undefined to leave it. `fromFile` is the importing file's path in the
+ * package (a source file, or the .d.ts written for one: the same folder).
+ * Relative and #imports specifiers are the build's own and never get here.
+ * A mapped import is written as returned and not followed: what it points
+ * at is not part of this package.
+ */
+export type MapSpecifier = (specifier: string, fromFile: string) => string | undefined;
+
 export interface BuildOptions {
   packageDir: string;
   outDir: string;
+  mapSpecifier?: MapSpecifier;
 }
 
 export interface BuildSummary {
@@ -59,6 +71,7 @@ function isCompiled(file: string): boolean {
  */
 export async function build(options: BuildOptions): Promise<BuildSummary> {
   const { packageDir, outDir } = options;
+  const mapSpecifier: MapSpecifier = options.mapSpecifier ?? (() => undefined);
 
   // Loaders in NODE_OPTIONS would apply to whatever Node runs, this build
   // included, but the build does not take them for the package's: fail
@@ -100,7 +113,7 @@ export async function build(options: BuildOptions): Promise<BuildSummary> {
   let next = [...new Set(entries.map((entry) => entry.path))];
   while (next.length > 0) {
     for (const file of next) reached.add(file);
-    const references = await Promise.all(next.map(file => compileFile(file, packageDir, outDir, packageJson, target, loaderPlugins)));
+    const references = await Promise.all(next.map(file => compileFile(file, packageDir, outDir, packageJson, target, loaderPlugins, mapSpecifier)));
     next = [...new Set(references.flat())].filter((file) => !reached.has(file));
   }
   const files = [...reached].sort();
@@ -119,7 +132,7 @@ export async function build(options: BuildOptions): Promise<BuildSummary> {
   }
 
   // Generate TypeScript declarations
-  await generateDeclarations(packageDir, outDir, files);
+  await generateDeclarations(packageDir, outDir, files, packageJson, mapSpecifier);
   
   // Rewrite the package.json for the output
   await rewritePackageJson(packageDir, outDir);

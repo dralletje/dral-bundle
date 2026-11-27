@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname, extname } from 'node:path';
 import { rewriteUrlReferences, checkDynamicImports } from './url-references.ts';
 import { resolveSpecifier, checkReachedFile } from './reach.ts';
+import type { MapSpecifier } from './index.ts';
 
 /**
  * esbuild plugin that rewrites .ts/.tsx import paths to .js
@@ -15,11 +16,21 @@ import { resolveSpecifier, checkReachedFile } from './reach.ts';
  *
  * Imports a loader plugin (earlier in the list) resolves never get here, so
  * a file a loader inlines is not followed.
+ *
+ * A bare specifier `mapSpecifier` maps is written as it returns, and not
+ * pushed: it is not a file of this package.
  */
-function rewritePathsPlugin(specifiers: string[]): esbuild.Plugin {
+function rewritePathsPlugin(specifiers: string[], fromFile: string, mapSpecifier: MapSpecifier): esbuild.Plugin {
   return {
   name: 'rewrite-ts-paths',
   setup(build) {
+    // Bare specifiers the caller points elsewhere
+    build.onResolve({ filter: /^[^.#]/ }, (args) => {
+      if (args.kind === 'entry-point') return;
+      const mapped = mapSpecifier(args.path, fromFile);
+      if (mapped === undefined) return;
+      return { path: mapped, external: true };
+    });
     // Rewrite .ts/.tsx imports to .js and mark external
     build.onResolve({ filter: /\.tsx?$/ }, (args) => {
       if (args.kind === 'entry-point') return;
@@ -51,6 +62,7 @@ export async function compileFile(
   packageJson: any,
   target: string = 'esnext',
   extraPlugins: esbuild.Plugin[] = [],
+  mapSpecifier: MapSpecifier = () => undefined,
 ): Promise<string[]> {
   const fullPath = join(packageDir, filePath);
   const ext = extname(filePath);
@@ -95,7 +107,7 @@ export async function compileFile(
       jsx: 'automatic',
       sourcemap: 'external',
       outfile: outputPath,
-      plugins: [...extraPlugins, rewritePathsPlugin(specifiers)],
+      plugins: [...extraPlugins, rewritePathsPlugin(specifiers, filePath, mapSpecifier)],
     });
 
     // Extract outputs

@@ -4,8 +4,5 @@
   "private": true,
   "type": "module",
   "main": "src/index.js",
-  "dependencies": {
-    "lodash": "^4.17.21"
-  },
   "types": "src/index.d.ts"
 }

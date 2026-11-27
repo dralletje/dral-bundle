@@ -21,11 +21,14 @@ await build({
 });
 ```
 
+`mapSpecifier(specifier, fromFile)` (optional) points imports outside the package somewhere else in the output: return the specifier to write, or `undefined` to leave it. It is asked about bare specifiers only (not relative or `#` ones), in the JavaScript and in the declarations; `fromFile` is the importing file's path in the package. A mapped import is not followed. dral-bundle uses it to point imports of vendored packages at `vendor/`.
+
 ## What it handles
 
 - Strips TypeScript types via esbuild (file-by-file, no bundling)
-- Rewrites `.ts`/`.tsx` import paths to `.js`
+- Rewrites `.ts`/`.tsx` import paths to `.js`, in the JavaScript (through esbuild) and in the declarations (through oxc-parser's syntax tree: imports, exports, `import()` types and `declare module` augmentations)
 - Generates `.d.ts` declaration files via `tsc`, using each file's nearest `tsconfig.json`, or `@dral/tsconfig/modern` for a file without one. JavaScript gets inferred declarations, JSDoc included. Type errors are warnings; a tsconfig that cannot be loaded fails the build
+- Ships the hand-written `.d.ts` files the declarations reach (through relative imports, `./x.js` meaning `./x.d.ts`, and `#imports`), following them into each other; a declaration import that points at no declarations in the package fails the build
 - Rewrites `package.json` fields (`main`, `bin`, `exports`, `imports`, `module`, `types`) for output
 - Preserves `"use client"` / `"use server"` directives
 - Preserves shebangs and sets executable permissions on `bin` files

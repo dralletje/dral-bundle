@@ -1,16 +1,18 @@
 import semver from 'semver';
 import type { WorkspaceMember } from './workspace.ts';
 
+export type DependencyField = 'dependencies' | 'peerDependencies' | 'optionalDependencies';
+
 /**
- * Collect all external (non-workspace) dependencies from a package.json
+ * Collect all external (non-workspace) dependencies in one field of a package.json
  * A dependency is external if its version specifier does NOT start with 'workspace:'
  *
  * @param pkgJson - The package.json object
  * @returns Record mapping dependency names to their version specifiers
  */
-function getExternalDeps(pkgJson: any): Record<string, string> {
+function getExternalDeps(pkgJson: any, field: DependencyField): Record<string, string> {
   const externalDeps: Record<string, string> = {};
-  const dependencies = pkgJson.dependencies || {};
+  const dependencies = pkgJson[field] || {};
 
   for (const [depName, depVersion] of Object.entries(dependencies)) {
     if (typeof depVersion === 'string' && !depVersion.startsWith('workspace:')) {
@@ -77,13 +79,14 @@ function getStricterRange(range1: string, range2: string): string {
  */
 export function checkVersionConflicts(
   targetPkgJson: any,
-  workspaceDeps: WorkspaceMember[]
+  workspaceDeps: WorkspaceMember[],
+  field: DependencyField,
 ): void {
   // Collect all external dependencies with their sources
   const depSources: Record<string, Array<{ pkgName: string; version: string }>> = {};
 
   // Add target package's external dependencies
-  const targetExternalDeps = getExternalDeps(targetPkgJson);
+  const targetExternalDeps = getExternalDeps(targetPkgJson, field);
   const targetPkgName = targetPkgJson.name || 'target-package';
 
   for (const [depName, depVersion] of Object.entries(targetExternalDeps)) {
@@ -98,7 +101,7 @@ export function checkVersionConflicts(
 
   // Add workspace dependencies' external dependencies
   for (const member of workspaceDeps) {
-    const externalDeps = getExternalDeps(member.packageJson);
+    const externalDeps = getExternalDeps(member.packageJson, field);
     const memberName = member.packageJson.name || member.dir;
 
     for (const [depName, depVersion] of Object.entries(externalDeps)) {
@@ -146,7 +149,7 @@ export function checkVersionConflicts(
 
   // If there are conflicts, throw an error with details
   if (conflicts.length > 0) {
-    let errorMessage = 'Version conflicts detected in external dependencies:\n\n';
+    let errorMessage = `Version conflicts detected in external ${field}:\n\n`;
 
     for (const { depName, sources } of conflicts) {
       errorMessage += `  ${depName}:\n`;
@@ -173,13 +176,14 @@ export function checkVersionConflicts(
  */
 export function mergeExternalDeps(
   targetPkgJson: any,
-  workspaceDeps: WorkspaceMember[]
+  workspaceDeps: WorkspaceMember[],
+  field: DependencyField,
 ): Record<string, string> {
   // Collect all external dependencies with their sources
   const depVersions: Record<string, string[]> = {};
 
   // Add target package's external dependencies
-  const targetExternalDeps = getExternalDeps(targetPkgJson);
+  const targetExternalDeps = getExternalDeps(targetPkgJson, field);
 
   for (const [depName, depVersion] of Object.entries(targetExternalDeps)) {
     if (!depVersions[depName]) {
@@ -190,7 +194,7 @@ export function mergeExternalDeps(
 
   // Add workspace dependencies' external dependencies
   for (const member of workspaceDeps) {
-    const externalDeps = getExternalDeps(member.packageJson);
+    const externalDeps = getExternalDeps(member.packageJson, field);
 
     for (const [depName, depVersion] of Object.entries(externalDeps)) {
       if (!depVersions[depName]) {

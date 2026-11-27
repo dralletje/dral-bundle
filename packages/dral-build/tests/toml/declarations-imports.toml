@@ -1,0 +1,140 @@
+[options]
+declarations = true
+
+[[tests]]
+name = "declarations point every relative .ts/.tsx module specifier at .js, and leave #imports and strings alone"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "declaration-imports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "imports": { "#shape": "./src/shape.ts" }
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true, "jsx": "react-jsx", "skipLibCheck": true } }
+"""
+"src/index.ts" = """
+import type { Shape } from '#shape';
+import { makePoint } from './point.ts';
+
+export * from './point.ts';
+export { Badge } from './badge.tsx';
+export type Hand = import('./shape.ts').Shape;
+
+export const origin = makePoint();
+export const lazy = () => import('./point.ts');
+export const label = "from './not-a-path.ts'";
+
+export function area(shape: Shape): number {
+  return shape.size;
+}
+
+declare module './point.ts' {
+  interface Point {
+    tag?: string;
+  }
+}
+"""
+"src/point.ts" = """
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export function makePoint(): Point {
+  return { x: 0, y: 0 };
+}
+"""
+"src/shape.ts" = """
+export interface Shape {
+  size: number;
+}
+"""
+"src/badge.tsx" = """
+export function Badge() {
+  return <span />;
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "declaration-imports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "imports": {
+    "#shape": "./src/shape.js"
+  },
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import { makePoint } from "./point.js";
+export * from "./point.js";
+import { Badge } from "./badge.js";
+var origin = makePoint();
+var lazy = () => import("./point.js");
+var label = "from './not-a-path.ts'";
+function area(shape) {
+  return shape.size;
+}
+export {
+  Badge,
+  area,
+  label,
+  lazy,
+  origin
+};
+"""
+"src/index.d.ts" = """
+import type { Shape } from '#shape';
+export * from './point.js';
+export { Badge } from './badge.js';
+export type Hand = import('./shape.js').Shape;
+export declare const origin: import("./point.js").Point;
+export declare const lazy: () => Promise<typeof import("./point.js")>;
+export declare const label = "from './not-a-path.ts'";
+export declare function area(shape: Shape): number;
+declare module './point.js' {
+    interface Point {
+        tag?: string;
+    }
+}
+"""
+"src/point.js" = """
+function makePoint() {
+  return { x: 0, y: 0 };
+}
+export {
+  makePoint
+};
+"""
+"src/point.d.ts" = """
+export interface Point {
+    x: number;
+    y: number;
+}
+export declare function makePoint(): Point;
+"""
+"src/shape.d.ts" = """
+export interface Shape {
+    size: number;
+}
+"""
+"src/badge.js" = """
+import { jsx } from "react/jsx-runtime";
+function Badge() {
+  return /* @__PURE__ */ jsx("span", {});
+}
+export {
+  Badge
+};
+"""
+"src/badge.d.ts" = """
+export declare function Badge(): any;
+"""

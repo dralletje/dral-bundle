@@ -28,10 +28,13 @@ const summary = await bundle({
 
 ## What it handles
 
-- Discovers the pnpm workspace root and all workspace members
-- Resolves transitive workspace dependencies (walks `dependencies`, not `devDependencies`)
-- Vendors private workspace packages into `out/vendor/<name>/`
-- Rewrites imports to use `#workspace/` subpath import aliases
-- Merges external dependencies across vendored packages, picking the stricter compatible semver range
-- Detects and reports incompatible version conflicts
-- Falls back to plain compilation when no workspace dependencies exist
+dral-bundle puts three packages together:
+
+- [`workspace-plan`](../workspace-plan) decides what goes in: the private workspace packages the package reaches (through `dependencies`, transitively), and the `dependencies`, `peerDependencies` (with `peerDependenciesMeta`) and `optionalDependencies` of the published package.json (external ones merged to the stricter semver range, conflicts reported; public workspace packages as `^<version>`), so no `workspace:` is left
+- [`@dral/build`](../dral-build) compiles the package into `out/`, and each private workspace package into `out/vendor/<name>/`
+- [`package-exports`](../package-exports) resolves each import of a vendored package (`lib`, `lib/greet`) through that package's own `exports` (or `main`), and dral-build writes it as a relative path to the compiled file, in the JavaScript and in the declarations
+
+Each vendored package keeps its own package.json (for `"type"` and its own `#imports`), without `dependencies`: those are installed through the bundle's package.json.
+
+- A deep import into a vendored package without `exports` (`lib/src/x.ts`) fails: only what `exports` or `main` reach is compiled
+- Without workspace dependencies it is a plain `@dral/build` build

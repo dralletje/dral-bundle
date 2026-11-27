@@ -1,0 +1,115 @@
+[options]
+declarations = true
+
+[[tests]]
+name = "hand-written .d.ts files the declarations reach are shipped, also through each other and #imports"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "handwritten-declarations-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "imports": { "#types": "./src/types.d.ts" }
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"src/index.ts" = """
+import type { Ambient } from './ambient.d.ts';
+import type { Named } from '#types';
+
+export function describe(value: Ambient, named: Named): string {
+  return `${value.extra} ${named.name}`;
+}
+"""
+"src/ambient.d.ts" = """
+import type { More } from './more.js';
+
+export interface Ambient extends More {
+  extra: number;
+}
+"""
+"src/more.d.ts" = """
+export interface More {
+  more: boolean;
+}
+"""
+"src/types.d.ts" = """
+export interface Named {
+  name: string;
+}
+"""
+"src/unused.d.ts" = """
+export interface Unused {}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "handwritten-declarations-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "imports": {
+    "#types": "./src/types.d.ts"
+  },
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function describe(value, named) {
+  return `${value.extra} ${named.name}`;
+}
+export {
+  describe
+};
+"""
+"src/index.d.ts" = """
+import type { Ambient } from './ambient.d.ts';
+import type { Named } from '#types';
+export declare function describe(value: Ambient, named: Named): string;
+"""
+"src/ambient.d.ts" = """
+import type { More } from './more.js';
+
+export interface Ambient extends More {
+  extra: number;
+}
+"""
+"src/more.d.ts" = """
+export interface More {
+  more: boolean;
+}
+"""
+"src/types.d.ts" = """
+export interface Named {
+  name: string;
+}
+"""
+
+[[tests]]
+name = "fails when declarations point at a file with no declarations in the package"
+throws = "which has no declarations in the package"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "missing-declarations-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"src/index.ts" = """
+import type { Gone } from './gone.d.ts';
+
+export function use(value: Gone): Gone {
+  return value;
+}
+"""

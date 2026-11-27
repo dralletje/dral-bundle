@@ -1,0 +1,25 @@
+{
+  "name": "workspace-plan",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test 'test/**/*.test.ts'",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "glob": "^13.0.6",
+    "semver": "^7.7.2",
+    "yaml": "^2.7.1"
+  },
+  "devDependencies": {
+    "@dral/tsconfig": "^1.8.0",
+    "@tsconfig/node26": "^26.0.2",
+    "@types/node": "^26.6.11",
+    "@types/semver": "^7.7.0",
+    "typescript": "^7.0.2"
+  }
+}

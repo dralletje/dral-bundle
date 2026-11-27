@@ -255,15 +255,12 @@ importers:
       '@dral/build':
         specifier: workspace:*
         version: link:../dral-build
-      glob:
-        specifier: ^13.0.6
-        version: 13.0.6
-      semver:
-        specifier: ^7.7.2
-        version: 7.7.4
-      yaml:
-        specifier: ^2.7.1
-        version: 2.8.2
+      package-exports:
+        specifier: workspace:*
+        version: link:../package-exports
+      workspace-plan:
+        specifier: workspace:*
+        version: link:../workspace-plan
     devDependencies:
       '@dral/tsconfig':
         specifier: ^1.8.0
@@ -274,9 +271,6 @@ importers:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
-      '@types/semver':
-        specifier: ^7.7.0
-        version: 7.7.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -318,6 +312,21 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/package-exports:
+    devDependencies:
+      '@dral/tsconfig':
+        specifier: ^1.8.0
+        version: 1.8.0
+      '@tsconfig/node26':
+        specifier: ^26.0.2
+        version: 26.0.2
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/package-loaders:
     devDependencies:
       '@dral/tsconfig':
@@ -329,6 +338,34 @@ importers:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/workspace-plan:
+    dependencies:
+      glob:
+        specifier: ^13.0.6
+        version: 13.0.6
+      semver:
+        specifier: ^7.7.2
+        version: 7.7.4
+      yaml:
+        specifier: ^2.7.1
+        version: 2.8.2
+    devDependencies:
+      '@dral/tsconfig':
+        specifier: ^1.8.0
+        version: 1.8.0
+      '@tsconfig/node26':
+        specifier: ^26.0.2
+        version: 26.0.2
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      '@types/semver':
+        specifier: ^7.7.0
+        version: 7.7.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

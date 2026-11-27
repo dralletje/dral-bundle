@@ -1,10 +1,8 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join, posix } from 'node:path';
 import { build } from '@dral/build';
-import { findWorkspaceRoot, discoverWorkspaceMembers } from './workspace.ts';
-import { resolveWorkspaceDeps } from './resolve-deps.ts';
-import { checkVersionConflicts, mergeExternalDeps } from './version-check.ts';
-import { vendorDeps } from './vendor.ts';
+import { planWorkspace } from 'workspace-plan';
+import { vendoredImports } from './vendored-imports.ts';
 
 export interface BundleOptions {
   packageDir: string;
@@ -18,101 +16,77 @@ export interface BundleSummary {
 }
 
 /**
- * Check if a package.json has any workspace: dependencies
- * @param pkgJson - The package.json object
- * @returns true if any dependency uses the workspace: protocol
- */
-function hasWorkspaceDeps(pkgJson: any): boolean {
-  const dependencies = pkgJson.dependencies || {};
-
-  for (const [, depVersion] of Object.entries(dependencies)) {
-    if (typeof depVersion === 'string' && depVersion.startsWith('workspace:')) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-/**
- * Bundle a package in a pnpm workspace, compiling it and vendoring
- * its private workspace dependencies into a single distributable package.
+ * Bundle a package in a pnpm workspace into one publishable package: the
+ * package compiled by dral-build, with every private workspace package it
+ * reaches compiled into `vendor/<name>/` and its imports pointed there, and
+ * a package.json that depends on what those need instead (see
+ * workspace-plan).
  *
- * If the package has no workspace dependencies, this acts as a drop-in
- * replacement for dral-compile's build() function.
+ * Without workspace dependencies it is dral-build's build().
  */
 export async function bundle(options: BundleOptions): Promise<BundleSummary> {
   const { packageDir, outDir } = options;
 
-  // 1. Read target package.json
-  const packageJsonPath = join(packageDir, 'package.json');
-  const packageJsonContent = await readFile(packageJsonPath, 'utf-8');
-  const targetPkgJson = JSON.parse(packageJsonContent);
+  const packageJson = JSON.parse(await readFile(join(packageDir, 'package.json'), 'utf-8'));
+  console.log(`Bundling ${packageJson.name || packageDir}...`);
 
-  console.log(`Bundling ${targetPkgJson.name || packageDir}...`);
-
-  // 2. Check if package has workspace dependencies
-  if (!hasWorkspaceDeps(targetPkgJson)) {
-    console.log(`  No workspace dependencies found, using dral-compile directly`);
+  const plan = await planWorkspace(packageDir);
+  if (plan.kind === 'standalone') {
+    console.log(`  No workspace dependencies found, using dral-build directly`);
     const buildSummary = await build({ packageDir, outDir });
-    return {
-      filesCompiled: buildSummary.filesCompiled,
-      vendoredPackages: [],
-      outDir,
-    };
+    return { filesCompiled: buildSummary.filesCompiled, vendoredPackages: [], outDir };
   }
 
-  // 3. Discover workspace members
-  const workspaceRoot = findWorkspaceRoot(packageDir);
-  if (!workspaceRoot) {
-    throw new Error(
-      `Package has workspace: dependencies but no pnpm-workspace.yaml was found ` +
-      `in any parent directory of ${packageDir}.`
-    );
-  }
-  console.log(`  Workspace root: ${workspaceRoot}`);
-
-  const members = await discoverWorkspaceMembers(workspaceRoot);
-  console.log(`  Found ${members.size} workspace members`);
-
-  // 3.5. Validate that the target package is itself a member of the workspace
-  if (!members.has(targetPkgJson.name)) {
-    throw new Error(
-      `Package "${targetPkgJson.name}" has workspace: dependencies but is not listed as a member of the workspace at ${workspaceRoot}. Add it to pnpm-workspace.yaml.`
-    );
+  console.log(`  Workspace root: ${plan.workspaceRoot}`);
+  const vendoredNames: string[] = plan.vendored.map((member) => member.packageJson.name);
+  if (vendoredNames.length > 0) {
+    console.log(`  Vendoring: ${vendoredNames.join(', ')}`);
   }
 
-  // 4. Resolve transitive workspace dependencies
-  const workspaceDeps = resolveWorkspaceDeps(targetPkgJson, members);
-  if (workspaceDeps.length > 0) {
-    console.log(`  Workspace dependencies: ${workspaceDeps.map(d => d.packageJson.name).join(', ')}`);
-  }
-
-
-
-  // 5. Check for version conflicts among external dependencies
-  checkVersionConflicts(targetPkgJson, workspaceDeps);
-  const mergedExternalDeps = mergeExternalDeps(targetPkgJson, workspaceDeps);
-
-  // 6. Compile the target package with dral-compile
-  console.log(`  Compiling ${targetPkgJson.name || 'target'}...`);
-  const buildSummary = await build({ packageDir, outDir });
-
-  // 7. Vendor private workspace dependencies
-  const vendoredPackages = await vendorDeps({
+  // The package first: build() empties outDir
+  console.log(`  Compiling ${packageJson.name || 'target'}...`);
+  const buildSummary = await build({
+    packageDir,
     outDir,
-    workspaceDeps,
-    targetPkgJson,
-    mergedExternalDeps,
+    mapSpecifier: vendoredImports('', plan.vendored),
   });
 
-  if (vendoredPackages.length > 0) {
-    console.log(`  Vendored: ${vendoredPackages.join(', ')}`);
+  for (const member of plan.vendored) {
+    const outputFolder = posix.join('vendor', member.packageJson.name);
+    try {
+      await build({
+        packageDir: member.dir,
+        outDir: join(outDir, outputFolder),
+        mapSpecifier: vendoredImports(outputFolder, plan.vendored),
+      });
+    } catch (error) {
+      throw new Error(
+        `Failed to compile private workspace dependency "${member.packageJson.name}" from ${member.dir}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+
+    // Its package.json stays: it gives its files "type" and "imports". Its
+    // dependencies are installed through the bundle's own package.json.
+    const vendoredPackageJsonPath = join(outDir, outputFolder, 'package.json');
+    const vendoredPackageJson = JSON.parse(await readFile(vendoredPackageJsonPath, 'utf-8'));
+    delete vendoredPackageJson.dependencies;
+    await writeFile(vendoredPackageJsonPath, JSON.stringify(vendoredPackageJson, null, 2) + '\n', 'utf-8');
   }
 
-  return {
-    filesCompiled: buildSummary.filesCompiled,
-    vendoredPackages,
-    outDir,
-  };
+  const outputPackageJsonPath = join(outDir, 'package.json');
+  const outputPackageJson = JSON.parse(await readFile(outputPackageJsonPath, 'utf-8'));
+  outputPackageJson.dependencies = plan.dependencies;
+  // Only present when there is something in them, as npm writes them
+  for (const field of ['peerDependencies', 'peerDependenciesMeta', 'optionalDependencies'] as const) {
+    if (Object.keys(plan[field]).length > 0) {
+      outputPackageJson[field] = plan[field];
+    } else {
+      delete outputPackageJson[field];
+    }
+  }
+  await writeFile(outputPackageJsonPath, JSON.stringify(outputPackageJson, null, 2) + '\n', 'utf-8');
+
+  return { filesCompiled: buildSummary.filesCompiled, vendoredPackages: vendoredNames, outDir };
 }

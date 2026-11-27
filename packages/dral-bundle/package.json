@@ -9,17 +9,15 @@
   },
   "scripts": {
     "build": "node src/cli.ts .",
-    "test": "node --test tests/test.ts",
+    "test": "node --test tests/test.ts 'tests/*.test.ts'",
     "typecheck": "tsc -p src/tsconfig.json && tsc -p tests/tsconfig.json"
   },
   "dependencies": {
     "@dral/build": "workspace:*",
-    "glob": "^13.0.6",
-    "yaml": "^2.7.1",
-    "semver": "^7.7.2"
+    "package-exports": "workspace:*",
+    "workspace-plan": "workspace:*"
   },
   "devDependencies": {
-    "@types/semver": "^7.7.0",
     "typescript": "^7.0.2",
     "@dral/tsconfig": "^1.8.0",
     "@tsconfig/node26": "^26.0.2",

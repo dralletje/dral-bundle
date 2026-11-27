@@ -4,8 +4,5 @@
   "type": "module",
   "main": "src/index.js",
   "dependencies": {},
-  "types": "src/index.d.ts",
-  "imports": {
-    "#workspace/helper-lib": "./vendor/helper-lib/src/index.js"
-  }
+  "types": "src/index.d.ts"
 }

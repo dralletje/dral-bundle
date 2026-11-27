@@ -2,9 +2,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
- * Rewrite a path from .ts/.tsx to .js
+ * Rewrite a path from .ts/.tsx to .js. A .d.ts is shipped as it is.
  */
 function rewritePath(path: string): string {
+  if (/\.d\.[mc]?tsx?$/.test(path)) return path;
   return path.replace(/\.tsx?$/, '.js');
 }
 

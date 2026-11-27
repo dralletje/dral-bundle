@@ -1,0 +1,19 @@
+{
+  "name": "package-exports",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test 'test/**/*.test.ts'",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json"
+  },
+  "devDependencies": {
+    "@dral/tsconfig": "^1.8.0",
+    "@tsconfig/node26": "^26.0.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

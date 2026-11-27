@@ -1,4 +1,4 @@
-import { greet } from "#workspace/helper-lib";
+import { greet } from "../vendor/helper-lib/src/index.js";
 function main() {
   return greet("world");
 }

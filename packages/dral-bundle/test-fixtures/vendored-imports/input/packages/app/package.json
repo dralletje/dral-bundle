@@ -1,0 +1,19 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/root.ts",
+    "./subpath": "./src/subpath.ts",
+    "./vendored-subpath": "./src/vendored-subpath.ts",
+    "./own-imports": "./src/own-imports.ts"
+  },
+  "dependencies": {
+    "lib": "workspace:*",
+    "mid": "workspace:*",
+    "own": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0"
+  }
+}

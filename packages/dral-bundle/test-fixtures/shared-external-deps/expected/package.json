@@ -6,8 +6,5 @@
   "dependencies": {
     "lodash": "^4.17.21"
   },
-  "types": "src/index.d.ts",
-  "imports": {
-    "#workspace/lib": "./vendor/lib/src/index.js"
-  }
+  "types": "src/index.d.ts"
 }
