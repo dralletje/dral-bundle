@@ -16,8 +16,11 @@ src/
   rewrite-imports.ts      Regex-based .ts/.tsx -> .js path rewriting for .d.ts files only.
   rewrite-package-json.ts Rewrites package.json fields (main, bin, exports, imports, module, types) for
                           output. Adds types condition to subpath exports. Strips devDependencies/scripts.
-  declarations.ts         Runs tsc per nearest tsconfig.json (see Declarations below), then calls
-                          rewrite-imports on generated .d.ts.
+  declarations.ts         Calls the incubator module below, then rewrite-imports on generated .d.ts.
+  incubator/
+    project-declarations.ts  Standalone: tsc per nearest tsconfig.json (see Declarations below).
+                          Imported as #incubator/project-declarations.ts; a candidate for its own
+                          package once something besides dral-build needs it.
   bin-handler.ts          Adds shebangs if missing, chmod 755 on bin files.
   validate-output.ts      Validates all relative imports in output .js files resolve to real files.
                           Used at test time, not during the build itself.
