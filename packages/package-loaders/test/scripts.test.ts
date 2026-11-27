@@ -1,66 +1,65 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { extractLoaders, loaderFlagsIn } from '../src/extract-loaders.ts';
-import { build } from '../src/index.ts';
+import { scriptLoaders, loaderFlagsIn } from '../src/scripts.ts';
 
-describe('extractLoaders', () => {
+describe('scriptLoaders: --import', () => {
   it('extracts --import with space-separated value', () => {
     const input = 'node --import ./loaders/register.ts app.ts';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, ['./loaders/register.ts']);
   });
 
   it('extracts --import with equals-separated value', () => {
     const input = 'node --import=./loaders/register.ts app.ts';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, ['./loaders/register.ts']);
   });
 
   it('extracts multiple --import flags', () => {
     const input = 'node --import ./loader1.ts --import ./loader2.ts app.ts';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, ['./loader1.ts', './loader2.ts']);
   });
 
   it('extracts mixed --import styles', () => {
     const input = 'node --import ./loader1.ts --import=./loader2.ts app.ts';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, ['./loader1.ts', './loader2.ts']);
   });
 
   it('returns empty array for command without --import', () => {
     const input = 'node app.ts';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, []);
   });
 
   it('returns empty array for empty string', () => {
     const input = '';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, []);
   });
 
   it('ignores --import at end of command with no value', () => {
     const input = 'node --import';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, []);
   });
 
   it('deduplicates identical loader paths', () => {
     const input = 'node --import ./loader.ts --import ./loader.ts app.ts';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, ['./loader.ts']);
   });
 
   it('handles realistic npm script with other flags', () => {
     const input = "node --import ./loaders/css-register.ts --experimental-vm-modules --test 'tests/**/*.test.ts'";
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, ['./loaders/css-register.ts']);
   });
 
   it('handles tsx or ts-node style commands', () => {
     const input = 'tsx --import ./register.ts src/index.ts';
-    const result = extractLoaders(input);
+    const result = scriptLoaders(input).imports;
     assert.deepStrictEqual(result, ['./register.ts']);
   });
 });
@@ -82,18 +81,20 @@ describe('loaderFlagsIn', () => {
   });
 });
 
-describe('build with loaders in NODE_OPTIONS', () => {
-  it('fails, naming the flags', async () => {
-    const before = process.env.NODE_OPTIONS;
-    process.env.NODE_OPTIONS = '--no-warnings --import tsx';
-    try {
-      await assert.rejects(
-        build({ packageDir: '/nonexistent', outDir: '/nonexistent/out' }),
-        /NODE_OPTIONS has --import tsx\. dral-build does not take loaders from NODE_OPTIONS/,
-      );
-    } finally {
-      if (before === undefined) delete process.env.NODE_OPTIONS;
-      else process.env.NODE_OPTIONS = before;
-    }
+
+describe('scriptLoaders: other loader flags', () => {
+  it('reports --require, --loader and --experimental-loader in any command', () => {
+    assert.deepStrictEqual(
+      scriptLoaders('mocha --require ./setup.cjs && node --loader ./l.mjs --experimental-loader=./e.mjs app.js').other,
+      ['--require ./setup.cjs', '--loader ./l.mjs', '--experimental-loader=./e.mjs'],
+    );
+  });
+
+  it('reports -r only in a node command', () => {
+    assert.deepStrictEqual(scriptLoaders('rm -r dist && node -r ./setup.cjs app.js').other, ['-r ./setup.cjs']);
+  });
+
+  it('finds --import across chained commands', () => {
+    assert.deepStrictEqual(scriptLoaders('tsc && node --import ./a.mjs x.js; node --import=./b.mjs y.js').imports, ['./a.mjs', './b.mjs']);
   });
 });

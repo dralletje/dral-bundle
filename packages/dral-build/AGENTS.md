@@ -33,20 +33,16 @@ src/
   bin-handler.ts          Adds shebangs if missing, chmod 755 on bin files.
   validate-output.ts      Validates all relative imports in output .js files resolve to real files.
                           Used at test time, not during the build itself.
-  extract-loaders.ts      Parses --import flags from package.json scripts to find Node.js loader hooks.
-                          Loaders are converted to esbuild plugins via node-esm-loader-to-esbuild.
-  node-config.ts          nodeOptions.import from node.config.json at the package root. Applied before
-                          the scripts' --import flags, in one chain, as node --config-file does. The
-                          versioned "configs" form, require and experimental-loader fail the build
-                          (not supported yet). Loader flags in NODE_OPTIONS fail the build
-                          (loaderFlagsIn in extract-loaders.ts).
+                          Loaders: index.ts asks the package-loaders package which --import loaders
+                          Node would apply (node.config.json, then scripts) and applies them through
+                          node-esm-loader-to-esbuild. Loader flags in NODE_OPTIONS fail the build.
 
 tests/
   test.ts                 Snapshot tests over test-fixtures/: builds each fixture, compares output vs
                           expected byte-for-byte, then validates all imports resolve.
   toml.test.ts            Runs every tests/toml/*.toml case through build() with @dral/toml-tests.
   toml/*.toml             Small cases written inline: input files and expected output files.
-  extract-loaders.test.ts Unit tests for extract-loaders.ts.
+  node-options.test.ts    build() fails on loader flags in NODE_OPTIONS.
 
 test-fixtures/            Cases too big for TOML, or that need source maps and real files.
   .gitignore              Ignores */output/ directories.

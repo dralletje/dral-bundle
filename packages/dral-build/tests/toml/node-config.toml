@@ -195,3 +195,19 @@ export {
   message
 };
 """
+
+[[tests]]
+name = "fails on --require in a package.json script"
+throws = 'package\.json script "test" has --require \./setup\.cjs: only --import loaders are supported yet'
+
+[tests.input]
+"package.json" = """
+{
+  "name": "script-require-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": { "clean": "rm -r dist", "test": "node --require ./setup.cjs --test" }
+}
+"""
+"src/index.js" = "export const a = 1;\n"

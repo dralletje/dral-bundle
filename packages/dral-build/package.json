@@ -27,7 +27,8 @@
     "esbuild": "^0.28.2",
     "glob": "^13.0.6",
     "node-esm-loader-to-esbuild": "workspace:*",
-    "oxc-parser": "^0.160.0"
+    "oxc-parser": "^0.160.0",
+    "package-loaders": "workspace:*"
   },
   "devDependencies": {
     "@dral/toml-tests": "^5.2.0",

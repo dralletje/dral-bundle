@@ -6,8 +6,7 @@ import { compileFile } from './compile.ts';
 import { rewritePackageJson } from './rewrite-package-json.ts';
 import { handleBinFiles } from './bin-handler.ts';
 import { generateDeclarations } from './declarations.ts';
-import { extractLoaders, loaderFlagsIn } from './extract-loaders.ts';
-import { nodeConfigImports } from './node-config.ts';
+import { packageImports, loaderFlagsIn } from 'package-loaders';
 import { nodeImportsToEsbuild } from 'node-esm-loader-to-esbuild';
 
 export interface BuildOptions {
@@ -37,36 +36,17 @@ function getNodeTarget(packageJson: any): string {
 }
 
 /**
- * Find the package's --import loaders and create an esbuild plugin that
- * applies them, as Node would.
- *
- * Like `node --config-file`, `nodeOptions.import` from node.config.json
- * comes first, then the --import flags of package.json scripts (all
- * scripts, in order). They run in that order in one worker, so their hooks
- * chain as in Node. Each is resolved from the package folder, as Node
- * resolves --import from the working directory: a path ("./register.ts") or
- * a package name ("tsx") alike. A module listed twice runs once.
- *
- * NODE_OPTIONS is not read: it belongs to whoever runs the build, not to
- * the package. Loader flags in it fail the build (see build()).
+ * An esbuild plugin applying the --import loaders Node would apply to the
+ * package (see package-loaders: node.config.json first, then scripts), in
+ * one chain, resolved from the package folder.
  */
 async function extractLoaderPlugins(
   packageDir: string,
   packageJson: any,
 ): Promise<import('esbuild').Plugin[]> {
-  const specifiers = new Set<string>(await nodeConfigImports(packageDir));
-  const scripts = packageJson.scripts;
-  if (scripts && typeof scripts === 'object') {
-    for (const scriptCommand of Object.values(scripts)) {
-      if (typeof scriptCommand !== 'string') continue;
-      for (const loader of extractLoaders(scriptCommand)) {
-        specifiers.add(loader);
-      }
-    }
-  }
-
-  if (specifiers.size === 0) return [];
-  return [nodeImportsToEsbuild([...specifiers], packageDir)];
+  const specifiers = await packageImports(packageDir, packageJson);
+  if (specifiers.length === 0) return [];
+  return [nodeImportsToEsbuild(specifiers, packageDir)];
 }
 
 /** Files that go through esbuild, as opposed to being copied as they are. */

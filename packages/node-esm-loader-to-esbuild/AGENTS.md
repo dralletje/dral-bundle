@@ -6,16 +6,18 @@ Applies Node.js module customization hooks in an esbuild build, so a single load
 
 Two entry points:
 
-- `nodeRegisterToEsbuild(registerFilePath)` -- takes an `--import` file (calling `register()` or `registerHooks()`) and returns `Promise<esbuild.Plugin[]>` with one plugin for every hook it installs.
+- `nodeImportsToEsbuild(specifiers, cwd)` -- what `node --import a --import b` would apply: the `--import` modules (paths or package names, resolved from `cwd`) run in order in one worker, so their hooks chain as in Node. Returns one `esbuild.Plugin`.
+- `nodeRegisterToEsbuild(registerFilePath)` -- one `--import` file: `[nodeImportsToEsbuild([file], process.cwd())]`.
 - `nodeLoaderToEsbuild(loaderPath, options?)` -- takes a hooks module (exporting `resolve`/`load`/`initialize`) and returns an `esbuild.Plugin`, applied as `register(loaderPath, { data })` would.
 
 ## Important Files
 
 | File | Purpose |
 |------|---------|
-| `src/index.ts` | The esbuild plugin: asks the hooked and the plain worker, uses the hooked answer where they differ. Exports `nodeLoaderToEsbuild()` and `nodeRegisterToEsbuild()`. |
-| `src/hooks-worker.ts` | Worker: installs the hooks, then a `registerHooks()` probe that resolves and loads through Node's chain without running modules (`hooked-resolve:<id>`, `hooked-load:<id>`). |
-| `src/hooks-host.ts` | Main-thread client: `startHooksWorker(setup)` → `resolve`, `load`, `close`. The worker is unref'd except while a request waits. |
+| `src/index.ts` | Re-exports the entry points below. |
+| `src/plugin.ts` | `hooksPlugin(name, setup)`: the esbuild plugin. Asks a hooked and a plain worker (the node-hooks-worker package), uses the hooked answer where they differ. |
+| `src/imports.ts` | `nodeImportsToEsbuild()` and `nodeRegisterToEsbuild()`. |
+| `src/loader.ts` | `nodeLoaderToEsbuild()`. |
 | `test/node-loader-to-esbuild.test.ts` | Tests 9 loader scenarios (0-8) by comparing Node loader output vs esbuild plugin output. |
 | `test/node-register-to-esbuild.test.ts` | Tests `nodeRegisterToEsbuild()` with `--import` files: text-loader, extensionless, initialize, yaml, and `registerHooks()` (sync-marker). |
 | `examples/text-loader/` | Baseline example: text file imports via `with { type: "text" }`. Has hooks, register, and app files. |
@@ -68,4 +70,4 @@ A load hook that throws becomes an esbuild error, as it would fail the import in
 - Private workspace package (`"private": true`)
 - ESM only (`"type": "module"`)
 - Exports `./src/index.ts` directly (no build step; relies on TypeScript-aware tooling)
-- Dependencies: `esbuild`
+- Dependencies: `esbuild`, `node-hooks-worker` (workspace)

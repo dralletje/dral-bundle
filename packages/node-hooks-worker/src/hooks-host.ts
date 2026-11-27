@@ -48,7 +48,8 @@ export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> 
       const settle = pending.get(message.id)
       pending.delete(message.id)
       if (pending.size === 0) worker.unref()
-      settle?.(message.ok ? message : { ok: false, error: message.error, code: message.code })
+      const { id: _id, ...answer } = message
+      settle?.(answer)
     })
     worker.on("error", (thrown: unknown) => {
       const error = thrown instanceof Error ? thrown : new Error(String(thrown))

@@ -230,6 +230,9 @@ importers:
       oxc-parser:
         specifier: ^0.160.0
         version: 0.160.0
+      package-loaders:
+        specifier: workspace:*
+        version: link:../package-loaders
     devDependencies:
       '@dral/toml-tests':
         specifier: ^5.2.0
@@ -283,6 +286,39 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      node-hooks-worker:
+        specifier: workspace:*
+        version: link:../node-hooks-worker
+    devDependencies:
+      '@dral/tsconfig':
+        specifier: ^1.8.0
+        version: 1.8.0
+      '@tsconfig/node26':
+        specifier: ^26.0.2
+        version: 26.0.2
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/node-hooks-worker:
+    devDependencies:
+      '@dral/tsconfig':
+        specifier: ^1.8.0
+        version: 1.8.0
+      '@tsconfig/node26':
+        specifier: ^26.0.2
+        version: 26.0.2
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/package-loaders:
     devDependencies:
       '@dral/tsconfig':
         specifier: ^1.8.0
