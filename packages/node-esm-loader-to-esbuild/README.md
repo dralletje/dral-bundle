@@ -10,23 +10,6 @@ This is a private workspace package -- not published to npm.
 
 ## API
 
-### `nodeRegisterToEsbuild(registerFilePath)`
-
-Takes the path to an `--import` file (one that calls `register()` or `registerHooks()` from `node:module`) and returns a `Promise<esbuild.Plugin[]>` with one plugin that applies every hook the file installs.
-
-```ts
-import { nodeRegisterToEsbuild } from "node-esm-loader-to-esbuild"
-import * as esbuild from "esbuild"
-
-let plugins = await nodeRegisterToEsbuild("./register.ts")
-
-await esbuild.build({
-  entryPoints: ["./app.ts"],
-  bundle: true,
-  plugins,
-})
-```
-
 ### `nodeImportsToEsbuild(specifiers, cwd)`
 
 What `node --import a --import b` would apply: the `--import` modules run in this order, in one worker, so their hooks chain as in Node. Each specifier is a path or a package name, resolved from `cwd` as Node resolves `--import` from its working directory.

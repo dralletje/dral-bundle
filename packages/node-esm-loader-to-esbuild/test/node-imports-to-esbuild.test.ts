@@ -4,20 +4,20 @@ import * as esbuild from "esbuild"
 import path from "node:path"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { nodeRegisterToEsbuild } from "../src/index.ts"
+import { nodeImportsToEsbuild } from "../src/index.ts"
 
 let exec = promisify(execFile)
 let rootDir = new URL("..", import.meta.url).pathname
 
 /**
- * Helper: build an app with nodeRegisterToEsbuild, then run the bundle and
+ * Helper: build an app with nodeImportsToEsbuild, then run the bundle and
  * capture stdout. Returns both the bundle source and the runtime output.
  */
 async function buildAndRunWithRegisterFile(
   registerPath: string,
   appPath: string,
 ): Promise<{ bundleSource: string; runtimeOutput: string }> {
-  let plugins = await nodeRegisterToEsbuild(path.resolve(rootDir, registerPath))
+  let plugins = [nodeImportsToEsbuild([`./${registerPath}`], rootDir)]
 
   let result = await esbuild.build({
     entryPoints: [path.resolve(rootDir, appPath)],
@@ -52,24 +52,17 @@ async function buildAndRunWithRegisterFile(
   }
 }
 
-// ─── nodeRegisterToEsbuild - basic functionality ──────────────────────────
+// ─── nodeImportsToEsbuild - basic functionality ──────────────────────────
 
-describe("nodeRegisterToEsbuild - basic functionality", () => {
-  it("returns an array of plugins", async () => {
-    let plugins = await nodeRegisterToEsbuild(
-      path.resolve(rootDir, "examples/text-loader/register.ts"),
-    )
+describe("nodeImportsToEsbuild - basic functionality", () => {
+  it("returns an esbuild plugin", async () => {
+    let plugin = nodeImportsToEsbuild(["./examples/text-loader/register.ts"], rootDir)
 
-    assert.ok(Array.isArray(plugins))
-    assert.equal(plugins.length, 1)
-
-    let [plugin] = plugins
-    assert.ok(plugin)
     assert.ok(typeof plugin.name === "string")
     assert.ok(typeof plugin.setup === "function")
   })
 
-  it("text-loader via register file produces correct output", async () => {
+  it("text-loader via --import file produces correct output", async () => {
     let { runtimeOutput } = await buildAndRunWithRegisterFile(
       "examples/text-loader/register.ts",
       "examples/text-loader/app.ts",
@@ -81,7 +74,7 @@ describe("nodeRegisterToEsbuild - basic functionality", () => {
     )
   })
 
-  it("extensionless-resolve via register file produces correct output", async () => {
+  it("extensionless-resolve via --import file produces correct output", async () => {
     let { runtimeOutput } = await buildAndRunWithRegisterFile(
       "examples/loaders/extensionless-loader-register.ts",
       "examples/fixtures/extensionless-app.ts",
@@ -94,10 +87,10 @@ describe("nodeRegisterToEsbuild - basic functionality", () => {
   })
 })
 
-// ─── nodeRegisterToEsbuild - register with data ───────────────────────────
+// ─── nodeImportsToEsbuild - register with data ───────────────────────────
 
-describe("nodeRegisterToEsbuild - register with data", () => {
-  it("initialize-loader via register file passes data correctly", async () => {
+describe("nodeImportsToEsbuild - register with data", () => {
+  it("initialize-loader via --import file passes data correctly", async () => {
     let { runtimeOutput } = await buildAndRunWithRegisterFile(
       "examples/loaders/initialize-loader-register.ts",
       "examples/fixtures/initialize-app.ts",
@@ -110,9 +103,9 @@ describe("nodeRegisterToEsbuild - register with data", () => {
   })
 })
 
-// ─── nodeRegisterToEsbuild - registerHooks (sync, in-thread) ──────────────
+// ─── nodeImportsToEsbuild - registerHooks (sync, in-thread) ──────────────
 
-describe("nodeRegisterToEsbuild - registerHooks", () => {
+describe("nodeImportsToEsbuild - registerHooks", () => {
   it("works with Node", async () => {
     let { stdout } = await exec(
       "node",
@@ -135,10 +128,10 @@ describe("nodeRegisterToEsbuild - registerHooks", () => {
   })
 })
 
-// ─── nodeRegisterToEsbuild - load-only loaders ────────────────────────────
+// ─── nodeImportsToEsbuild - load-only loaders ────────────────────────────
 
-describe("nodeRegisterToEsbuild - load-only loaders", () => {
-  it("yaml-loader via register file produces correct output", async () => {
+describe("nodeImportsToEsbuild - load-only loaders", () => {
+  it("yaml-loader via --import file produces correct output", async () => {
     let { runtimeOutput } = await buildAndRunWithRegisterFile(
       "examples/loaders/yaml-loader-register.ts",
       "examples/fixtures/yaml-app.ts",

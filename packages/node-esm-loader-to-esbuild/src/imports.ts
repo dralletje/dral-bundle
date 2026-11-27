@@ -21,14 +21,3 @@ export function nodeImportsToEsbuild(specifiers: string[], cwd: string): esbuild
   })
 }
 
-/**
- * Apply one `--import` file: `nodeImportsToEsbuild([file], process.cwd())`,
- * in an array, as this function has always returned.
- *
- * @param registerFilePath - Absolute or relative filesystem path to the file
- */
-export async function nodeRegisterToEsbuild(
-  registerFilePath: string,
-): Promise<esbuild.Plugin[]> {
-  return [nodeImportsToEsbuild([pathToFileURL(path.resolve(registerFilePath)).href], process.cwd())]
-}
