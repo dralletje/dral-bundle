@@ -89,6 +89,11 @@ export async function generateDeclarations(
       /// .... or require top-level types? (--isolatedDeclarations)
       /// .... How does Deno do this for JSR?
       "--ignoreConfig",
+      // Since TypeScript 6 `types` defaults to [], and with the package's own
+      // tsconfig ignored nothing would load @types/node. "*" restores the old
+      // behaviour: every installed @types package is visible.
+      "--types",
+      "*",
       "--resolveJsonModule",
       ...filePaths,
     ];
@@ -96,10 +101,15 @@ export async function generateDeclarations(
     try {
       await execFileAsync(tscPath, args);
     } catch (error) {
-      console.warn("error:", error);
-      // tsc may exit non-zero (e.g., type errors) but still produce .d.ts files.
-      // We continue to the rewriting step regardless.
-      console.warn(`TSC error ${error.message}`);
+      // tsc exits non-zero on type errors but still writes .d.ts files, so we
+      // show its diagnostics and carry on. Files it could not emit are caught
+      // by the missing-declarations check below.
+      const diagnostics =
+        typeof error === "object" && error != null && "stdout" in error
+          ? String(error.stdout).trim()
+          : "";
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn(`⚠ tsc reported errors while generating declarations:\n${diagnostics || message}`);
     }
 
     // Rewrite import paths in generated .d.ts files from .ts to .js

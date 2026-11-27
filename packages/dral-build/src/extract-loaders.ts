@@ -19,7 +19,7 @@ export function extractLoaders(command: string): string[] {
   const seen = new Set<string>();
 
   for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
+    const token = tokens[i]!;
 
     // Check for --import=<path> pattern
     if (token.startsWith('--import=')) {
@@ -32,8 +32,8 @@ export function extractLoaders(command: string): string[] {
     // Check for --import <path> pattern
     else if (token === '--import') {
       // Get the next token as the loader path
-      if (i + 1 < tokens.length) {
-        const loader = tokens[i + 1];
+      const loader = tokens[i + 1];
+      if (loader !== undefined) {
         if (!seen.has(loader)) {
           loaders.push(loader);
           seen.add(loader);

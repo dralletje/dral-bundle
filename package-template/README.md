@@ -32,13 +32,12 @@ Then edit `packages/my-package/package.json`:
 my-package/
 ├── package.json          # dependencies, scripts, imports
 ├── .prettierrc           # per-package prettier config
-├── tsconfig.json         # solution root (for editor support)
-├── tsconfig.src.json     # TypeScript config for src/
-├── tsconfig.test.json    # TypeScript config for test/
 ├── src/
+│   ├── tsconfig.json     # TypeScript config for src/
 │   ├── index.ts          # package entry point
 │   └── incubator/        # standalone modules not yet their own package
 └── test/
+    ├── tsconfig.json     # TypeScript config for test/
     └── example.test.ts
 ```
 
@@ -48,17 +47,15 @@ TypeScript is used **only for type checking** — there is no `tsc` build step. 
 
 ### Config layout
 
-There are three tsconfig files, forming a solution-style setup so the editor applies the right config to each file automatically:
+There is one tsconfig per directory. Editors use the nearest `tsconfig.json` above a file, so each file automatically gets the right config, without a solution root:
 
-- **`tsconfig.json`** — Solution root. Has `"files": []` and `"references"` pointing to the two sub-configs. This is what the editor picks up. It does not compile anything itself.
+- **`src/tsconfig.json`** — Extends `@dral/tsconfig/modern` and `@dral/tsconfig/reasonable`. This is the "bare" config (`modern` already sets `noEmit: true`).
 
-- **`tsconfig.src.json`** — Covers `src/`. Extends `@dral/tsconfig/modern` and `@dral/tsconfig/reasonable`. This is the "bare" config with `noEmit: true`.
-
-- **`tsconfig.test.json`** — Covers `src/` and `test/`. Extends the same two bases plus `@tsconfig/node24/tsconfig.json` for Node.js-specific types and settings. Also `noEmit: true`.
+- **`test/tsconfig.json`** — Extends the same two bases plus `@tsconfig/node26/tsconfig.json` for Node.js-specific settings.
 
 ### Why two configs?
 
-Source code (`src/`) should not assume a specific runtime — it gets the bare minimum (`modern` + `reasonable`). Tests (`test/`) run on Node.js, so they additionally get `@tsconfig/node24` which provides `lib`, `target`, and `module` settings appropriate for Node 24.
+Source code (`src/`) should not assume a specific runtime — it gets the bare minimum (`modern` + `reasonable`). Tests (`test/`) run on Node.js, so they additionally get `@tsconfig/node26`, which provides `lib`, `target`, and `module` settings for Node 26. A package that is itself a Node tool (like the ones in `packages/`) extends `@tsconfig/node26` in `src/tsconfig.json` too.
 
 ### Running the type checker
 
@@ -66,7 +63,11 @@ Source code (`src/`) should not assume a specific runtime — it gets the bare m
 pnpm typecheck
 ```
 
-This runs `tsc --noEmit` against both configs in sequence.
+This runs `tsc` against both configs in sequence.
+
+## Runtime and tools
+
+Node, pnpm and TypeScript versions are set once, at the repo root: `packageManager` pins pnpm, `devEngines.runtime` makes pnpm install Node 26 and use it for every script, and `typescript` is a root devDependency. Packages list `typescript` too, so they still typecheck when extracted.
 
 ## Incubator (`src/incubator/`)
 
@@ -103,6 +104,7 @@ pnpm format:check    # check without writing
 
 | Script         | Description                          |
 |----------------|--------------------------------------|
-| `typecheck`    | Run `tsc --noEmit` on src and test   |
+| `typecheck`    | Run `tsc` on src and test            |
+| `test`         | Run the tests with `node --test`     |
 | `format`       | Format all files with Prettier       |
 | `format:check` | Check formatting without writing     |

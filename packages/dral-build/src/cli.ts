@@ -2,23 +2,17 @@
 
 import { build } from './index.ts';
 import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
 async function main() {
-  const args = process.argv.slice(2);
-  
-  let packageDir = '.';
-  let outDir: string | undefined;
-  
-  // Parse arguments
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--out' && i + 1 < args.length) {
-      outDir = args[i + 1];
-      i++;
-    } else if (!args[i].startsWith('--')) {
-      packageDir = args[i];
-    }
-  }
-  
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { out: { type: 'string' } },
+  });
+
+  const packageDir = positionals.at(-1) ?? '.';
+  const outDir = values.out;
+
   // Resolve to absolute paths
   const absolutePackageDir = resolve(packageDir);
   const absoluteOutDir = outDir ? resolve(outDir) : resolve(absolutePackageDir, 'out');

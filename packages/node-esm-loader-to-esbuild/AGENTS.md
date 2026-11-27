@@ -13,13 +13,12 @@ Two entry points:
 
 | File | Purpose |
 |------|---------|
-| `src/index.ts` | Main implementation. Exports `nodeLoaderToEsbuild()` and `nodeRegisterToEsbuild()`. ~420 lines. |
-| `test/node-loader-to-esbuild.test.ts` | Tests 7 loader scenarios (0-7) by comparing Node loader output vs esbuild plugin output. |
+| `src/index.ts` | Main implementation. Exports `nodeLoaderToEsbuild()` and `nodeRegisterToEsbuild()`. |
+| `test/node-loader-to-esbuild.test.ts` | Tests 9 loader scenarios (0-8) by comparing Node loader output vs esbuild plugin output. |
 | `test/node-register-to-esbuild.test.ts` | Tests `nodeRegisterToEsbuild()` with register files for text-loader, extensionless, initialize, and yaml loaders. |
 | `examples/text-loader/` | Baseline example: text file imports via `with { type: "text" }`. Has hooks, register, and app files. |
-| `examples/loaders/` | 7 loader implementations (yaml, virtual, css-modules, http, transform, extensionless, initialize), each with a `-hooks.ts` and `-register.ts` file. |
+| `examples/loaders/` | 8 loader implementations (yaml, virtual, css-modules, http, transform, extensionless, initialize, marker), each with a `-hooks.ts` and `-register.ts` file. |
 | `examples/fixtures/` | App entry points and data files used by the loader examples. |
-| `instructions/gaps-and-fixes.md` | Detailed analysis of which test scenarios fail and why, with required fixes. |
 
 ## How Tests Work
 
@@ -36,20 +35,21 @@ Each test scenario:
 
 ### Current Test Status
 
-This is a prototype. Only **2 of 7** loader scenarios currently pass:
+All 9 loader scenarios pass, both under Node and through the converter:
 
-| # | Loader | Status | Issue |
-|---|--------|--------|-------|
-| 0 | text-loader (import attributes) | PASS | -- |
-| 1 | yaml-loader (load-only, extension match) | FAIL | Load-only loaders in default namespace not invoked for unknown extensions |
-| 2 | virtual-modules (bare specifier) | FAIL | Bare specifiers without import attributes skipped by resolve |
-| 3 | css-modules (load-only, .module.css) | FAIL | Same as #1 |
-| 4 | http-loader (https:// URLs) | FAIL | Non-file:// URLs from resolve not routed to custom namespace |
-| 5 | transform-loader (source transform) | FAIL (silent) | Transform never applied; esbuild loads .ts itself |
-| 6 | extensionless-resolve (resolve-only) | PASS | -- |
-| 7 | initialize-loader (initialize hook) | FAIL | Import attribute routing issue for .txt files |
+| # | Loader | What it exercises |
+|---|--------|-------------------|
+| 0 | text-loader | import attributes (`with { type: "text" }`) |
+| 1 | yaml-loader | load-only loader, matched by extension |
+| 2 | virtual-modules | bare specifier resolved to a synthetic module |
+| 3 | css-modules | load-only loader for `.module.css` |
+| 4 | http-loader | `https://` URLs from resolve, in a custom namespace |
+| 5 | transform-loader | source-to-source transform of `.ts` |
+| 6 | extensionless-resolve | resolve-only loader |
+| 7 | initialize-loader | `initialize` hook with data |
+| 8 | marker-loader | transform that calls `nextLoad()` and returns **without** `shortCircuit` |
 
-See `instructions/gaps-and-fixes.md` for the full breakdown and required fixes.
+Scenario 8 guards the rule in `callLoadHook()`: in Node a load hook's result is final with or without `shortCircuit`, so the converter uses any result that differs from what `nextLoad` returned, and only hands the file back to esbuild when the hook passed it through unchanged. A load hook that throws becomes an esbuild error, as it would fail the import in Node.
 
 ## Key Technical Details
 
@@ -69,6 +69,8 @@ Imports handled by a loader's resolve hook are placed in the `"node-esm-loader"`
 ```ts
 pluginData: { importAttributes, resolvedUrl: result.url }
 ```
+
+For `file://` URLs the namespaced `path` is only a label, relative to esbuild's `absWorkingDir`: esbuild writes it into source maps and bundle comments, so an absolute path would make output differ per machine.
 
 ### nextResolve / nextLoad Callbacks
 

@@ -15,9 +15,9 @@ describe("collect_registers", () => {
     const calls = await collect_registers(targetPath);
 
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].specifier, "./initialize-loader-hooks.ts");
-    assert.ok(calls[0].parentURL.includes("register-with-options/register"));
-    assert.deepEqual(calls[0].data, { prefix: "[PREFIXED] " });
+    assert.equal(calls[0]?.specifier, "./initialize-loader-hooks.ts");
+    assert.ok(calls[0]?.parentURL.includes("register-with-options/register"));
+    assert.deepEqual(calls[0]?.data, { prefix: "[PREFIXED] " });
   });
 
   it("should collect register with string parentURL (specifier, parentURL)", async () => {
@@ -28,9 +28,9 @@ describe("collect_registers", () => {
     const calls = await collect_registers(targetPath);
 
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].specifier, "./text-loader-hooks.ts");
-    assert.ok(calls[0].parentURL.includes("register-with-string/register"));
-    assert.equal(calls[0].data, undefined);
+    assert.equal(calls[0]?.specifier, "./text-loader-hooks.ts");
+    assert.ok(calls[0]?.parentURL.includes("register-with-string/register"));
+    assert.equal(calls[0]?.data, undefined);
   });
 });
 
@@ -65,8 +65,8 @@ describe("isolation", () => {
 
     assert.equal(calls1.length, 1);
     assert.equal(calls2.length, 1);
-    assert.equal(calls1[0].specifier, "./initialize-loader-hooks.ts");
-    assert.equal(calls2[0].specifier, "./text-loader-hooks.ts");
+    assert.equal(calls1[0]?.specifier, "./initialize-loader-hooks.ts");
+    assert.equal(calls2[0]?.specifier, "./text-loader-hooks.ts");
   });
 
   it("should handle concurrent calls without interference", async () => {
@@ -86,7 +86,7 @@ describe("isolation", () => {
 
     assert.equal(calls1.length, 1);
     assert.equal(calls2.length, 1);
-    assert.equal(calls1[0].specifier, "./initialize-loader-hooks.ts");
-    assert.equal(calls2[0].specifier, "./text-loader-hooks.ts");
+    assert.equal(calls1[0]?.specifier, "./initialize-loader-hooks.ts");
+    assert.equal(calls2[0]?.specifier, "./text-loader-hooks.ts");
   });
 });

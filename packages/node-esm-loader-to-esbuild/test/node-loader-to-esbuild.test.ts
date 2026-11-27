@@ -49,7 +49,7 @@ async function buildAndRunWithConvertedLoader(
     )
   }
 
-  let bundleSource = result.outputFiles[0].text
+  let bundleSource = result.outputFiles[0]!.text
 
   // Write to a temp file and run it
   let tmpDir = path.resolve(rootDir, "test/.tmp")
@@ -95,7 +95,7 @@ async function tryBuildWithConvertedLoader(
       }
     }
 
-    return { success: true, bundleSource: result.outputFiles[0].text }
+    return { success: true, bundleSource: result.outputFiles[0]!.text }
   } catch (err: any) {
     return { success: false, error: err.message ?? String(err) }
   }
@@ -346,6 +346,30 @@ describe("7. initialize-loader (initialize hook with config)", () => {
     assert.ok(
       runtimeOutput.includes("message: [PREFIXED] This is a message."),
       `Expected prefixed message, got: ${runtimeOutput}`,
+    )
+  })
+})
+
+
+// ─── 8. marker-loader (transform without shortCircuit) ──────────────────────
+
+describe("8. marker-loader (transform that returns without shortCircuit)", () => {
+  it("works with Node ESM loader", async () => {
+    let output = await runWithNodeLoader(
+      "./examples/loaders/marker-loader-register.ts",
+      "examples/fixtures/marker-app.ts",
+    )
+    assert.ok(output.includes("marker: transformed"), `Expected transformed marker, got: ${output}`)
+  })
+
+  it("works via nodeLoaderToEsbuild", async () => {
+    let { runtimeOutput } = await buildAndRunWithConvertedLoader(
+      "examples/loaders/marker-loader-hooks.ts",
+      "examples/fixtures/marker-app.ts",
+    )
+    assert.ok(
+      runtimeOutput.includes("marker: transformed"),
+      `Expected transformed marker, got: ${runtimeOutput}`,
     )
   })
 })

@@ -69,6 +69,9 @@ export async function compileFile(
 
     const result = await esbuild.build({
       entryPoints: [fullPath],
+      // Paths esbuild writes into output (e.g. source maps) are relative to
+      // this, so the output does not depend on where dral-build is run from
+      absWorkingDir: packageDir,
       bundle: true,
       write: false,
       format: 'esm',

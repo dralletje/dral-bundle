@@ -24,25 +24,19 @@ src/
                           Loaders are converted to esbuild plugins via node-esm-loader-to-esbuild.
 
 tests/
-  test.ts                 Snapshot-based integration tests using node:test. Builds each fixture, compares
-                          output vs expected byte-for-byte, then validates all imports resolve.
+  test.ts                 Snapshot tests over test-fixtures/: builds each fixture, compares output vs
+                          expected byte-for-byte, then validates all imports resolve.
+  toml.test.ts            Runs every tests/toml/*.toml case through build() with @dral/toml-tests.
+  toml/*.toml             Small cases written inline: input files and expected output files.
   extract-loaders.test.ts Unit tests for extract-loaders.ts.
 
-test-fixtures/
+test-fixtures/            Cases too big for TOML, or that need source maps and real files.
   .gitignore              Ignores */output/ directories.
   all-import-styles/      Every import/export style (static, dynamic, re-export, type-only, side-effect).
   basic/                  TS + TSX + bin + exports.
-  circular-deps/          Circular imports between modules.
   complex-exports/        Nested conditional exports map.
-  dynamic-imports/        Dynamic import() expressions.
-  files-field/            Package with "files" field filtering.
   import-loader/          Package with --import loader hooks in scripts.
-  json-imports/           Importing .json files.
-  no-bin/                 Pure library, no bin field.
-  node-builtins/          node: protocol imports (fs, path, crypto).
-  package-imports/        package.json "imports" field (#utils subpath imports).
-  peer-dependencies/      peerDependencies and peerDependenciesMeta passthrough.
-  use-client-directive/   "use client" and "use server" directive preservation.
+  jsx/                    JSX with the automatic runtime.
 ```
 
 Each test fixture has `input/` (source package), `expected/` (known-good output), and `output/` (generated at test time, gitignored).
@@ -75,34 +69,37 @@ The build pipeline in `src/index.ts` runs in this order:
 Run with Node.js built-in test runner:
 
 ```bash
-node --test tests/test.ts                  # snapshot integration tests (14 fixtures)
-node --test tests/extract-loaders.test.ts  # unit tests for extract-loaders
-npm test                                   # runs: node --test tests/test.ts
+pnpm test                                  # everything: test.ts plus tests/*.test.ts
+node --test tests/test.ts                  # snapshot fixtures only
+node --test tests/toml.test.ts             # TOML cases only
+pnpm typecheck                             # tsc on src/ and tests/
 ```
+
+Prefer a TOML case for new behaviour: add a `tests/toml/<name>.toml` with `[tests.input]` and `[tests.output]` files (source maps are left out of the comparison, `.d.ts` files too unless the case asks for declarations).
 
 Snapshot tests build each fixture's `input/` to `output/`, then compare `output/` against `expected/` byte-for-byte. Every fixture also runs import validation (all relative imports must resolve to real files).
 
 To update snapshots after a change:
 
-1. Run `npm test` -- the failing fixture will have its `output/` generated
+1. Run `pnpm test` -- the failing fixture will have its `output/` generated
 2. Inspect the diff between `output/` and `expected/`
 3. If correct: `rm -rf test-fixtures/<fixture>/expected && mv test-fixtures/<fixture>/output test-fixtures/<fixture>/expected`
-4. Run `npm test` again to verify
+4. Run `pnpm test` again to verify
 
 To add a new fixture:
 
 1. Create `test-fixtures/<name>/input/` with a `package.json` and source files
-2. Run `npm test` -- it builds `input/` to `output/`
+2. Run `pnpm test` -- it builds `input/` to `output/`
 3. Inspect `output/`, if correct: `mv test-fixtures/<name>/output test-fixtures/<name>/expected`
 4. Commit both `input/` and `expected/`
 
 ## Development
 
-The project is written in TypeScript and runs directly via Node's type stripping. All imports between source files use `.ts` extensions (dogfooding).
+The project is written in TypeScript and runs directly via Node's type stripping (Node 26, which pnpm installs from the root `devEngines`). All imports between source files use `.ts` extensions (dogfooding). Type checking uses `@dral/tsconfig` (`src/tsconfig.json`, `tests/tsconfig.json`).
 
 ```bash
-npm install                # install dependencies
-npm test                   # run all snapshot tests
+pnpm install               # from the repo root
+pnpm test                  # run all tests
 node src/cli.ts <path>     # run CLI manually
 ```
 

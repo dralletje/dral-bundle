@@ -29,7 +29,14 @@ async function readDirRecursive(dir: string, baseDir: string, declarations: bool
   return result;
 }
 
-const harness = { describe, it, equal: deepStrictEqual };
+// @dral/toml-tests parses expectations into null-prototype objects, which
+// deepStrictEqual tells apart from the plain objects the build returns, so
+// compare against a plain copy.
+const harness = {
+  describe,
+  it,
+  equal: (actual: unknown, expected: unknown) => deepStrictEqual(actual, structuredClone(expected)),
+};
 
 const buildFromFiles = async (input: Record<string, string>, options: { declarations?: boolean }) => {
   const tmpDir = await mkdtemp(join(tmpdir(), 'dral-build-test-'));

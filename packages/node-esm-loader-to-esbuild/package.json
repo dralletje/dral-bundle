@@ -13,15 +13,17 @@
     "example:node": "node --import ./examples/text-loader/register.ts examples/text-loader/app.ts",
     "example:esbuild-native": "node examples/esbuild-native/build.ts && node examples/esbuild-native/dist/bundle.mjs",
     "example:esbuild-loader": "node examples/esbuild-from-loader/build.ts && node examples/esbuild-from-loader/dist/bundle.mjs",
-    "test": "node --test 'test/**/*.test.ts'"
+    "test": "node --test 'test/**/*.test.ts'",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json"
   },
   "dependencies": {
     "collect-registers": "workspace:*",
-    "esbuild": "^0.27.3"
+    "esbuild": "^0.28.2"
   },
   "devDependencies": {
-    "@dral/tsconfig": "^1.0.0",
-    "@types/node": "^25.3.1",
-    "typescript": "^5.8.3"
+    "@dral/tsconfig": "^1.8.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "@tsconfig/node26": "^26.0.2"
   }
 }

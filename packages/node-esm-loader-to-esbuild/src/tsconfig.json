@@ -1,7 +1,7 @@
 {
-  "extends": ["@dral/tsconfig/modern", "@dral/tsconfig/reasonable"],
-  "compilerOptions": {
-    "noEmit": true,
-    "module": "nodenext"
-  }
+  "extends": [
+    "@dral/tsconfig/modern",
+    "@dral/tsconfig/reasonable",
+    "@tsconfig/node26/tsconfig.json"
+  ]
 }

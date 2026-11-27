@@ -10,16 +10,17 @@
     "#incubator/*": "./src/incubator/*"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p src/tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json",
     "test": "node --test 'test/**/*.test.ts'",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@dral/tsconfig": "^1.0.0",
+    "@dral/tsconfig": "^1.8.0",
     "@tsconfig/node24": "^24.0.4",
-    "@types/node": "^25.3.1",
+    "@types/node": "^26.6.11",
     "prettier": "^3.5.3",
-    "typescript": "^5.8.3"
+    "typescript": "^7.0.2",
+    "@tsconfig/node26": "^26.0.2"
   }
 }

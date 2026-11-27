@@ -35,7 +35,7 @@ async function buildAndRunWithRegisterFile(
     )
   }
 
-  let bundleSource = result.outputFiles[0].text
+  let bundleSource = result.outputFiles[0]!.text
 
   // Write to a temp file and run it
   let tmpDir = path.resolve(rootDir, "test/.tmp-register")
@@ -63,7 +63,8 @@ describe("nodeRegisterToEsbuild - basic functionality", () => {
     assert.ok(Array.isArray(plugins))
     assert.equal(plugins.length, 1)
 
-    let plugin = plugins[0]
+    let [plugin] = plugins
+    assert.ok(plugin)
     assert.ok(typeof plugin.name === "string")
     assert.ok(typeof plugin.setup === "function")
   })

@@ -166,6 +166,46 @@ async function defaultNextLoad(
 }
 
 /**
+ * Call a Node load hook and tell whether it actually changed anything.
+ *
+ * In Node, whatever a load hook returns is final, with or without
+ * `shortCircuit` (that flag only says the hook did not call `nextLoad`).
+ * So a hook that calls `nextLoad()` and returns a modified copy, as most
+ * transform loaders do, has handled the file. Only a hook that hands back
+ * what `nextLoad` gave it, unchanged, has passed through.
+ */
+async function callLoadHook(
+  loadHook: NodeLoadHook,
+  url: string,
+  context: NodeLoadContext,
+): Promise<{ result: NodeLoadResult; passedThrough: boolean }> {
+  let nextResult: NodeLoadResult | undefined
+  let nextLoad = async (nextUrl: string, nextContext: NodeLoadContext) => {
+    nextResult = await defaultNextLoad(nextUrl, nextContext)
+    return nextResult
+  }
+
+  let result = await loadHook(url, context, nextLoad)
+
+  let passedThrough =
+    nextResult != null
+    && result.source === nextResult.source
+    && result.format === nextResult.format
+  return { result, passedThrough }
+}
+
+function sourceToString(source: string | ArrayBuffer): string {
+  return typeof source === "string"
+    ? source
+    : Buffer.from(source).toString("utf-8")
+}
+
+function loadHookError(url: string, error: unknown): esbuild.OnLoadResult {
+  let message = error instanceof Error ? error.message : String(error)
+  return { errors: [{ text: `Load hook failed for ${url}: ${message}` }] }
+}
+
+/**
  * Convert a Node.js ESM loader hooks module into an esbuild plugin.
  *
  * @param loaderPath - Absolute filesystem path to the loader hooks module
@@ -280,9 +320,13 @@ export function nodeLoaderToEsbuild(
             // The hook handled this import, or there are import attributes
             // that the load hook may need.
             if (result.url.startsWith("file://")) {
-              let resolvedPath = fileURLToPath(result.url)
+              // The path in our namespace is only a label (onLoad reads
+              // pluginData.resolvedUrl), but esbuild writes it into source
+              // maps: keep it relative so output is the same on every machine.
+              let workingDir = build.initialOptions.absWorkingDir ?? process.cwd()
+              let label = path.relative(workingDir, fileURLToPath(result.url))
               return {
-                path: resolvedPath,
+                path: label,
                 namespace: "node-esm-loader",
                 pluginData: { importAttributes, resolvedUrl: result.url },
               }
@@ -315,25 +359,21 @@ export function nodeLoaderToEsbuild(
               importAttributes,
             }
 
+            let loaded
             try {
-              let result = await loadHook(url, context, defaultNextLoad)
-
-              if (result.shortCircuit) {
-                let source =
-                  typeof result.source === "string"
-                    ? result.source
-                    : Buffer.from(result.source).toString("utf-8")
-
-                return {
-                  contents: source,
-                  loader: nodeFormatToEsbuildLoader(result.format),
-                }
-              }
-            } catch {
-              // Fall through to default loading
+              loaded = await callLoadHook(loadHook, url, context)
+            } catch (error) {
+              return loadHookError(url, error)
             }
 
-            // If the loader didn't short-circuit, try to read the file
+            if (!loaded.passedThrough) {
+              return {
+                contents: sourceToString(loaded.result.source),
+                loader: nodeFormatToEsbuildLoader(loaded.result.format),
+              }
+            }
+
+            // The hook passed through: load the file as esbuild would
             // (only works for file:// URLs)
             if (url.startsWith("file://")) {
               let contents = await readFile(fileURLToPath(url), "utf-8")
@@ -356,25 +396,21 @@ export function nodeLoaderToEsbuild(
             importAttributes,
           }
 
+          let loaded
           try {
-            let result = await loadHook(url, context, defaultNextLoad)
-
-            if (result.shortCircuit) {
-              let source =
-                typeof result.source === "string"
-                  ? result.source
-                  : Buffer.from(result.source).toString("utf-8")
-
-              return {
-                contents: source,
-                loader: fileExtensionToEsbuildLoader(args.path, result.format),
-              }
-            }
-          } catch {
-            // Fall through to esbuild's default loading
+            loaded = await callLoadHook(loadHook, url, context)
+          } catch (error) {
+            return loadHookError(url, error)
           }
 
-          // Return undefined to let esbuild handle it normally
+          if (!loaded.passedThrough) {
+            return {
+              contents: sourceToString(loaded.result.source),
+              loader: fileExtensionToEsbuildLoader(args.path, loaded.result.format),
+            }
+          }
+
+          // The hook passed through: let esbuild load the file normally
           return undefined
         })
       }

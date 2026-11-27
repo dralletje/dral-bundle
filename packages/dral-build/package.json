@@ -12,7 +12,8 @@
     "dral-build": "src/cli.ts"
   },
   "scripts": {
-    "test": "node --test tests/test.ts"
+    "test": "node --test tests/test.ts 'tests/*.test.ts'",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p tests/tsconfig.json"
   },
   "keywords": [
     "typescript",
@@ -25,12 +26,16 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "esbuild": "^0.27.3",
+    "esbuild": "^0.28.2",
     "glob": "^13.0.6",
     "node-esm-loader-to-esbuild": "workspace:*"
   },
   "devDependencies": {
+    "@dral/toml-tests": "^5.2.0",
+    "@dral/tsconfig": "^1.8.0",
+    "@tsconfig/node26": "^26.0.2",
+    "@types/node": "^26.6.11",
     "prettier": "^3.8.1",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }

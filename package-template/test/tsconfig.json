@@ -2,9 +2,6 @@
   "extends": [
     "@dral/tsconfig/modern",
     "@dral/tsconfig/reasonable",
-    "@tsconfig/node24/tsconfig.json"
-  ],
-  "compilerOptions": {
-    "noEmit": true
-  }
+    "@tsconfig/node26/tsconfig.json"
+  ]
 }

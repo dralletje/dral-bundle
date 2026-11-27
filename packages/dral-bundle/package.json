@@ -3,14 +3,18 @@
   "version": "1.0.4",
   "description": "Workspace-aware bundler that compiles and vendors workspace dependencies into a single publishable package",
   "type": "module",
-  "files": ["src", "README.md"],
+  "files": [
+    "src",
+    "README.md"
+  ],
   "main": "src/index.ts",
   "bin": {
     "dral-bundle": "src/cli.ts"
   },
   "scripts": {
     "build": "node src/cli.ts .",
-    "test": "node --test tests/test.ts"
+    "test": "node --test tests/test.ts",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p tests/tsconfig.json"
   },
   "dependencies": {
     "@dral/build": "workspace:*",
@@ -20,6 +24,9 @@
   },
   "devDependencies": {
     "@types/semver": "^7.7.0",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2",
+    "@dral/tsconfig": "^1.8.0",
+    "@tsconfig/node26": "^26.0.2",
+    "@types/node": "^26.6.11"
   }
 }

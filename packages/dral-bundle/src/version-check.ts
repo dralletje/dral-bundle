@@ -127,9 +127,9 @@ export function checkVersionConflicts(
 
     // Check compatibility between all pairs
     let isCompatible = true;
-    for (let i = 0; i < sources.length - 1; i++) {
-      for (let j = i + 1; j < sources.length; j++) {
-        if (!areRangesCompatible(sources[i].version, sources[j].version)) {
+    for (const [i, a] of sources.entries()) {
+      for (const b of sources.slice(i + 1)) {
+        if (!areRangesCompatible(a.version, b.version)) {
           isCompatible = false;
           break;
         }
@@ -208,15 +208,10 @@ export function mergeExternalDeps(
       continue;
     }
 
-    // Start with the first version
-    let result = versions[0];
-
-    // Merge with each subsequent version
-    for (let i = 1; i < versions.length; i++) {
-      result = getStricterRange(result, versions[i]);
-    }
-
-    merged[depName] = result;
+    // Fold all versions into the strictest compatible range
+    merged[depName] = versions.reduce((result, version) =>
+      getStricterRange(result, version),
+    );
   }
 
   return merged;

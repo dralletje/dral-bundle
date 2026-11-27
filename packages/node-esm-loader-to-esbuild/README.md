@@ -2,7 +2,7 @@
 
 Prototype that converts Node.js ESM loader hooks into esbuild plugins, so a single loader implementation can work both at runtime (`node --import`) and at build time (esbuild).
 
-> **Status:** Proof-of-concept. Only simple scenarios work today (import-attribute-based loaders, resolve-only loaders). See limitations below.
+> **Status:** Prototype. All 9 example loaders (`examples/text-loader/` and `examples/loaders/`) behave the same under Node and through the converter. See limitations below.
 
 This is a private workspace package -- not published to npm.
 
@@ -58,15 +58,18 @@ node --test 'test/**/*.test.ts'
 
 ## Limitations
 
-Currently working:
+Working (each covered by a test scenario):
 
-- Loaders that use import attributes to select which imports to handle (e.g., `with { type: "text" }`)
-- Resolve-only loaders (e.g., extensionless import resolution)
+- Loaders that select imports by import attributes (`with { type: "text" }`)
+- Resolve-only loaders (extensionless imports)
+- Load-only loaders matched by extension (yaml, css-modules)
+- Bare-specifier virtual modules (`virtual:env`)
+- Non-file URLs from resolve (`https://`), kept in a custom namespace
+- Source-to-source transforms of files esbuild handles itself (`.ts`), with or without `shortCircuit`
+- `initialize` hooks, with data from `register()` or the `data` option
 
-Known gaps (not yet working):
+Still simplistic:
 
-- Load-only loaders with no resolve hook (yaml, css-modules)
-- Bare specifier virtual modules (`virtual:env`)
-- Non-file URL protocols (`https://`, custom schemes)
-- Source-to-source transforms on files esbuild handles natively (`.ts`)
-- Some `initialize` hook scenarios
+- The `nextResolve`/`nextLoad` the hooks get are stand-ins, not Node's: bare specifiers are handed back unresolved, and `nextLoad` reads only `file://` URLs and always reports `format: "module"`.
+- Each `register()` call becomes its own esbuild plugin. esbuild takes the first plugin that answers, so several loaders do not chain the way Node chains them.
+- Every file in the build goes through the load hook, so a slow hook slows the whole build.

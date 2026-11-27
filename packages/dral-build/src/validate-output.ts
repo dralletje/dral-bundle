@@ -31,9 +31,10 @@ export async function validateOutput(outDir: string): Promise<ValidationError[]>
     const sideEffectImports = [...content.matchAll(/import\s+['"](\.[^'"]+)['"]/g)];
     
     const allImports = [
-      ...fromImports.map(m => m[1]),
-      ...dynamicImports.map(m => m[1]),
-      ...sideEffectImports.map(m => m[1]),
+      // Every pattern has exactly one capture group, so m[1] is always set
+      ...fromImports.map(m => m[1]!),
+      ...dynamicImports.map(m => m[1]!),
+      ...sideEffectImports.map(m => m[1]!),
     ];
     
     for (const importPath of allImports) {
