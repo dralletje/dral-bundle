@@ -100,7 +100,8 @@ export async function build(options: BuildOptions): Promise<BuildSummary> {
   const loaderPlugins = await extractLoaderPlugins(packageDir, packageJson);
   
   // Compile each file in parallel
-  await Promise.all(files.map(file => compileFile(file, packageDir, outDir, target, loaderPlugins)));
+  const buildFiles = new Set(files);
+  await Promise.all(files.map(file => compileFile(file, packageDir, outDir, buildFiles, target, loaderPlugins)));
   
   // Generate TypeScript declarations
   await generateDeclarations(packageDir, outDir, files);

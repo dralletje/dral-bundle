@@ -1,6 +1,7 @@
 import * as esbuild from 'esbuild';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname, extname } from 'node:path';
+import { rewriteUrlReferences } from './url-references.ts';
 
 /**
  * esbuild plugin that rewrites .ts/.tsx import paths to .js
@@ -36,6 +37,7 @@ export async function compileFile(
   filePath: string,
   packageDir: string,
   outDir: string,
+  buildFiles: ReadonlySet<string>,
   target: string = 'esnext',
   extraPlugins: esbuild.Plugin[] = [],
 ): Promise<void> {
@@ -120,6 +122,8 @@ export async function compileFile(
         }
       }
     }
+
+    compiledCode = await rewriteUrlReferences(compiledCode, filePath, packageDir, buildFiles);
 
     await writeFile(outputPath, compiledCode, 'utf-8');
 

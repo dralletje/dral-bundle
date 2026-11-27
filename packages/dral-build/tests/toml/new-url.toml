@@ -1,0 +1,161 @@
+[[tests]]
+name = "new URL to a TypeScript file points at its compiled .js"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "new-url-code-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const workerUrl = new URL("./worker.ts", import.meta.url);
+"""
+"src/worker.ts" = """
+console.log("worker");
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "new-url-code-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var workerUrl = new URL("./worker.js", import.meta.url);
+export {
+  workerUrl
+};
+"""
+"src/worker.js" = """
+console.log("worker");
+"""
+
+[[tests]]
+name = "new URL to an asset is left as it is, and the asset is copied"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "new-url-asset-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const styleUrl = new URL("./style.css", import.meta.url);
+"""
+"src/style.css" = """
+body { color: red; }
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "new-url-asset-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var styleUrl = new URL("./style.css", import.meta.url);
+export {
+  styleUrl
+};
+"""
+"src/style.css" = """
+body { color: red; }
+"""
+
+[[tests]]
+name = "new URL to a folder is not a file reference"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "new-url-folder-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const here = new URL(".", import.meta.url);
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "new-url-folder-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var here = new URL(".", import.meta.url);
+export {
+  here
+};
+"""
+
+[[tests]]
+name = "fails when a new URL target does not exist"
+throws = "src/index\\.ts.*\\./missing\\.ts.*does not exist"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "new-url-missing-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const workerUrl = new URL("./missing.ts", import.meta.url);
+"""
+
+[[tests]]
+name = "fails when a new URL target is left out of the build"
+throws = "src/index\\.ts.*\\.\\./data\\.txt.*not part of the build"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "new-url-excluded-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "files": ["src"]
+}
+"""
+"src/index.ts" = """
+export const dataUrl = new URL("../data.txt", import.meta.url);
+"""
+"data.txt" = "some data\n"

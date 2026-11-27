@@ -1,6 +1,5 @@
 import { Worker } from "node:worker_threads";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 export interface RegisterCall {
   specifier: string;
@@ -8,8 +7,9 @@ export interface RegisterCall {
   data?: unknown;
 }
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const workerRunnerPath = path.resolve(__dirname, "worker-runner.ts");
+// A new URL reference (not a path) so dral-build sees it and points it at
+// the compiled worker-runner.js in built output
+const workerRunnerUrl = new URL("./worker-runner.ts", import.meta.url);
 
 export async function collect_registers(filePath: string): Promise<RegisterCall[]> {
   const targetPath = path.isAbsolute(filePath)
@@ -18,7 +18,7 @@ export async function collect_registers(filePath: string): Promise<RegisterCall[
 
   return new Promise((resolve, reject) => {
     const calls: RegisterCall[] = [];
-    const worker = new Worker(workerRunnerPath, {
+    const worker = new Worker(workerRunnerUrl, {
       workerData: { targetPath },
     });
 
