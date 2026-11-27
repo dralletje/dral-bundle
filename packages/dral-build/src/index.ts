@@ -1,5 +1,5 @@
 import { readFile, rm, mkdir, copyFile } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve, isAbsolute } from 'node:path';
 import { extraFiles } from './discover.ts';
 import { entryPoints, checkReachedFile } from './reach.ts';
 import { compileFile } from './compile.ts';
@@ -7,6 +7,7 @@ import { rewritePackageJson } from './rewrite-package-json.ts';
 import { handleBinFiles } from './bin-handler.ts';
 import { generateDeclarations } from './declarations.ts';
 import { extractLoaders } from './extract-loaders.ts';
+import { nodeConfigImports } from './node-config.ts';
 import { nodeRegisterToEsbuild } from 'node-esm-loader-to-esbuild';
 
 export interface BuildOptions {
@@ -36,34 +37,50 @@ function getNodeTarget(packageJson: any): string {
 }
 
 /**
- * Scan all scripts in package.json for --import flags, resolve the loader
- * paths relative to the package directory, and create esbuild plugins from
- * each register file.
+ * Find the package's --import loaders and create esbuild plugins from each.
+ *
+ * Loaders come from the --import flags in package.json scripts. Without any,
+ * from `nodeOptions.import` in node.config.json (for a package with no
+ * command line to put a flag on). The command line wins: when scripts pass
+ * --import, node.config.json's loaders are not used.
+ *
+ * A loader is a path inside the package ("./loaders/register.ts"); a
+ * package name ("tsx") fails the build, as loading one is not supported yet.
  */
 async function extractLoaderPlugins(
   packageDir: string,
   packageJson: any,
 ): Promise<import('esbuild').Plugin[]> {
-  const scripts = packageJson.scripts;
-  if (!scripts || typeof scripts !== 'object') return [];
-
   // Collect all unique loader paths from all scripts
   const allLoaderPaths = new Set<string>();
-  for (const scriptCommand of Object.values(scripts)) {
-    if (typeof scriptCommand !== 'string') continue;
-    const loaders = extractLoaders(scriptCommand);
-    for (const loader of loaders) {
+  const scripts = packageJson.scripts;
+  if (scripts && typeof scripts === 'object') {
+    for (const scriptCommand of Object.values(scripts)) {
+      if (typeof scriptCommand !== 'string') continue;
+      for (const loader of extractLoaders(scriptCommand)) {
+        allLoaderPaths.add(loader);
+      }
+    }
+  }
+  if (allLoaderPaths.size === 0) {
+    for (const loader of await nodeConfigImports(packageDir)) {
       allLoaderPaths.add(loader);
     }
   }
 
   if (allLoaderPaths.size === 0) return [];
 
+  for (const loaderPath of allLoaderPaths) {
+    if (!loaderPath.startsWith('./') && !loaderPath.startsWith('../') && !isAbsolute(loaderPath)) {
+      throw new Error(`Loader "${loaderPath}" is a package name; only loader files in the package (./…) are supported yet`);
+    }
+  }
+
   // Resolve each loader path relative to the package directory and
   // create esbuild plugins
   const pluginArrays = await Promise.all(
     [...allLoaderPaths].map(loaderPath => {
-      const absolutePath = join(packageDir, loaderPath);
+      const absolutePath = resolve(packageDir, loaderPath);
       return nodeRegisterToEsbuild(absolutePath);
     }),
   );

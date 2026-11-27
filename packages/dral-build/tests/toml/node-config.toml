@@ -1,0 +1,157 @@
+[[tests]]
+name = "node.config.json nodeOptions.import loaders apply to the build"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "node-config-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js"
+}
+"""
+"node.config.json" = """
+{
+  "$schema": "https://nodejs.org/dist/latest-v26.x/docs/node-config-schema.json",
+  "nodeOptions": {
+    "import": ["./loaders/text.mjs"]
+  }
+}
+"""
+"loaders/text.mjs" = """
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith('.txt')) {
+      const text = readFileSync(new URL(url), 'utf-8');
+      return { format: 'module', source: `export default ${JSON.stringify(text)};`, shortCircuit: true };
+    }
+    return nextLoad(url, context);
+  },
+});
+"""
+"src/index.js" = """
+import greeting from './greeting.txt';
+export const message = greeting;
+"""
+"src/greeting.txt" = "hello from config"
+
+[tests.output]
+"package.json" = """
+{
+  "name": "node-config-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var greeting_default = "hello from config";
+
+// src/index.js
+var message = greeting_default;
+export {
+  message
+};
+"""
+
+[[tests]]
+name = "--import in scripts wins over node.config.json"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "node-config-cli-wins-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node --import ./loaders/cli.mjs src/index.js"
+  }
+}
+"""
+"node.config.json" = """
+{ "nodeOptions": { "import": "./loaders/config.mjs" } }
+"""
+"loaders/cli.mjs" = """
+import { registerHooks } from 'node:module';
+registerHooks({
+  load(url, context, nextLoad) {
+    const result = nextLoad(url, context);
+    if (!url.endsWith('index.js')) return result;
+    return { ...result, source: String(result.source).replace('MARKER', 'from the command line') };
+  },
+});
+"""
+"loaders/config.mjs" = """
+import { registerHooks } from 'node:module';
+registerHooks({
+  load(url, context, nextLoad) {
+    const result = nextLoad(url, context);
+    if (!url.endsWith('index.js')) return result;
+    return { ...result, source: String(result.source).replace('MARKER', 'from node.config.json') };
+  },
+});
+"""
+"src/index.js" = """
+export const where = 'MARKER';
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "node-config-cli-wins-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var where = "from the command line";
+export {
+  where
+};
+"""
+
+[[tests]]
+name = "fails on the versioned configs form of node.config.json"
+throws = 'node\.config\.json: the versioned "configs" form is not supported yet'
+
+[tests.input]
+"package.json" = """
+{ "name": "node-config-versioned-test", "version": "1.0.0", "type": "module", "main": "src/index.js" }
+"""
+"node.config.json" = """
+{ "configs": [{ "nodeVersion": 26, "config": { "nodeOptions": { "import": "./loader.mjs" } } }] }
+"""
+"src/index.js" = "export const a = 1;\n"
+
+[[tests]]
+name = "fails on nodeOptions.require in node.config.json"
+throws = 'node\.config\.json: "nodeOptions\.require" is not supported yet'
+
+[tests.input]
+"package.json" = """
+{ "name": "node-config-require-test", "version": "1.0.0", "type": "module", "main": "src/index.js" }
+"""
+"node.config.json" = """
+{ "nodeOptions": { "require": "./setup.cjs" } }
+"""
+"src/index.js" = "export const a = 1;\n"
+
+[[tests]]
+name = "fails on a loader given as a package name"
+throws = 'Loader "some-loader" is a package name'
+
+[tests.input]
+"package.json" = """
+{ "name": "node-config-bare-test", "version": "1.0.0", "type": "module", "main": "src/index.js" }
+"""
+"node.config.json" = """
+{ "nodeOptions": { "import": "some-loader" } }
+"""
+"src/index.js" = "export const a = 1;\n"
