@@ -34,5 +34,6 @@ await build({
 - An `import()` of a computed path inside the package (`` `./locales/${name}.js` ``) fails the build
 - Copies non-compilable files it reaches (`.json`, `.css`, etc.) as-is
 - Follows `new URL("./file", import.meta.url)`; the file must be part of the build. Passed straight to `new Worker(…)` or `new SharedWorker(…)`, a `.ts`/`.tsx`/`.jsx` target is pointed at its compiled `.js`. Anywhere else the URL gets the file as it is, so a `.css` file is not processed, and a target the build compiles (`.ts`, `.js`, …) fails the build
-- Detects `--import` loader hooks in scripts and applies them during compilation (`register()` and `registerHooks()` alike). Without any, reads `nodeOptions.import` from `node.config.json` at the package root, for a library or component with no command line to put a flag on. Scripts win over `node.config.json`
+- Applies the package's `--import` loaders during compilation (`register()` and `registerHooks()` alike), as `node --config-file` would: `nodeOptions.import` from `node.config.json` at the package root first (for a library or component with no command line to put a flag on), then the `--import` flags in package.json scripts. Each is a path or a package name, resolved from the package folder
+- Fails when `NODE_OPTIONS` has `--import`, `--require`, `--loader` or `--experimental-loader`: those belong to whoever runs the build, not to the package
 - ESM-only (requires `"type": "module"`)

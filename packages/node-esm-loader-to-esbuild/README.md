@@ -27,6 +27,14 @@ await esbuild.build({
 })
 ```
 
+### `nodeImportsToEsbuild(specifiers, cwd)`
+
+What `node --import a --import b` would apply: the `--import` modules run in this order, in one worker, so their hooks chain as in Node. Each specifier is a path or a package name, resolved from `cwd` as Node resolves `--import` from its working directory.
+
+```ts
+let plugin = nodeImportsToEsbuild(["tsx", "./loaders/register.ts"], packageDir)
+```
+
 ### `nodeLoaderToEsbuild(loaderPath, options?)`
 
 Takes the path to a hooks module (a file exporting `resolve`/`load`/`initialize`) and returns an `esbuild.Plugin`, applying it as `register(loaderPath, { data })` would.

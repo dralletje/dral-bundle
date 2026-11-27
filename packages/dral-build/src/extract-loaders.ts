@@ -46,3 +46,24 @@ export function extractLoaders(command: string): string[] {
 
   return loaders;
 }
+
+/**
+ * The loader flags in a NODE_OPTIONS string: --import, --require (-r),
+ * --loader and --experimental-loader, with their values as written.
+ */
+export function loaderFlagsIn(nodeOptions: string): string[] {
+  const tokens = nodeOptions.trim().split(/\s+/).filter((token) => token !== '');
+  const found: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!;
+    const match = token.match(/^(--import|--require|-r|--loader|--experimental-loader)(=.*)?$/);
+    if (!match) continue;
+    if (match[2] !== undefined) {
+      found.push(token);
+    } else {
+      found.push(tokens[i + 1] === undefined ? token : `${token} ${tokens[i + 1]}`);
+      i++;
+    }
+  }
+  return found;
+}

@@ -185,6 +185,24 @@ export function nodeLoaderToEsbuild(
 }
 
 /**
+ * Apply what `node --import a --import b …` would: run the `--import`
+ * modules in this order, in one worker, and apply every hook they install
+ * (with `register()` or `registerHooks()`) to the build, chained as Node
+ * chains them.
+ *
+ * @param specifiers - The `--import` values, in order: paths ("./register.ts")
+ *                     or package names ("tsx"), as on the command line.
+ * @param cwd - The directory Node would run in; specifiers resolve from it.
+ */
+export function nodeImportsToEsbuild(specifiers: string[], cwd: string): esbuild.Plugin {
+  return hooksPlugin(`node-import:${specifiers.join(",")}`, {
+    kind: "import",
+    specifiers,
+    parentURL: pathToFileURL(path.resolve(cwd) + path.sep).href,
+  })
+}
+
+/**
  * Convert a Node.js `--import` file into esbuild plugins: whatever hooks it
  * installs, with `register()` or `registerHooks()`, apply to the build.
  *
@@ -194,10 +212,5 @@ export function nodeLoaderToEsbuild(
 export async function nodeRegisterToEsbuild(
   registerFilePath: string,
 ): Promise<esbuild.Plugin[]> {
-  return [
-    hooksPlugin(`node-register:${path.basename(registerFilePath)}`, {
-      kind: "import",
-      file: path.resolve(registerFilePath),
-    }),
-  ]
+  return [nodeImportsToEsbuild([pathToFileURL(path.resolve(registerFilePath)).href], process.cwd())]
 }

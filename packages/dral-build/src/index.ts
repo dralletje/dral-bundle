@@ -1,14 +1,14 @@
 import { readFile, rm, mkdir, copyFile } from 'node:fs/promises';
-import { join, dirname, resolve, isAbsolute } from 'node:path';
+import { join, dirname } from 'node:path';
 import { extraFiles } from './discover.ts';
 import { entryPoints, checkReachedFile } from './reach.ts';
 import { compileFile } from './compile.ts';
 import { rewritePackageJson } from './rewrite-package-json.ts';
 import { handleBinFiles } from './bin-handler.ts';
 import { generateDeclarations } from './declarations.ts';
-import { extractLoaders } from './extract-loaders.ts';
+import { extractLoaders, loaderFlagsIn } from './extract-loaders.ts';
 import { nodeConfigImports } from './node-config.ts';
-import { nodeRegisterToEsbuild } from 'node-esm-loader-to-esbuild';
+import { nodeImportsToEsbuild } from 'node-esm-loader-to-esbuild';
 
 export interface BuildOptions {
   packageDir: string;
@@ -37,55 +37,36 @@ function getNodeTarget(packageJson: any): string {
 }
 
 /**
- * Find the package's --import loaders and create esbuild plugins from each.
+ * Find the package's --import loaders and create an esbuild plugin that
+ * applies them, as Node would.
  *
- * Loaders come from the --import flags in package.json scripts. Without any,
- * from `nodeOptions.import` in node.config.json (for a package with no
- * command line to put a flag on). The command line wins: when scripts pass
- * --import, node.config.json's loaders are not used.
+ * Like `node --config-file`, `nodeOptions.import` from node.config.json
+ * comes first, then the --import flags of package.json scripts (all
+ * scripts, in order). They run in that order in one worker, so their hooks
+ * chain as in Node. Each is resolved from the package folder, as Node
+ * resolves --import from the working directory: a path ("./register.ts") or
+ * a package name ("tsx") alike. A module listed twice runs once.
  *
- * A loader is a path inside the package ("./loaders/register.ts"); a
- * package name ("tsx") fails the build, as loading one is not supported yet.
+ * NODE_OPTIONS is not read: it belongs to whoever runs the build, not to
+ * the package. Loader flags in it fail the build (see build()).
  */
 async function extractLoaderPlugins(
   packageDir: string,
   packageJson: any,
 ): Promise<import('esbuild').Plugin[]> {
-  // Collect all unique loader paths from all scripts
-  const allLoaderPaths = new Set<string>();
+  const specifiers = new Set<string>(await nodeConfigImports(packageDir));
   const scripts = packageJson.scripts;
   if (scripts && typeof scripts === 'object') {
     for (const scriptCommand of Object.values(scripts)) {
       if (typeof scriptCommand !== 'string') continue;
       for (const loader of extractLoaders(scriptCommand)) {
-        allLoaderPaths.add(loader);
+        specifiers.add(loader);
       }
     }
   }
-  if (allLoaderPaths.size === 0) {
-    for (const loader of await nodeConfigImports(packageDir)) {
-      allLoaderPaths.add(loader);
-    }
-  }
 
-  if (allLoaderPaths.size === 0) return [];
-
-  for (const loaderPath of allLoaderPaths) {
-    if (!loaderPath.startsWith('./') && !loaderPath.startsWith('../') && !isAbsolute(loaderPath)) {
-      throw new Error(`Loader "${loaderPath}" is a package name; only loader files in the package (./…) are supported yet`);
-    }
-  }
-
-  // Resolve each loader path relative to the package directory and
-  // create esbuild plugins
-  const pluginArrays = await Promise.all(
-    [...allLoaderPaths].map(loaderPath => {
-      const absolutePath = resolve(packageDir, loaderPath);
-      return nodeRegisterToEsbuild(absolutePath);
-    }),
-  );
-
-  return pluginArrays.flat();
+  if (specifiers.size === 0) return [];
+  return [nodeImportsToEsbuild([...specifiers], packageDir)];
 }
 
 /** Files that go through esbuild, as opposed to being copied as they are. */
@@ -98,7 +79,17 @@ function isCompiled(file: string): boolean {
  */
 export async function build(options: BuildOptions): Promise<BuildSummary> {
   const { packageDir, outDir } = options;
-  
+
+  // Loaders in NODE_OPTIONS would apply to whatever Node runs, this build
+  // included, but the build does not take them for the package's: fail
+  // rather than leave it unclear which loaders the output was built with
+  const loaderFlags = loaderFlagsIn(process.env.NODE_OPTIONS ?? '');
+  if (loaderFlags.length > 0) {
+    throw new Error(
+      `NODE_OPTIONS has ${loaderFlags.join(', ')}. dral-build does not take loaders from NODE_OPTIONS: put them in node.config.json ("nodeOptions.import") or a package.json script, and unset them in NODE_OPTIONS`,
+    );
+  }
+
   // Clean the output directory
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });

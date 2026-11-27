@@ -2,9 +2,9 @@
  * Worker that answers resolve and load requests through Node's own module
  * customization hooks, without running the modules.
  *
- * It first installs the package's hooks: runs its `--import` file (which
- * may call `register()` or `registerHooks()`), or `register()`s a hooks
- * module directly. With neither, it answers as plain Node would: the
+ * It first installs the package's hooks: runs its `--import` modules in
+ * order (files or packages, which may call `register()` or
+ * `registerHooks()`), or `register()`s a hooks module directly. With neither, it answers as plain Node would: the
  * baseline the hooked answers are compared against.
  *
  * Then it adds one more `registerHooks()` probe. Hooks registered with
@@ -25,7 +25,12 @@ import { parentPort, workerData } from "node:worker_threads"
 import { pathToFileURL } from "node:url"
 
 export type HooksSetup =
-  | { kind: "import"; file: string }
+  /**
+   * `--import` specifiers, in Node's order, resolved as Node resolves them:
+   * from `parentURL` (the working directory, ending in "/"). A path
+   * ("./register.ts") or a package name ("tsx") alike.
+   */
+  | { kind: "import"; specifiers: string[]; parentURL: string }
   | { kind: "hooks"; file: string; data?: unknown }
   | { kind: "none" }
 
@@ -41,7 +46,28 @@ const port = parentPort!
 const setup = workerData as HooksSetup
 
 if (setup.kind === "import") {
-  await import(pathToFileURL(setup.file).href)
+  // Resolve each specifier from parentURL, through whatever hooks the
+  // earlier ones installed, as Node does for consecutive --import flags.
+  // A plain import() here would resolve from this worker's own file.
+  let pending: string | null = null
+  const resolver = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (specifier !== "node-esm-loader-to-esbuild:import" || pending === null) {
+        return nextResolve(specifier, context)
+      }
+      return { ...nextResolve(pending, { ...context, parentURL: setup.parentURL }), shortCircuit: true }
+    },
+  })
+  try {
+    for (const specifier of setup.specifiers) {
+      pending = specifier
+      const url = import.meta.resolve("node-esm-loader-to-esbuild:import")
+      pending = null
+      await import(url)
+    }
+  } finally {
+    resolver.deregister()
+  }
 } else if (setup.kind === "hooks") {
   // Our own call, so the DEP0205 warning would only be noise
   process.noDeprecation = true

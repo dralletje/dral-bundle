@@ -35,9 +35,11 @@ src/
                           Used at test time, not during the build itself.
   extract-loaders.ts      Parses --import flags from package.json scripts to find Node.js loader hooks.
                           Loaders are converted to esbuild plugins via node-esm-loader-to-esbuild.
-  node-config.ts          nodeOptions.import from node.config.json at the package root, used when no
-                          script passes --import (command line wins). The versioned "configs" form,
-                          require and experimental-loader fail the build (not supported yet).
+  node-config.ts          nodeOptions.import from node.config.json at the package root. Applied before
+                          the scripts' --import flags, in one chain, as node --config-file does. The
+                          versioned "configs" form, require and experimental-loader fail the build
+                          (not supported yet). Loader flags in NODE_OPTIONS fail the build
+                          (loaderFlagsIn in extract-loaders.ts).
 
 tests/
   test.ts                 Snapshot tests over test-fixtures/: builds each fixture, compares output vs

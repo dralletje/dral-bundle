@@ -59,7 +59,7 @@ export {
 """
 
 [[tests]]
-name = "--import in scripts wins over node.config.json"
+name = "node.config.json and --import in scripts both apply, as in node --config-file"
 
 [tests.input]
 "package.json" = """
@@ -82,7 +82,7 @@ registerHooks({
   load(url, context, nextLoad) {
     const result = nextLoad(url, context);
     if (!url.endsWith('index.js')) return result;
-    return { ...result, source: String(result.source).replace('MARKER', 'from the command line') };
+    return { ...result, source: String(result.source).replace('CLI_MARKER', 'from the command line') };
   },
 });
 """
@@ -92,12 +92,12 @@ registerHooks({
   load(url, context, nextLoad) {
     const result = nextLoad(url, context);
     if (!url.endsWith('index.js')) return result;
-    return { ...result, source: String(result.source).replace('MARKER', 'from node.config.json') };
+    return { ...result, source: String(result.source).replace('CONFIG_MARKER', 'from node.config.json') };
   },
 });
 """
 "src/index.js" = """
-export const where = 'MARKER';
+export const where = ['CONFIG_MARKER', 'CLI_MARKER'];
 """
 
 [tests.output]
@@ -111,7 +111,7 @@ export const where = 'MARKER';
 }
 """
 "src/index.js" = """
-var where = "from the command line";
+var where = ["from node.config.json", "from the command line"];
 export {
   where
 };
@@ -144,14 +144,54 @@ throws = 'node\.config\.json: "nodeOptions\.require" is not supported yet'
 "src/index.js" = "export const a = 1;\n"
 
 [[tests]]
-name = "fails on a loader given as a package name"
-throws = 'Loader "some-loader" is a package name'
+name = "a loader can be a package name, resolved from the package as Node does"
 
 [tests.input]
 "package.json" = """
-{ "name": "node-config-bare-test", "version": "1.0.0", "type": "module", "main": "src/index.js" }
+{ "name": "node-config-package-loader-test", "version": "1.0.0", "type": "module", "main": "src/index.js" }
 """
 "node.config.json" = """
-{ "nodeOptions": { "import": "some-loader" } }
+{ "nodeOptions": { "import": "text-loader" } }
 """
-"src/index.js" = "export const a = 1;\n"
+"node_modules/text-loader/package.json" = """
+{ "name": "text-loader", "version": "1.0.0", "type": "module", "exports": "./register.mjs" }
+"""
+"node_modules/text-loader/register.mjs" = """
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith('.txt')) {
+      const text = readFileSync(new URL(url), 'utf-8');
+      return { format: 'module', source: `export default ${JSON.stringify(text)};`, shortCircuit: true };
+    }
+    return nextLoad(url, context);
+  },
+});
+"""
+"src/index.js" = """
+import greeting from './greeting.txt';
+export const message = greeting;
+"""
+"src/greeting.txt" = "hello from a package"
+
+[tests.output]
+"package.json" = """
+{
+  "name": "node-config-package-loader-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var greeting_default = "hello from a package";
+
+// src/index.js
+var message = greeting_default;
+export {
+  message
+};
+"""
