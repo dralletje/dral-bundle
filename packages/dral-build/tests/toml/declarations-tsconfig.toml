@@ -84,8 +84,7 @@ export declare const count: number;
 """
 
 [[tests]]
-name = "fails when a TypeScript file has no tsconfig"
-throws = "No tsconfig\\.json found for src/index\\.ts"
+name = "TypeScript without a tsconfig uses @dral/tsconfig/modern (.ts imports allowed)"
 
 [tests.input]
 "package.json" = """
@@ -97,7 +96,47 @@ throws = "No tsconfig\\.json found for src/index\\.ts"
 }
 """
 "src/index.ts" = """
+export { double } from './math.ts';
 export const answer = 42;
+"""
+"src/math.ts" = """
+export function double(value: number) {
+  return value * 2;
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "no-tsconfig-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import { double } from "./math.js";
+var answer = 42;
+export {
+  answer,
+  double
+};
+"""
+"src/index.d.ts" = """
+export { double } from './math.js';
+export declare const answer = 42;
+"""
+"src/math.js" = """
+function double(value) {
+  return value * 2;
+}
+export {
+  double
+};
+"""
+"src/math.d.ts" = """
+export declare function double(value: number): number;
 """
 
 [[tests]]

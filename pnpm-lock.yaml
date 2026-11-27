@@ -215,6 +215,9 @@ importers:
 
   packages/dral-build:
     dependencies:
+      '@dral/tsconfig':
+        specifier: ^1.8.0
+        version: 1.8.0
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -231,9 +234,6 @@ importers:
       '@dral/toml-tests':
         specifier: ^5.2.0
         version: 5.2.0
-      '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2

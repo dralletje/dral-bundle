@@ -80,7 +80,7 @@ The build pipeline in `src/index.ts` runs in this order:
 
 ## Declarations
 
-Every `.ts`/`.tsx` file is governed by its nearest `tsconfig.json` (its own folder, or the first one above it, never above the package root), so the per-folder `src/tsconfig.json` layout works. A TypeScript file without one fails the build; a JavaScript file without one uses a default config. JavaScript files get inferred declarations (`allowJs` is always on), `.mjs`/`.cjs` get `.d.mts`/`.d.cts`.
+Every `.ts`/`.tsx` file is governed by its nearest `tsconfig.json` (its own folder, or the first one above it, never above the package root), so the per-folder `src/tsconfig.json` layout works. A file without one uses the default: `@dral/tsconfig/modern` (resolved from dral-build's own dependencies, so the package being built need not have it), plus `jsx: "react-jsx"` and `rewriteRelativeImportExtensions: false`. JavaScript files get inferred declarations (`allowJs` is always on), `.mjs`/`.cjs` get `.d.mts`/`.d.cts`.
 
 `tsc` runs once per tsconfig, on a temporary `tsconfig.dral-build-<uuid>.json` written next to it (and removed after). That file `extends` the project's tsconfig, lists exactly the discovered files, and overrides only where output goes: `noEmit: false`, `declaration`, `emitDeclarationOnly`, `outDir`/`declarationDir`, `rootDir` (the package), `noEmitOnError: false`, `composite: false`, `incremental: false`. Living next to the real tsconfig keeps relative paths, `${configDir}` and `@types` lookup the same as for the project itself.
 

@@ -31,8 +31,8 @@ package that used to find `register()` calls is removed.
 ## Done: declarations for JavaScript
 
 Reached JavaScript files get inferred `.d.ts` files (tsc with `allowJs`;
-JSDoc carried over). A JavaScript file without a tsconfig uses a default
-config. `.mjs`/`.cjs` get `.d.mts`/`.d.cts`.
+JSDoc carried over). `.mjs`/`.cjs` get `.d.mts`/`.d.cts`. Any file without
+a tsconfig (TypeScript or JavaScript) uses `@dral/tsconfig/modern`.
 
 ## Future questions
 
@@ -54,5 +54,3 @@ Each of these is an error (or unsupported) for now; decide when one comes up.
     `child_process.fork(path)`, `cluster.setupPrimary({ exec })`.
   - Browser: `navigator.serviceWorker.register(url)`, worklet `addModule(url)`
     (audio, paint), `importScripts(url)` in classic workers, `script.src`.
-- **A `.ts` file without a tsconfig** fails the build. Keep that, or fall
-  back to defaults as JavaScript does?

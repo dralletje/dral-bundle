@@ -25,7 +25,7 @@ await build({
 
 - Strips TypeScript types via esbuild (file-by-file, no bundling)
 - Rewrites `.ts`/`.tsx` import paths to `.js`
-- Generates `.d.ts` declaration files via `tsc`, using each file's nearest `tsconfig.json` (required for TypeScript; JavaScript falls back to a default config and gets inferred declarations, JSDoc included). Type errors are warnings; a tsconfig that cannot be loaded fails the build
+- Generates `.d.ts` declaration files via `tsc`, using each file's nearest `tsconfig.json`, or `@dral/tsconfig/modern` for a file without one. JavaScript gets inferred declarations, JSDoc included. Type errors are warnings; a tsconfig that cannot be loaded fails the build
 - Rewrites `package.json` fields (`main`, `bin`, `exports`, `imports`, `module`, `types`) for output
 - Preserves `"use client"` / `"use server"` directives
 - Preserves shebangs and sets executable permissions on `bin` files
