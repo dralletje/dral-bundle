@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "rewriteRelativeImportExtensions": true,
+    "emitDeclarationOnly": false,
+    "outDir": "./out-rewrite-js"
+  }
+}

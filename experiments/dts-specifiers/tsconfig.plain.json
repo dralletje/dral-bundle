@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "rewriteRelativeImportExtensions": false,
+    "outDir": "./out-plain"
+  }
+}

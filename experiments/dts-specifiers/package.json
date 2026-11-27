@@ -1,0 +1,8 @@
+{
+  "name": "dts-specifiers",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#utils": "./src/utils.ts"
+  }
+}
