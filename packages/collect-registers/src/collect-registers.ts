@@ -25,7 +25,7 @@ export async function collect_registers(filePath: string): Promise<RegisterCall[
       reject(new Error(`Timed out collecting registers from ${filePath}`));
     }, 10_000);
 
-    worker.on("message", (msg: { type: string; args?: unknown[]; message?: string }) => {
+    worker.on("message", (msg: { type: string; args?: unknown[]; message?: string; name?: string }) => {
       if (msg.type === "register-call" && msg.args) {
         const [specifier, secondArg] = msg.args;
 
@@ -47,6 +47,10 @@ export async function collect_registers(filePath: string): Promise<RegisterCall[
           call.data = data;
         }
         calls.push(call);
+      } else if (msg.type === "unsupported") {
+        clearTimeout(timeout);
+        worker.terminate();
+        reject(new Error(`${filePath} calls ${msg.name}, which collect-registers cannot collect yet (only module.register())`));
       } else if (msg.type === "error") {
         clearTimeout(timeout);
         reject(new Error(`Worker error: ${msg.message}`));

@@ -32,6 +32,29 @@ describe("collect_registers", () => {
     assert.ok(calls[0]?.parentURL.includes("register-with-string/register"));
     assert.equal(calls[0]?.data, undefined);
   });
+
+  it("should collect register called on the default export (module.register)", async () => {
+    const targetPath = path.resolve(
+      __dirname,
+      "fixtures/register-default-import/register.ts"
+    );
+    const calls = await collect_registers(targetPath);
+
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]?.specifier, "./hooks.ts");
+    assert.ok(calls[0]?.parentURL.includes("register-default-import/register"));
+  });
+
+  it("should fail on registerHooks, which it cannot collect yet", async () => {
+    const targetPath = path.resolve(
+      __dirname,
+      "fixtures/register-hooks/register.ts"
+    );
+    await assert.rejects(
+      collect_registers(targetPath),
+      /register-hooks\/register\.ts calls module\.registerHooks\(\), which collect-registers cannot collect yet/
+    );
+  });
 });
 
 describe("isolation", () => {
