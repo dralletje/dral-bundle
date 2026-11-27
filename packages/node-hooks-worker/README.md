@@ -20,7 +20,6 @@ await worker.close()
 Setups:
 
 - `{ kind: "import", specifiers, parentURL }`: the `--import` modules, in order, resolved from `parentURL` as Node resolves `--import` from its working directory (paths or package names). They may call `register()` or `registerHooks()`.
-- `{ kind: "hooks", file, data }`: a hooks module, `register()`ed with `data`.
 - `{ kind: "none" }`: plain Node, to compare against.
 
 This is a private workspace package -- not published to npm.

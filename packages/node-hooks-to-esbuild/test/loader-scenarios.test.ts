@@ -4,7 +4,7 @@ import * as esbuild from "esbuild"
 import path from "node:path"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { nodeLoaderToEsbuild } from "../src/index.ts"
+import { nodeImportsToEsbuild } from "../src/index.ts"
 
 let exec = promisify(execFile)
 let rootDir = new URL("..", import.meta.url).pathname
@@ -23,15 +23,14 @@ async function runWithNodeLoader(
 }
 
 /**
- * Helper: build an app with nodeLoaderToEsbuild, then run the bundle and
+ * Helper: build an app with nodeImportsToEsbuild, then run the bundle and
  * capture stdout. Returns both the bundle source and the runtime output.
  */
 async function buildAndRunWithConvertedLoader(
-  loaderHooksPath: string,
+  registerPath: string,
   appPath: string,
-  loaderOptions?: { data?: unknown },
 ): Promise<{ bundleSource: string; runtimeOutput: string }> {
-  let plugin = nodeLoaderToEsbuild(path.resolve(rootDir, loaderHooksPath), loaderOptions)
+  let plugin = nodeImportsToEsbuild([`./${registerPath}`], rootDir)
 
   let result = await esbuild.build({
     entryPoints: [path.resolve(rootDir, appPath)],
@@ -67,16 +66,15 @@ async function buildAndRunWithConvertedLoader(
 }
 
 /**
- * Helper: attempt to build with nodeLoaderToEsbuild. Returns the error
+ * Helper: attempt to build with nodeImportsToEsbuild. Returns the error
  * if the build fails, or null if it succeeds.
  */
 async function tryBuildWithConvertedLoader(
-  loaderHooksPath: string,
+  registerPath: string,
   appPath: string,
-  loaderOptions?: { data?: unknown },
 ): Promise<{ success: true; bundleSource: string } | { success: false; error: string }> {
   try {
-    let plugin = nodeLoaderToEsbuild(path.resolve(rootDir, loaderHooksPath), loaderOptions)
+    let plugin = nodeImportsToEsbuild([`./${registerPath}`], rootDir)
 
     let result = await esbuild.build({
       entryPoints: [path.resolve(rootDir, appPath)],
@@ -104,14 +102,14 @@ async function tryBuildWithConvertedLoader(
 // ─── Original text-loader (baseline, known working) ─────────────────────────
 
 describe("0. text-loader (baseline)", () => {
-  it("builds and produces correct output via nodeLoaderToEsbuild", async () => {
+  it("builds and produces correct output via nodeImportsToEsbuild", async () => {
     let nodeOutput = await runWithNodeLoader(
       "./examples/text-loader/register.ts",
       "examples/text-loader/app.ts",
     )
 
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/text-loader/text-loader-hooks.ts",
+      "examples/text-loader/register.ts",
       "examples/text-loader/app.ts",
     )
 
@@ -133,9 +131,9 @@ describe("1. yaml-loader (load-only, file extension match)", () => {
     assert.ok(output.includes("version: 1.0.0"))
   })
 
-  it("works via nodeLoaderToEsbuild", async () => {
+  it("works via nodeImportsToEsbuild", async () => {
     let result = await tryBuildWithConvertedLoader(
-      "examples/loaders/yaml-loader-hooks.ts",
+      "examples/loaders/yaml-loader-register.ts",
       "examples/fixtures/yaml-app.ts",
     )
 
@@ -145,7 +143,7 @@ describe("1. yaml-loader (load-only, file extension match)", () => {
     }
 
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/loaders/yaml-loader-hooks.ts",
+      "examples/loaders/yaml-loader-register.ts",
       "examples/fixtures/yaml-app.ts",
     )
     assert.ok(runtimeOutput.includes("name: my-app"), `Expected "name: my-app" in output, got: ${runtimeOutput}`)
@@ -165,9 +163,9 @@ describe("2. virtual-modules (bare specifier, no file on disk)", () => {
     assert.ok(output.includes("build time: 2025-01-01T00:00:00Z"))
   })
 
-  it("works via nodeLoaderToEsbuild", async () => {
+  it("works via nodeImportsToEsbuild", async () => {
     let result = await tryBuildWithConvertedLoader(
-      "examples/loaders/virtual-loader-hooks.ts",
+      "examples/loaders/virtual-loader-register.ts",
       "examples/fixtures/virtual-app.ts",
     )
 
@@ -177,7 +175,7 @@ describe("2. virtual-modules (bare specifier, no file on disk)", () => {
     }
 
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/loaders/virtual-loader-hooks.ts",
+      "examples/loaders/virtual-loader-register.ts",
       "examples/fixtures/virtual-app.ts",
     )
     assert.ok(runtimeOutput.includes("env: production test-app"), `Expected env output, got: ${runtimeOutput}`)
@@ -198,9 +196,9 @@ describe("3. css-modules (.module.css → JS with class mappings)", () => {
     assert.ok(output.includes("button class: button_scoped"))
   })
 
-  it("works via nodeLoaderToEsbuild", async () => {
+  it("works via nodeImportsToEsbuild", async () => {
     let result = await tryBuildWithConvertedLoader(
-      "examples/loaders/css-modules-loader-hooks.ts",
+      "examples/loaders/css-modules-loader-register.ts",
       "examples/fixtures/css-app.ts",
     )
 
@@ -210,7 +208,7 @@ describe("3. css-modules (.module.css → JS with class mappings)", () => {
     }
 
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/loaders/css-modules-loader-hooks.ts",
+      "examples/loaders/css-modules-loader-register.ts",
       "examples/fixtures/css-app.ts",
     )
     assert.ok(runtimeOutput.includes("header class: header_scoped"), `Expected header_scoped, got: ${runtimeOutput}`)
@@ -231,9 +229,9 @@ describe("4. http-loader (https:// URL imports)", () => {
     assert.ok(output.includes("4 * 5 = 20"))
   })
 
-  it("works via nodeLoaderToEsbuild", async () => {
+  it("works via nodeImportsToEsbuild", async () => {
     let result = await tryBuildWithConvertedLoader(
-      "examples/loaders/http-loader-hooks.ts",
+      "examples/loaders/http-loader-register.ts",
       "examples/fixtures/http-app.ts",
     )
 
@@ -243,7 +241,7 @@ describe("4. http-loader (https:// URL imports)", () => {
     }
 
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/loaders/http-loader-hooks.ts",
+      "examples/loaders/http-loader-register.ts",
       "examples/fixtures/http-app.ts",
     )
     assert.ok(runtimeOutput.includes("greeting: Hello from the internet!"), `Expected greeting, got: ${runtimeOutput}`)
@@ -263,9 +261,9 @@ describe("5. transform-loader (source-to-source transform)", () => {
     assert.ok(output.includes("4 * 5 = 20"))
   })
 
-  it("works via nodeLoaderToEsbuild", async () => {
+  it("works via nodeImportsToEsbuild", async () => {
     let result = await tryBuildWithConvertedLoader(
-      "examples/loaders/transform-loader-hooks.ts",
+      "examples/loaders/transform-loader-register.ts",
       "examples/fixtures/transform-app.ts",
     )
 
@@ -275,7 +273,7 @@ describe("5. transform-loader (source-to-source transform)", () => {
     }
 
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/loaders/transform-loader-hooks.ts",
+      "examples/loaders/transform-loader-register.ts",
       "examples/fixtures/transform-app.ts",
     )
     assert.ok(runtimeOutput.includes("2 + 3 = 5"), `Expected math output, got: ${runtimeOutput}`)
@@ -294,9 +292,9 @@ describe("6. extensionless-resolve (resolve-only, adds .ts)", () => {
     assert.ok(output.includes("Hello, world!"))
   })
 
-  it("works via nodeLoaderToEsbuild", async () => {
+  it("works via nodeImportsToEsbuild", async () => {
     let result = await tryBuildWithConvertedLoader(
-      "examples/loaders/extensionless-loader-hooks.ts",
+      "examples/loaders/extensionless-loader-register.ts",
       "examples/fixtures/extensionless-app.ts",
     )
 
@@ -306,7 +304,7 @@ describe("6. extensionless-resolve (resolve-only, adds .ts)", () => {
     }
 
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/loaders/extensionless-loader-hooks.ts",
+      "examples/loaders/extensionless-loader-register.ts",
       "examples/fixtures/extensionless-app.ts",
     )
     assert.ok(runtimeOutput.includes("Hello, world!"), `Expected greeting, got: ${runtimeOutput}`)
@@ -324,13 +322,10 @@ describe("7. initialize-loader (initialize hook with config)", () => {
     assert.ok(output.includes("message: [PREFIXED] This is a message."))
   })
 
-  it("works via nodeLoaderToEsbuild", async () => {
-    let initData = { data: { prefix: "[PREFIXED] " } }
-
+  it("works via nodeImportsToEsbuild", async () => {
     let result = await tryBuildWithConvertedLoader(
-      "examples/loaders/initialize-loader-hooks.ts",
+      "examples/loaders/initialize-loader-register.ts",
       "examples/fixtures/initialize-app.ts",
-      initData,
     )
 
     if (!result.success) {
@@ -339,9 +334,8 @@ describe("7. initialize-loader (initialize hook with config)", () => {
     }
 
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/loaders/initialize-loader-hooks.ts",
+      "examples/loaders/initialize-loader-register.ts",
       "examples/fixtures/initialize-app.ts",
-      initData,
     )
     assert.ok(
       runtimeOutput.includes("message: [PREFIXED] This is a message."),
@@ -362,9 +356,9 @@ describe("8. marker-loader (transform that returns without shortCircuit)", () =>
     assert.ok(output.includes("marker: transformed"), `Expected transformed marker, got: ${output}`)
   })
 
-  it("works via nodeLoaderToEsbuild", async () => {
+  it("works via nodeImportsToEsbuild", async () => {
     let { runtimeOutput } = await buildAndRunWithConvertedLoader(
-      "examples/loaders/marker-loader-hooks.ts",
+      "examples/loaders/marker-loader-register.ts",
       "examples/fixtures/marker-app.ts",
     )
     assert.ok(

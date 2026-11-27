@@ -4,7 +4,7 @@
  *
  * It first installs the package's hooks: runs its `--import` modules in
  * order (files or packages, which may call `register()` or
- * `registerHooks()`), or `register()`s a hooks module directly. With neither, it answers as plain Node would: the
+ * `registerHooks()`). Without any, it answers as plain Node would: the
  * baseline the hooked answers are compared against.
  *
  * Then it adds one more `registerHooks()` probe. Hooks registered with
@@ -20,9 +20,8 @@
  *   or Node would answer a repeat from its module cache.
  */
 
-import { register, registerHooks } from "node:module"
+import { registerHooks } from "node:module"
 import { parentPort, workerData } from "node:worker_threads"
-import { pathToFileURL } from "node:url"
 
 export type HooksSetup =
   /**
@@ -31,7 +30,6 @@ export type HooksSetup =
    * ("./register.ts") or a package name ("tsx") alike.
    */
   | { kind: "import"; specifiers: string[]; parentURL: string }
-  | { kind: "hooks"; file: string; data?: unknown }
   | { kind: "none" }
 
 export type HooksRequest =
@@ -68,10 +66,6 @@ if (setup.kind === "import") {
   } finally {
     resolver.deregister()
   }
-} else if (setup.kind === "hooks") {
-  // Our own call, so the DEP0205 warning would only be noise
-  process.noDeprecation = true
-  register(pathToFileURL(setup.file).href, { data: setup.data })
 }
 
 const REQUEST_PARAMETER = "node-hooks-worker"

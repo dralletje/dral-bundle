@@ -3,7 +3,7 @@
  *
  * Node runs the hooks itself: a worker installs them (by running a
  * package's `--import` file, which may call `register()` or
- * `registerHooks()`, or by `register()`ing a hooks module) and answers
+ * `registerHooks()`) and answers
  * resolve and load requests through Node's real hook chain, without running
  * any module (see the node-hooks-worker package).
  *

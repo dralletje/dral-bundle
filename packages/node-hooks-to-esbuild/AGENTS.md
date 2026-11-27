@@ -4,20 +4,18 @@
 
 Applies Node.js module customization hooks in an esbuild build, so a single loader implementation can work both at runtime (via `node --import`) and at build time (via esbuild). Node runs the hooks itself, in a worker; see README.md "How it works".
 
-Two entry points:
+One entry point:
 
-- `nodeImportsToEsbuild(specifiers, cwd)` -- what `node --import a --import b` would apply: the `--import` modules (paths or package names, resolved from `cwd`) run in order in one worker, so their hooks chain as in Node. Returns one `esbuild.Plugin`.
-- `nodeLoaderToEsbuild(loaderPath, options?)` -- takes a hooks module (exporting `resolve`/`load`/`initialize`) and returns an `esbuild.Plugin`, applied as `register(loaderPath, { data })` would.
+- `nodeImportsToEsbuild(specifiers, cwd)` -- what `node --import a --import b` would apply: the `--import` modules (paths or package names, resolved from `cwd`) run in order in one worker, so their hooks chain as in Node. Returns one `esbuild.Plugin`. A hooks module goes through an `--import` file that calls `register()` (the examples' `-register.ts` files); the current way is an `--import` file that calls `registerHooks()`.
 
 ## Important Files
 
 | File | Purpose |
 |------|---------|
-| `src/index.ts` | Re-exports the entry points below. |
+| `src/index.ts` | Re-exports `nodeImportsToEsbuild`. |
 | `src/plugin.ts` | `hooksPlugin(name, setup)`: the esbuild plugin. Asks a hooked and a plain worker (the node-hooks-worker package), uses the hooked answer where they differ. |
 | `src/imports.ts` | `nodeImportsToEsbuild()`. |
-| `src/loader.ts` | `nodeLoaderToEsbuild()`. |
-| `test/node-loader-to-esbuild.test.ts` | Tests 9 loader scenarios (0-8) by comparing Node loader output vs esbuild plugin output. |
+| `test/loader-scenarios.test.ts` | Tests 9 loader scenarios (0-8), each through its `-register.ts` file, by comparing Node's output with the esbuild bundle's. |
 | `test/node-imports-to-esbuild.test.ts` | Tests `nodeImportsToEsbuild()` with `--import` files: text-loader, extensionless, initialize, yaml, and `registerHooks()` (sync-marker). |
 | `examples/text-loader/` | Baseline example: text file imports via `with { type: "text" }`. Has hooks, register, and app files. |
 | `examples/loaders/` | Loader implementations (yaml, virtual, css-modules, http, transform, extensionless, initialize, marker), each with a `-hooks.ts` and `-register.ts` file, plus `sync-marker-register.ts` (`registerHooks()`). |

@@ -18,19 +18,11 @@ What `node --import a --import b` would apply: the `--import` modules run in thi
 let plugin = nodeImportsToEsbuild(["tsx", "./loaders/register.ts"], packageDir)
 ```
 
-### `nodeLoaderToEsbuild(loaderPath, options?)`
-
-Takes the path to a hooks module (a file exporting `resolve`/`load`/`initialize`) and returns an `esbuild.Plugin`, applying it as `register(loaderPath, { data })` would.
-
-```ts
-let plugin = nodeLoaderToEsbuild("./my-loader-hooks.ts", {
-  data: { prefix: "[LOG] " },
-})
-```
+A hooks module (`--loader hooks.mjs`, `register("./hooks.mjs", { data })`) goes through a two-line `--import` file that calls `register()`, as the examples do. The way Node now points to is an `--import` file that calls `registerHooks()`.
 
 ## How it works
 
-- A worker installs the hooks (runs the `--import` file, or `register()`s the hooks module), then adds one more `registerHooks()` probe on top. The probe answers resolve and load requests through Node's full hook chain and hands Node an empty module in place of the real one, so no code of the build runs.
+- A worker installs the hooks (runs the `--import` files), then adds one more `registerHooks()` probe on top. The probe answers resolve and load requests through Node's full hook chain and hands Node an empty module in place of the real one, so no code of the build runs.
 - A second worker, without hooks, answers the same requests as plain Node. Where both agree, the hooks passed through and esbuild does what it would do without the plugin.
 - Where they differ:
   - a resolve to another file gives esbuild that path;
