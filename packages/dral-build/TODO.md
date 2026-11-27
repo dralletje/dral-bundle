@@ -34,6 +34,25 @@ Reached JavaScript files get inferred `.d.ts` files (tsc with `allowJs`;
 JSDoc carried over). `.mjs`/`.cjs` get `.d.mts`/`.d.cts`. Any file without
 a tsconfig (TypeScript or JavaScript) uses `@dral/tsconfig/modern`.
 
+## Deliberately left out
+
+- **Loaders that change a dependency's code.** Bare imports stay imports,
+  so if the `--import` loaders transform a file in `node_modules` (a hook
+  that lets a dependency's `.ts` run, or instrumentation), the output loads
+  the dependency unchanged and behaves differently than under
+  `node --import`. Not detected, not fixed: treat it as "loaders must not
+  transform `node_modules`".
+  - Detecting it: for a bare import, also load the resolved file through
+    the hooked and the plain worker and fail if they differ (entry file
+    only), or run a throwaway esbuild bundle of the dependency through the
+    hooks plugin and fail if any file comes back changed (all its files).
+  - Fixing it: inline the hooked dependency (duplicates it; breaks
+    once-only packages such as React), or vendor it like dral-bundle does
+    for workspace dependencies (compile it with the same hooks into
+    `out/vendor/`, rewrite the import; still a private copy). Worth it only
+    for the "dependency's `.ts`" kind: instrumentation never belongs in the
+    output.
+
 ## Future questions
 
 Each of these is an error (or unsupported) for now; decide when one comes up.
