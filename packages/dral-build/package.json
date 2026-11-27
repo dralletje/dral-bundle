@@ -4,9 +4,6 @@
   "private": true,
   "description": "Zero-config tool to compile a TypeScript/TSX package for distribution — strips types, rewrites paths, updates package.json",
   "type": "module",
-  "files": [
-    "src"
-  ],
   "main": "src/index.ts",
   "bin": {
     "dral-build": "src/cli.ts"

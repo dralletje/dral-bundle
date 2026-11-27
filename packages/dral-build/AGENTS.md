@@ -10,14 +10,19 @@
 src/
   index.ts                Main orchestrator. Exports build({ packageDir, outDir }) which runs the full pipeline.
   cli.ts                  CLI entry point. Parses --out flag and positional dir arg, calls build().
-  discover.ts             File discovery. Globs the package dir, respects the "files" field.
+  reach.ts                Entry points from package.json (main, module, types, bin, exports with patterns),
+                          resolving import specifiers (relative, #imports) to package files, and the
+                          exists / inside-the-package / not-a-folder check.
+  discover.ts             Extra files: what "files" matches, plus README/LICENSE/CHANGELOG.
   compile.ts              Per-file compilation via esbuild.build() with a resolve plugin that rewrites
                           .ts/.tsx imports to .js and marks everything external. Preserves directives.
+                          Returns the package files the file references, for the build to follow.
   rewrite-imports.ts      Regex-based .ts/.tsx -> .js path rewriting for .d.ts files only.
   rewrite-package-json.ts Rewrites package.json fields (main, bin, exports, imports, module, types) for
                           output. Adds types condition to subpath exports. Strips devDependencies/scripts.
-  url-references.ts       Finds new URL("./x", import.meta.url) in compiled JS (oxc-parser): the target must
-                          be in the build. Straight inside new Worker/SharedWorker, .ts/.tsx/.jsx
+  url-references.ts       Finds new URL("./x", import.meta.url) in compiled JS (oxc-parser) and returns the
+                          targets. Also checkDynamicImports: a computed import() path inside the package
+                          fails (checked on the source, since esbuild would bundle the glob). Straight inside new Worker/SharedWorker, .ts/.tsx/.jsx
                           targets are pointed at their compiled .js (Node will not strip types inside
                           node_modules). Elsewhere the file is an asset, and a compiled target fails.
   declarations.ts         Calls the incubator module below, then rewrite-imports on generated .d.ts.
@@ -49,19 +54,19 @@ test-fixtures/            Cases too big for TOML, or that need source maps and r
 
 Each test fixture has `input/` (source package), `expected/` (known-good output), and `output/` (generated at test time, gitignored).
 
-## Build pipeline (10 steps)
+## Build pipeline
 
 The build pipeline in `src/index.ts` runs in this order:
 
 1. **Clean** -- `rm -rf outDir`
 2. **Read** -- parse the source `package.json`
 3. **Validate** -- error if `type` is not `"module"` (ESM-only)
-4. **Discover** -- glob files, filter by `files` field if present
-5. **Target** -- parse `engines.node` to determine esbuild target (e.g. `node18`, defaults to `esnext`)
-6. **Extract loaders** -- scan package.json scripts for `--import` flags, convert to esbuild plugins
-7. **Compile** -- `Promise.all` over all files, each runs `esbuild.build()` with `bundle: true` + a resolve plugin that rewrites `.ts`/`.tsx` to `.js` and marks everything `external`. Preserves `"use client"`/`"use server"` directives.
+4. **Target** -- parse `engines.node` to determine esbuild target (e.g. `node18`, defaults to `esnext`)
+5. **Extract loaders** -- scan package.json scripts for `--import` flags, convert to esbuild plugins
+6. **Compile what the entry points reach** -- breadth-first from `main`/`module`/`types`/`bin`/`exports`: each round compiles its files in parallel (`esbuild.build()` with `bundle: true` + a resolve plugin that rewrites `.ts`/`.tsx` to `.js` and marks everything `external`; directives preserved), and the files they import or `new URL` become the next round. Non-code files are copied as-is.
+7. **Extras** -- copy what `files` matches plus README/LICENSE/CHANGELOG as-is; fail if `files` lists a file the build compiled
 8. **Declarations** -- run `tsc` with the project's own tsconfig (see Declarations below), then regex-rewrite paths in generated `.d.ts` files
-9. **Rewrite package.json** -- transform `main`, `bin`, `exports`, `imports`, `module`, `types` fields; add `types` condition to subpath exports; strip `devDependencies` and `scripts`
+9. **Rewrite package.json** -- transform `main`, `bin`, `exports`, `imports`, `module`, `types` fields; add `types` condition to subpath exports; strip `devDependencies`, `scripts` and `files`
 10. **Bin handling** -- add shebangs if missing, `chmod 755`
 
 ## Key design decisions

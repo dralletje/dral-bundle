@@ -1,18 +1,16 @@
 [[tests]]
-name = "only compiles files matching the files field"
+name = "ships only what the entry points reach, plus README and LICENSE"
 
 [tests.input]
 "tsconfig.json" = """
-{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true, "jsx": "react-jsx" } }
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
 """
 "package.json" = """
 {
-  "name": "files-field-test",
+  "name": "reach-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.ts",
-  "files": ["src"],
-  "dependencies": {}
+  "main": "src/index.ts"
 }
 """
 "src/index.ts" = """
@@ -26,20 +24,18 @@ export function helper(): string {
   return 'hello from utils';
 }
 """
+"src/unused.ts" = "export const unused = 1;\n"
 "scripts/dev.ts" = "console.log('dev script');\n"
-"README.md" = "# Files Field Test\n"
+"README.md" = "# Reach Test\n"
+"LICENSE" = "MIT\n"
 
 [tests.output]
 "package.json" = """
 {
-  "name": "files-field-test",
+  "name": "reach-test",
   "version": "1.0.0",
   "type": "module",
   "main": "src/index.js",
-  "files": [
-    "src"
-  ],
-  "dependencies": {},
   "types": "src/index.d.ts"
 }
 """
@@ -60,4 +56,224 @@ export {
   helper
 };
 """
-"README.md" = "# Files Field Test\n"
+"README.md" = "# Reach Test\n"
+"LICENSE" = "MIT\n"
+
+[[tests]]
+name = "files lists extra files, copied as they are; the output drops files"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "files-extras-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "files": ["assets", "src/data.json"]
+}
+"""
+"src/index.ts" = """
+import data from './data.json' with { type: 'json' };
+export const name: string = data.name;
+"""
+"src/data.json" = """
+{ "name": "data" }
+"""
+"assets/logo.svg" = "<svg></svg>\n"
+"assets/fonts/a.woff2" = "font\n"
+
+[tests.output]
+"package.json" = """
+{
+  "name": "files-extras-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import data from "./data.json" with { type: "json" };
+var name = data.name;
+export {
+  name
+};
+"""
+"src/data.json" = """
+{ "name": "data" }
+"""
+"assets/logo.svg" = "<svg></svg>\n"
+"assets/fonts/a.woff2" = "font\n"
+
+[[tests]]
+name = "fails when files lists a file the build compiles"
+throws = '"files" in package\.json lists files the build compiles: src/index\.ts'
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "files-compiled-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "files": ["src"]
+}
+"""
+"src/index.ts" = "export const answer: number = 42;\n"
+
+[[tests]]
+name = "fails when an import points at a missing file"
+throws = 'src/index\.ts: import "\./missing\.ts" points at src/missing\.ts, which does not exist'
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "missing-import-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+// @ts-expect-error the file is missing on purpose
+export * from './missing.ts';
+"""
+
+[[tests]]
+name = "fails when main points at a missing file"
+throws = '"main" points at src/index\.ts, which does not exist'
+
+[tests.input]
+"package.json" = """
+{
+  "name": "missing-main-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+
+[[tests]]
+name = "fails on an import() with a computed path (esbuild would bundle the matches)"
+throws = 'src/index\.js: import\(`\./locales/\$\{name\}\.js`\) imports a computed path'
+
+[tests.input]
+"package.json" = """
+{
+  "name": "computed-import-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js"
+}
+"""
+"src/index.js" = """
+export const load = (name) => import(`./locales/${name}.js`);
+"""
+"src/locales/en.js" = "export default 'hello';\n"
+
+[[tests]]
+name = "fails on an import() of './' + a computed name too"
+throws = "src/index\\.js: import\\('\\./locales/' \\+ name\\) imports a computed path"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "computed-concat-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js"
+}
+"""
+"src/index.js" = """
+export const load = (name) => import('./locales/' + name);
+"""
+
+[[tests]]
+name = "leaves an import() computed from the start alone (no package file named)"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "runtime-import-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js"
+}
+"""
+"src/index.js" = """
+export const load = (url) => import(url);
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "runtime-import-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var load = (url) => import(url);
+export {
+  load
+};
+"""
+
+[[tests]]
+name = "exports patterns reach every file they match"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "exports-pattern-test",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    "./icons/*": "./src/icons/*.ts"
+  }
+}
+"""
+"src/icons/a.ts" = "export const a: string = 'a';\n"
+"src/icons/nested/b.ts" = "export const b: string = 'b';\n"
+"src/other.ts" = "export const other: string = 'other';\n"
+
+[tests.output]
+"package.json" = """
+{
+  "name": "exports-pattern-test",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    "./icons/*": {
+      "types": "./src/icons/*.d.ts",
+      "default": "./src/icons/*.js"
+    }
+  }
+}
+"""
+"src/icons/a.js" = """
+var a = "a";
+export {
+  a
+};
+"""
+"src/icons/nested/b.js" = """
+var b = "b";
+export {
+  b
+};
+"""

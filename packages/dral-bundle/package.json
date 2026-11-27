@@ -3,10 +3,6 @@
   "version": "1.0.4",
   "description": "Workspace-aware bundler that compiles and vendors workspace dependencies into a single publishable package",
   "type": "module",
-  "files": [
-    "src",
-    "README.md"
-  ],
   "main": "src/index.ts",
   "bin": {
     "dral-bundle": "src/cli.ts"

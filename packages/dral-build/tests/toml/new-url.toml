@@ -139,8 +139,7 @@ export const workerUrl = new URL("./missing.ts", import.meta.url);
 """
 
 [[tests]]
-name = "fails when a new URL target is left out of the build"
-throws = "src/index\\.ts.*\\.\\./data\\.txt.*not part of the build"
+name = "a new URL target is followed into the output"
 
 [tests.input]
 "tsconfig.json" = """
@@ -148,17 +147,54 @@ throws = "src/index\\.ts.*\\.\\./data\\.txt.*not part of the build"
 """
 "package.json" = """
 {
-  "name": "new-url-excluded-test",
+  "name": "new-url-followed-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.ts",
-  "files": ["src"]
+  "main": "src/index.ts"
 }
 """
 "src/index.ts" = """
 export const dataUrl = new URL("../data.txt", import.meta.url);
 """
 "data.txt" = "some data\n"
+
+[tests.output]
+"package.json" = """
+{
+  "name": "new-url-followed-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var dataUrl = new URL("../data.txt", import.meta.url);
+export {
+  dataUrl
+};
+"""
+"data.txt" = "some data\n"
+
+[[tests]]
+name = "fails when a new URL target is outside the package"
+throws = "src/index\\.ts.*\\.\\./\\.\\./outside\\.txt.*outside the package"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "new-url-outside-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const outside = new URL("../../outside.txt", import.meta.url);
+"""
 
 [[tests]]
 name = "new SharedWorker and worker_threads.Worker count as workers too"

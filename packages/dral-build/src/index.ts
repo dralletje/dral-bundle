@@ -1,6 +1,7 @@
-import { readFile, rm, mkdir } from 'node:fs/promises';
-import { join } from 'node:path';
-import { discoverFiles } from './discover.ts';
+import { readFile, rm, mkdir, copyFile } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
+import { extraFiles } from './discover.ts';
+import { entryPoints, checkReachedFile } from './reach.ts';
 import { compileFile } from './compile.ts';
 import { rewritePackageJson } from './rewrite-package-json.ts';
 import { handleBinFiles } from './bin-handler.ts';
@@ -70,6 +71,11 @@ async function extractLoaderPlugins(
   return pluginArrays.flat();
 }
 
+/** Files that go through esbuild, as opposed to being copied as they are. */
+function isCompiled(file: string): boolean {
+  return /\.(tsx?|jsx|[mc]?js)$/.test(file) && !file.endsWith('.d.ts');
+}
+
 /**
  * Main build function that orchestrates the compilation process
  */
@@ -90,19 +96,40 @@ export async function build(options: BuildOptions): Promise<BuildSummary> {
     throw new Error('Only ESM packages are supported. Set "type": "module" in package.json.');
   }
   
-  // Discover all source files
-  const files = await discoverFiles(packageDir, outDir, packageJson);
-  
   // Determine the esbuild target based on engines.node
   const target = getNodeTarget(packageJson);
   
   // Extract loader plugins from package.json scripts
   const loaderPlugins = await extractLoaderPlugins(packageDir, packageJson);
   
-  // Compile each file in parallel
-  const buildFiles = new Set(files);
-  await Promise.all(files.map(file => compileFile(file, packageDir, outDir, buildFiles, target, loaderPlugins)));
-  
+  // Compile what the entry points reach: each compiled file reports the
+  // files it references (imports, new URL), which are compiled next
+  const entries = await entryPoints(packageDir, packageJson);
+  for (const entry of entries) {
+    await checkReachedFile(packageDir, entry.path, `${entry.from} points at`);
+  }
+  const reached = new Set<string>();
+  let next = [...new Set(entries.map((entry) => entry.path))];
+  while (next.length > 0) {
+    for (const file of next) reached.add(file);
+    const references = await Promise.all(next.map(file => compileFile(file, packageDir, outDir, packageJson, target, loaderPlugins)));
+    next = [...new Set(references.flat())].filter((file) => !reached.has(file));
+  }
+  const files = [...reached].sort();
+
+  // Copy extras ("files", README, LICENSE, CHANGELOG) as they are. One the
+  // build also compiles would ship two different versions of a file: fail.
+  const extras = await extraFiles(packageDir, outDir, packageJson);
+  const compiledExtras = extras.filter((file) => reached.has(file) && isCompiled(file));
+  if (compiledExtras.length > 0) {
+    throw new Error(`"files" in package.json lists files the build compiles: ${compiledExtras.join(', ')}. "files" is for extra files copied as they are; the build already includes what main, bin and exports reach`);
+  }
+  for (const file of extras) {
+    if (reached.has(file)) continue;
+    await mkdir(dirname(join(outDir, file)), { recursive: true });
+    await copyFile(join(packageDir, file), join(outDir, file));
+  }
+
   // Generate TypeScript declarations
   await generateDeclarations(packageDir, outDir, files);
   

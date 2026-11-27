@@ -29,8 +29,10 @@ await build({
 - Rewrites `package.json` fields (`main`, `bin`, `exports`, `imports`, `module`, `types`) for output
 - Preserves `"use client"` / `"use server"` directives
 - Preserves shebangs and sets executable permissions on `bin` files
-- Respects the `files` field in `package.json`
-- Copies non-compilable files (`.json`, `.css`, etc.) as-is
+- Ships what the package uses: starts at `main`, `module`, `types`, `bin` and `exports`, and follows imports (relative and `#`) and `new URL` references. Nothing else is compiled or copied, except README, LICENSE and CHANGELOG
+- `files` in `package.json` lists extra files, copied as they are; listing a file the build compiles fails the build. The output `package.json` has no `files`
+- An `import()` of a computed path inside the package (`` `./locales/${name}.js` ``) fails the build
+- Copies non-compilable files it reaches (`.json`, `.css`, etc.) as-is
 - Follows `new URL("./file", import.meta.url)`; the file must be part of the build. Passed straight to `new Worker(…)` or `new SharedWorker(…)`, a `.ts`/`.tsx`/`.jsx` target is pointed at its compiled `.js`. Anywhere else the URL gets the file as it is, so a `.css` file is not processed, and a target the build compiles (`.ts`, `.js`, …) fails the build
 - Detects `--import` loader hooks in scripts and applies them during compilation
 - ESM-only (requires `"type": "module"`)

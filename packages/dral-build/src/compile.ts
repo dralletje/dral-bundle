@@ -1,7 +1,8 @@
 import * as esbuild from 'esbuild';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname, extname } from 'node:path';
-import { rewriteUrlReferences } from './url-references.ts';
+import { rewriteUrlReferences, checkDynamicImports } from './url-references.ts';
+import { resolveSpecifier, checkReachedFile } from './reach.ts';
 
 /**
  * esbuild plugin that rewrites .ts/.tsx import paths to .js
@@ -9,14 +10,20 @@ import { rewriteUrlReferences } from './url-references.ts';
  * 
  * By using bundle:true + this plugin, esbuild's AST parser
  * finds all imports (static, dynamic, require, re-exports)
- * and we rewrite them properly — no regex needed.
+ * and we rewrite them properly — no regex needed. Every specifier it sees
+ * is pushed to `specifiers`, so the build can follow them.
+ *
+ * Imports a loader plugin (earlier in the list) resolves never get here, so
+ * a file a loader inlines is not followed.
  */
-const rewritePathsPlugin: esbuild.Plugin = {
+function rewritePathsPlugin(specifiers: string[]): esbuild.Plugin {
+  return {
   name: 'rewrite-ts-paths',
   setup(build) {
     // Rewrite .ts/.tsx imports to .js and mark external
     build.onResolve({ filter: /\.tsx?$/ }, (args) => {
       if (args.kind === 'entry-point') return;
+      specifiers.push(args.path);
       return {
         path: args.path.replace(/\.tsx?$/, '.js'),
         external: true,
@@ -25,28 +32,32 @@ const rewritePathsPlugin: esbuild.Plugin = {
     // Mark all other non-entry imports as external too
     build.onResolve({ filter: /.*/ }, (args) => {
       if (args.kind === 'entry-point') return;
+      specifiers.push(args.path);
       return { path: args.path, external: true };
     });
   },
-};
+  };
+}
 
 /**
- * Compile a single file from the package directory to the output directory
+ * Compile a single file from the package directory to the output directory.
+ * Returns the package files it references (imports and new URL targets),
+ * checked to exist, for the build to follow. A copied file references none.
  */
 export async function compileFile(
   filePath: string,
   packageDir: string,
   outDir: string,
-  buildFiles: ReadonlySet<string>,
+  packageJson: any,
   target: string = 'esnext',
   extraPlugins: esbuild.Plugin[] = [],
-): Promise<void> {
+): Promise<string[]> {
   const fullPath = join(packageDir, filePath);
   const ext = extname(filePath);
 
   // Determine output filename
   let outputFileName = filePath;
-  if (ext === '.ts' || ext === '.tsx') {
+  if ((ext === '.ts' || ext === '.tsx') && !filePath.endsWith('.d.ts')) {
     outputFileName = filePath.replace(/\.tsx?$/, '.js');
   } else if (ext === '.jsx') {
     outputFileName = filePath.replace(/\.jsx$/, '.js');
@@ -59,9 +70,11 @@ export async function compileFile(
 
   // Compilable file types: use esbuild.build() with resolve plugin
   const compilable = new Set(['.ts', '.tsx', '.jsx', '.js', '.mjs', '.cjs']);
-  if (compilable.has(ext)) {
+  // A hand-written .d.ts (a "types" entry, say) is copied as it is
+  if (compilable.has(ext) && !filePath.endsWith('.d.ts')) {
     // Detect shebang before esbuild processes the file (esbuild strips shebangs)
     const raw = await readFile(fullPath, 'utf-8');
+    checkDynamicImports(raw, filePath);
     const shebangMatch = raw.match(/^#!.*\n/);
 
     // Detect "use client" / "use server" directives (React Server Components)
@@ -69,6 +82,7 @@ export async function compileFile(
     const directiveMatch = raw.match(/^(?:#!.*\n)?(?<directive>['"]use (?:client|server)['"];?\s*\n)/);
     const directive = directiveMatch?.groups?.directive ?? null;
 
+    const specifiers: string[] = [];
     const result = await esbuild.build({
       entryPoints: [fullPath],
       // Paths esbuild writes into output (e.g. source maps) are relative to
@@ -81,7 +95,7 @@ export async function compileFile(
       jsx: 'automatic',
       sourcemap: 'external',
       outfile: outputPath,
-      plugins: [...extraPlugins, rewritePathsPlugin],
+      plugins: [...extraPlugins, rewritePathsPlugin(specifiers)],
     });
 
     // Extract outputs
@@ -123,7 +137,8 @@ export async function compileFile(
       }
     }
 
-    compiledCode = await rewriteUrlReferences(compiledCode, filePath, packageDir, buildFiles);
+    const urls = await rewriteUrlReferences(compiledCode, filePath, packageDir);
+    compiledCode = urls.code;
 
     await writeFile(outputPath, compiledCode, 'utf-8');
 
@@ -131,10 +146,18 @@ export async function compileFile(
       await writeFile(outputPath + '.map', sourceMapContent, 'utf-8');
     }
 
-    return;
+    const references: string[] = [...urls.targets];
+    for (const specifier of specifiers) {
+      for (const reference of resolveSpecifier(specifier, filePath, packageJson)) {
+        await checkReachedFile(packageDir, reference, `${filePath}: import "${specifier}" points at`);
+        references.push(reference);
+      }
+    }
+    return references;
   }
 
   // All other files: copy as-is
   const content = await readFile(fullPath);
   await writeFile(outputPath, content);
+  return [];
 }

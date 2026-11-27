@@ -3,7 +3,6 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "files": ["src"],
   "main": "src/index.ts",
   "dependencies": {
     "core": "workspace:*"

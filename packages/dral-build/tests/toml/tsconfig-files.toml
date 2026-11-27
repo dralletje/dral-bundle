@@ -1,5 +1,5 @@
 [[tests]]
-name = "leaves out a tsconfig.json inside the files field"
+name = "leaves out a tsconfig.json next to the sources"
 
 [tests.input]
 "package.json" = """
@@ -7,8 +7,7 @@ name = "leaves out a tsconfig.json inside the files field"
   "name": "tsconfig-in-src-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.ts",
-  "files": ["src"]
+  "main": "src/index.ts"
 }
 """
 "src/tsconfig.json" = """
@@ -25,9 +24,6 @@ export const answer: number = 42;
   "version": "1.0.0",
   "type": "module",
   "main": "src/index.js",
-  "files": [
-    "src"
-  ],
   "types": "src/index.d.ts"
 }
 """

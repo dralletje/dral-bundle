@@ -164,6 +164,10 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
     } else if (key === 'scripts') {
       // Skip scripts
       continue;
+    } else if (key === 'files') {
+      // The output already holds exactly what ships; "files" would make
+      // npm pack leave out the compiled code it does not list
+      continue;
     } else {
       // Keep everything else as-is
       outputPackageJson[key] = value;

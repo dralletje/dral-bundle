@@ -48,8 +48,9 @@ function urlReference(node: NewExpression): { specifier: string; start: number; 
 
 /**
  * `new URL("./x", import.meta.url)` is how code names a file next to it, and
- * the only such reference a build can see. In compiled JavaScript, check
- * that every relative one points at a file that ends up in the output.
+ * the only such reference a build can see besides imports. In compiled
+ * JavaScript, find every relative one and return its target file, so the
+ * build follows it into the output.
  *
  * Two kinds, as in Vite:
  * - Passed straight to `new Worker(…)` or `new SharedWorker(…)`: the target
@@ -68,8 +69,7 @@ export async function rewriteUrlReferences(
   code: string,
   sourceFile: string,
   packageDir: string,
-  buildFiles: ReadonlySet<string>,
-): Promise<string> {
+): Promise<{ code: string; targets: string[] }> {
   const parsed = parseSync(sourceFile, code, { lang: 'js', sourceType: 'module' });
   if (parsed.errors.length > 0) {
     throw new Error(`${sourceFile}: could not parse the compiled code: ${parsed.errors.map((error) => error.message).join('; ')}`);
@@ -91,10 +91,16 @@ export async function rewriteUrlReferences(
     },
   }).visit(parsed.program);
 
+  const targets: string[] = [];
   const edits: { start: number; end: number; text: string }[] = [];
   for (const { specifier, start, end, node } of references) {
     const target = posix.normalize(posix.join(posix.dirname(sourceFile), specifier));
     const where = `${sourceFile}: new URL("${specifier}", import.meta.url) points at ${target}`;
+
+    const isFolderReference = specifier === '.' || specifier === '..' || specifier.endsWith('/');
+    if ((target === '..' || target.startsWith('../')) && !isFolderReference) {
+      throw new Error(`${where}, which is outside the package`);
+    }
 
     let isDirectory: boolean;
     try {
@@ -103,10 +109,7 @@ export async function rewriteUrlReferences(
       throw new Error(`${where}, which does not exist`);
     }
     if (isDirectory) continue;
-
-    if (!buildFiles.has(target)) {
-      throw new Error(`${where}, which is not part of the build (check the "files" field in package.json)`);
-    }
+    targets.push(target);
 
     if (workerUrls.has(node)) {
       if (/\.(tsx?|jsx)$/.test(specifier)) {
@@ -121,5 +124,54 @@ export async function rewriteUrlReferences(
   for (const edit of edits.toSorted((a, b) => b.start - a.start)) {
     result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
   }
-  return result;
+  return { code: result, targets };
+}
+
+/**
+ * The fixed text a computed import path starts with: the first part of a
+ * template (`./locales/${name}`) or the leftmost string of a + chain
+ * ('./locales/' + name). Null when it starts with something computed.
+ */
+function fixedPrefix(node: Expression): string | null {
+  if (node.type === 'TemplateLiteral') return node.quasis[0]?.value.cooked ?? null;
+  if (node.type === 'BinaryExpression' && node.operator === '+') {
+    return fixedPrefix(node.left);
+  }
+  if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
+  return null;
+}
+
+/**
+ * Fail on an import() of a computed path inside the package (one that starts
+ * with ./ or ../): the build cannot tell which files it loads. Checked on the
+ * source, before esbuild: esbuild turns such a path (`./locales/${name}.js`)
+ * into a glob and bundles every match into the importing file, which
+ * file-by-file output must not do.
+ *
+ * A path computed from the start (`import(loaderUrl)`) names no package file
+ * the build could see, like fs.readFile(path), and is left alone.
+ */
+export function checkDynamicImports(source: string, sourceFile: string): void {
+  const lang = sourceFile.endsWith('.tsx') ? 'tsx' : sourceFile.endsWith('.ts') ? 'ts' : sourceFile.endsWith('.jsx') ? 'jsx' : 'js';
+  const parsed = parseSync(sourceFile, source, { lang, sourceType: 'module' });
+  if (parsed.errors.length > 0) {
+    throw new Error(`${sourceFile}: could not parse: ${parsed.errors.map((error) => error.message).join('; ')}`);
+  }
+  const computed: string[] = [];
+  new Visitor({
+    ImportExpression(node) {
+      const path = node.source;
+      const isLiteral =
+        (path.type === 'Literal' && typeof path.value === 'string') ||
+        (path.type === 'TemplateLiteral' && path.expressions.length === 0);
+      if (isLiteral) return;
+      const prefix = fixedPrefix(path);
+      if (prefix != null && (prefix.startsWith('./') || prefix.startsWith('../'))) {
+        computed.push(source.slice(node.start, node.end));
+      }
+    },
+  }).visit(parsed.program);
+  if (computed.length > 0) {
+    throw new Error(`${sourceFile}: ${computed.join(', ')} imports a computed path inside the package, which the build cannot follow (import each file with a literal path)`);
+  }
 }
