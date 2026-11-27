@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../input/src/utils.ts"],
+  "sourcesContent": ["import type { User } from './types.ts';\n\nexport function formatName(user: User): string {\n  return `${user.firstName} ${user.lastName}`;\n}\n"],
+  "mappings": ";AAEO,SAAS,WAAW,MAAoB;AAC7C,SAAO,GAAG,KAAK,SAAS,IAAI,KAAK,QAAQ;AAC3C;",
+  "names": []
+}

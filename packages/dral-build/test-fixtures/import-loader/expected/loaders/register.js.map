@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../input/loaders/register.ts"],
+  "sourcesContent": ["import { register } from \"node:module\"\n\nregister(\"./text-loader-hooks.ts\", import.meta.url)\n"],
+  "mappings": ";AAAA,SAAS,gBAAgB;AAEzB,SAAS,0BAA0B,YAAY,GAAG;",
+  "names": []
+}

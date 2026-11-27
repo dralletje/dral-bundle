@@ -1,0 +1,12 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {},
+  "types": "src/index.d.ts",
+  "imports": {
+    "#workspace/middleware": "./vendor/middleware/src/index.js",
+    "#workspace/core": "./vendor/core/src/index.js"
+  }
+}

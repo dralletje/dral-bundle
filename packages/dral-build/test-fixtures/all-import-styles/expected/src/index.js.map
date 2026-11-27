@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../input/src/index.ts"],
+  "sourcesContent": ["// Static named import\nimport { helper } from './helpers.ts';\n\n// Static default import\nimport defaults from './defaults.ts';\n\n// Static namespace import\nimport * as utils from './utils.ts';\n\n// Re-export named\nexport { helper } from './helpers.ts';\n\n// Re-export all\nexport * from './utils.ts';\n\n// Re-export default as named\nexport { default as defaults } from './defaults.ts';\n\n// Type-only import\nimport type { Config } from './types.ts';\n\n// Type-only re-export\nexport type { Config } from './types.ts';\n\n// Side-effect import\nimport './side-effect.ts';\n\n// Dynamic import\nexport async function loadLazy(): Promise<any> {\n  const mod = await import('./lazy.ts');\n  return mod.default;\n}\n\nexport function main(): string {\n  return `${helper()} ${defaults} ${utils.format('test')}`;\n}\n"],
+  "mappings": ";AACA,SAAS,cAAc;AAGvB,OAAO,cAAc;AAGrB,YAAY,WAAW;AAGvB,SAAS,UAAAA,eAAc;AAGvB,cAAc;AAGd,SAAoB,WAAXC,gBAA2B;AASpC,OAAO;AAGP,eAAsB,WAAyB;AAC7C,QAAM,MAAM,MAAM,OAAO,WAAW;AACpC,SAAO,IAAI;AACb;AAEO,SAAS,OAAe;AAC7B,SAAO,GAAG,OAAO,CAAC,IAAI,QAAQ,IAAU,aAAO,MAAM,CAAC;AACxD;",
+  "names": ["helper", "default"]
+}

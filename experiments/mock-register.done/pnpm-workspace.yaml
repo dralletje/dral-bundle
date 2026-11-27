@@ -1,0 +1,7 @@
+packages:
+  - "custom-loader"
+  - "vm-module"
+  - "worker-thread"
+  - "worker-hooks"
+  - "test-mock"
+  - "test"

@@ -1,0 +1,62 @@
+[[tests]]
+name = "rewrites .ts to .js in package.json imports field"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "package-imports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "imports": {
+    "#utils": "./src/utils.ts",
+    "#helpers/*": "./src/helpers/*.ts"
+  },
+  "dependencies": {}
+}
+"""
+"src/index.ts" = """
+import { format } from '#utils';
+
+export function greet(name: string): string {
+  return format(`Hello, ${name}!`);
+}
+"""
+"src/utils.ts" = """
+export function format(str: string): string {
+  return str.trim().toUpperCase();
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "package-imports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "imports": {
+    "#utils": "./src/utils.js",
+    "#helpers/*": "./src/helpers/*.js"
+  },
+  "dependencies": {},
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import { format } from "#utils";
+function greet(name) {
+  return format(`Hello, ${name}!`);
+}
+export {
+  greet
+};
+"""
+"src/utils.js" = """
+function format(str) {
+  return str.trim().toUpperCase();
+}
+export {
+  format
+};
+"""

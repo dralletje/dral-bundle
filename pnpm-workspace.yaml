@@ -1,0 +1,5 @@
+packages:
+  - "packages/*"
+  - "package-template"
+allowBuilds:
+  esbuild: true

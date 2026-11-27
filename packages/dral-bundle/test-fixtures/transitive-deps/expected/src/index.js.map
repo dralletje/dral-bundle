@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../input/packages/app/src/index.ts"],
+  "sourcesContent": ["import { process } from 'middleware';\n\nexport function run() {\n  return process('data');\n}\n"],
+  "mappings": ";AAAA,SAAS,eAAe;AAEjB,SAAS,MAAM;AACpB,SAAO,QAAQ,MAAM;AACvB;",
+  "names": []
+}

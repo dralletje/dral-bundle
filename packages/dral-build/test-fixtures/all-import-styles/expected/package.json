@@ -1,0 +1,8 @@
+{
+  "name": "all-import-styles-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {},
+  "types": "src/index.d.ts"
+}

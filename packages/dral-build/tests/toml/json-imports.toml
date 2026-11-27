@@ -1,0 +1,53 @@
+[[tests]]
+name = "copies JSON files and preserves imports"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "json-imports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {}
+}
+"""
+"src/index.ts" = """
+import config from './config.json';
+
+export function getVersion(): string {
+  return config.version;
+}
+"""
+"src/config.json" = """
+{
+  "version": "2.0.0",
+  "name": "my-app"
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "json-imports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {},
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import config from "./config.json";
+function getVersion() {
+  return config.version;
+}
+export {
+  getVersion
+};
+"""
+"src/config.json" = """
+{
+  "version": "2.0.0",
+  "name": "my-app"
+}
+"""

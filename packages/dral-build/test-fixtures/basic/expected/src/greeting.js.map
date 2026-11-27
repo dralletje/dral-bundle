@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../input/src/greeting.ts"],
+  "sourcesContent": ["export interface Greeting {\n  message: string;\n  name: string;\n}\n\nexport function greet(name: string): Greeting {\n  return {\n    message: `Hello, ${name}!`,\n    name,\n  };\n}\n"],
+  "mappings": ";AAKO,SAAS,MAAM,MAAwB;AAC5C,SAAO;AAAA,IACL,SAAS,UAAU,IAAI;AAAA,IACvB;AAAA,EACF;AACF;",
+  "names": []
+}

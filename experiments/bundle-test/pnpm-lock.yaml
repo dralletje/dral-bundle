@@ -1,0 +1,23 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {}
+
+  packages/math-core: {}
+
+  packages/my-app:
+    dependencies:
+      utils-lib:
+        specifier: workspace:*
+        version: link:../utils-lib
+
+  packages/utils-lib:
+    dependencies:
+      math-core:
+        specifier: workspace:*
+        version: link:../math-core

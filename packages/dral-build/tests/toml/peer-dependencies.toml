@@ -1,0 +1,56 @@
+[[tests]]
+name = "preserves peerDependencies and peerDependenciesMeta in output"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "peer-deps-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {},
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react-dom": {
+      "optional": true
+    }
+  }
+}
+"""
+"src/index.ts" = """
+export function createWrapper(name: string): { name: string; type: string } {
+  return { name, type: 'wrapper' };
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "peer-deps-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {},
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function createWrapper(name) {
+  return { name, type: "wrapper" };
+}
+export {
+  createWrapper
+};
+"""

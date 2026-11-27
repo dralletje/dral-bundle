@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../input/src/side-effect.ts"],
+  "sourcesContent": ["// This file has a side effect\nglobalThis.__initialized = true;\n"],
+  "mappings": ";AACA,WAAW,gBAAgB;",
+  "names": []
+}

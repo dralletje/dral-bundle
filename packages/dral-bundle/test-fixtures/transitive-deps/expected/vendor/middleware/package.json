@@ -1,0 +1,11 @@
+{
+  "name": "middleware",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src"
+  ],
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}

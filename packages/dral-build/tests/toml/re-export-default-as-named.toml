@@ -1,0 +1,43 @@
+[[tests]]
+name = "re-export default as named"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "re-export-default-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export { default as value } from './data.ts';
+"""
+"src/data.ts" = """
+const value = 'default-value';
+export default value;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "re-export-default-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import { default as default2 } from "./data.js";
+export {
+  default2 as value
+};
+"""
+"src/data.js" = """
+var value = "default-value";
+var data_default = value;
+export {
+  data_default as default
+};
+"""

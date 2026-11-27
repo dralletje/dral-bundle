@@ -1,0 +1,11 @@
+{
+  "name": "math-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src"
+  ],
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}

@@ -1,0 +1,43 @@
+[[tests]]
+name = "side-effect import"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "side-effect-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+import './setup.ts';
+
+export function run(): boolean {
+  return true;
+}
+"""
+"src/setup.ts" = """
+globalThis.__initialized = true;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "side-effect-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import "./setup.js";
+function run() {
+  return true;
+}
+export {
+  run
+};
+"""
+"src/setup.js" = "globalThis.__initialized = true;\n"

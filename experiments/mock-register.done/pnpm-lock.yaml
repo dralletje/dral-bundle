@@ -1,0 +1,77 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {}
+
+  custom-loader:
+    devDependencies:
+      '@types/node':
+        specifier: ^25.3.1
+        version: 25.3.1
+
+  test:
+    dependencies:
+      collect-registers-custom-loader:
+        specifier: workspace:*
+        version: link:../custom-loader
+      collect-registers-test-mock:
+        specifier: workspace:*
+        version: link:../test-mock
+      collect-registers-vm-module:
+        specifier: workspace:*
+        version: link:../vm-module
+      collect-registers-worker-hooks:
+        specifier: workspace:*
+        version: link:../worker-hooks
+      collect-registers-worker-thread:
+        specifier: workspace:*
+        version: link:../worker-thread
+    devDependencies:
+      '@types/node':
+        specifier: ^25.3.1
+        version: 25.3.1
+
+  test-mock:
+    devDependencies:
+      '@types/node':
+        specifier: ^25.3.1
+        version: 25.3.1
+
+  vm-module:
+    devDependencies:
+      '@types/node':
+        specifier: ^25.3.1
+        version: 25.3.1
+
+  worker-hooks:
+    devDependencies:
+      '@types/node':
+        specifier: ^25.3.1
+        version: 25.3.1
+
+  worker-thread:
+    devDependencies:
+      '@types/node':
+        specifier: ^25.3.1
+        version: 25.3.1
+
+packages:
+
+  '@types/node@25.3.1':
+    resolution: {integrity: sha512-hj9YIJimBCipHVfHKRMnvmHg+wfhKc0o4mTtXh9pKBjC8TLJzz0nzGmLi5UJsYAUgSvXFHgb0V2oY10DUFtImw==}
+
+  undici-types@7.18.2:
+    resolution: {integrity: sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w==}
+
+snapshots:
+
+  '@types/node@25.3.1':
+    dependencies:
+      undici-types: 7.18.2
+
+  undici-types@7.18.2: {}

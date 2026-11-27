@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../../../math-core/src/index.ts"],
+  "sourcesContent": ["export function sum(a: number, b: number): number {\n  return a + b;\n}\n\nexport function product(a: number, b: number): number {\n  return a * b;\n}\n\nexport function square(n: number): number {\n  return product(n, n);\n}\n"],
+  "mappings": ";AAAO,SAAS,IAAI,GAAW,GAAmB;AAChD,SAAO,IAAI;AACb;AAEO,SAAS,QAAQ,GAAW,GAAmB;AACpD,SAAO,IAAI;AACb;AAEO,SAAS,OAAO,GAAmB;AACxC,SAAO,QAAQ,GAAG,CAAC;AACrB;",
+  "names": []
+}

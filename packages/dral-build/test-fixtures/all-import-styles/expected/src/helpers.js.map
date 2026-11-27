@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../input/src/helpers.ts"],
+  "sourcesContent": ["export function helper(): string {\n  return 'helped';\n}\n"],
+  "mappings": ";AAAO,SAAS,SAAiB;AAC/B,SAAO;AACT;",
+  "names": []
+}

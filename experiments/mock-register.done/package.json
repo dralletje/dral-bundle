@@ -1,0 +1,8 @@
+{
+  "name": "mock-register-experiments",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "pnpm -r test"
+  }
+}

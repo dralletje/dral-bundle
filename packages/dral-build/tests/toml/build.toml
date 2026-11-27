@@ -1,0 +1,51 @@
+[options]
+declarations = true
+
+[[tests]]
+name = "compiles a simple library and generates declarations"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "simple-lib",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
+"""
+"src/index.ts" = """
+export function greet(name: string): string {
+  return `Hello, ${name}!`;
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "simple-lib",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function greet(name) {
+  return `Hello, ${name}!`;
+}
+export {
+  greet
+};
+"""
+"src/index.d.ts" = """
+export declare function greet(name: string): string;
+"""

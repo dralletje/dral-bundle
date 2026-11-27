@@ -1,0 +1,91 @@
+[[tests]]
+name = "rewrites dynamic import() paths from .ts to .js"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "dynamic-imports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {}
+}
+"""
+"src/index.ts" = """
+export async function loadPlugin(name: string) {
+  if (name === 'alpha') {
+    const mod = await import('./plugins/alpha.ts');
+    return mod.default;
+  }
+  if (name === 'beta') {
+    const mod = await import('./plugins/beta.ts');
+    return mod.default;
+  }
+  throw new Error(`Unknown plugin: ${name}`);
+}
+
+export { version } from './version.ts';
+"""
+"src/plugins/alpha.ts" = """
+export default function alpha(): string {
+  return 'alpha plugin';
+}
+"""
+"src/plugins/beta.ts" = """
+export default function beta(): string {
+  return 'beta plugin';
+}
+"""
+"src/version.ts" = "export const version = '1.0.0';\n"
+
+[tests.output]
+"package.json" = """
+{
+  "name": "dynamic-imports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {},
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import { version } from "./version.js";
+async function loadPlugin(name) {
+  if (name === "alpha") {
+    const mod = await import("./plugins/alpha.js");
+    return mod.default;
+  }
+  if (name === "beta") {
+    const mod = await import("./plugins/beta.js");
+    return mod.default;
+  }
+  throw new Error(`Unknown plugin: ${name}`);
+}
+export {
+  loadPlugin,
+  version
+};
+"""
+"src/plugins/alpha.js" = """
+function alpha() {
+  return "alpha plugin";
+}
+export {
+  alpha as default
+};
+"""
+"src/plugins/beta.js" = """
+function beta() {
+  return "beta plugin";
+}
+export {
+  beta as default
+};
+"""
+"src/version.js" = """
+var version = "1.0.0";
+export {
+  version
+};
+"""

@@ -1,0 +1,16 @@
+{
+  "name": "collect-registers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src"
+  ],
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "node --test 'test/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.1"
+  }
+}

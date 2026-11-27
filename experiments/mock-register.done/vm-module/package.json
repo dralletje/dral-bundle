@@ -1,0 +1,13 @@
+{
+  "name": "collect-registers-vm-module",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "node --experimental-vm-modules --test 'test/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.1"
+  }
+}

@@ -1,0 +1,50 @@
+[[tests]]
+name = "default export and import"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "default-export-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+import value from './data.ts';
+
+export function get(): string {
+  return value;
+}
+"""
+"src/data.ts" = """
+const value = 'default-value';
+export default value;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "default-export-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import value from "./data.js";
+function get() {
+  return value;
+}
+export {
+  get
+};
+"""
+"src/data.js" = """
+var value = "default-value";
+var data_default = value;
+export {
+  data_default as default
+};
+"""

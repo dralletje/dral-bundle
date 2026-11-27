@@ -1,0 +1,86 @@
+[[tests]]
+name = "conditional exports with import/require/default get types injected"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "conditional-exports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "require": "./src/index.cjs.ts",
+      "default": "./src/index.ts"
+    },
+    "./utils": {
+      "import": "./src/utils.ts"
+    }
+  },
+  "dependencies": {}
+}
+"""
+"src/index.ts" = """
+export function hello(): string {
+  return 'hello';
+}
+"""
+"src/index.cjs.ts" = """
+export function hello(): string {
+  return 'hello';
+}
+"""
+"src/utils.ts" = """
+export function format(s: string): string {
+  return s.trim();
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "conditional-exports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "require": "./src/index.cjs.js",
+      "default": "./src/index.js"
+    },
+    "./utils": {
+      "types": "./src/utils.d.ts",
+      "import": "./src/utils.js"
+    }
+  },
+  "dependencies": {},
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function hello() {
+  return "hello";
+}
+export {
+  hello
+};
+"""
+"src/index.cjs.js" = """
+function hello() {
+  return "hello";
+}
+export {
+  hello
+};
+"""
+"src/utils.js" = """
+function format(s) {
+  return s.trim();
+}
+export {
+  format
+};
+"""

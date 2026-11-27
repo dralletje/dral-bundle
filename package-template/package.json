@@ -1,0 +1,25 @@
+{
+  "name": "package-template",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "#incubator/*": "./src/incubator/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p src/tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "test": "node --test 'test/**/*.test.ts'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@dral/tsconfig": "^1.0.0",
+    "@tsconfig/node24": "^24.0.4",
+    "@types/node": "^25.3.1",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3"
+  }
+}

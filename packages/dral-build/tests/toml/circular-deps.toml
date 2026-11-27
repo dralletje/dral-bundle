@@ -1,0 +1,73 @@
+[[tests]]
+name = "compiles modules with circular imports"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "circular-deps-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {}
+}
+"""
+"src/index.ts" = """
+export { isEven } from './even.ts';
+export { isOdd } from './odd.ts';
+"""
+"src/even.ts" = """
+import { isOdd } from './odd.ts';
+
+export function isEven(n: number): boolean {
+  if (n === 0) return true;
+  return isOdd(n - 1);
+}
+"""
+"src/odd.ts" = """
+import { isEven } from './even.ts';
+
+export function isOdd(n: number): boolean {
+  if (n === 0) return false;
+  return isEven(n - 1);
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "circular-deps-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {},
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import { isEven } from "./even.js";
+import { isOdd } from "./odd.js";
+export {
+  isEven,
+  isOdd
+};
+"""
+"src/even.js" = """
+import { isOdd } from "./odd.js";
+function isEven(n) {
+  if (n === 0) return true;
+  return isOdd(n - 1);
+}
+export {
+  isEven
+};
+"""
+"src/odd.js" = """
+import { isEven } from "./even.js";
+function isOdd(n) {
+  if (n === 0) return false;
+  return isEven(n - 1);
+}
+export {
+  isOdd
+};
+"""

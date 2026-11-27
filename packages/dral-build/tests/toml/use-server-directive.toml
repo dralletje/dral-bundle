@@ -1,0 +1,40 @@
+[[tests]]
+name = "preserves use server directive"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "use-server-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+"use server";
+
+export async function fetchData(id: string): Promise<{ id: string; name: string }> {
+  return { id, name: `Item ${id}` };
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "use-server-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+"use server";
+
+async function fetchData(id) {
+  return { id, name: `Item ${id}` };
+}
+export {
+  fetchData
+};
+"""

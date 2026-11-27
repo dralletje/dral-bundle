@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../input/src/utils.ts"],
+  "sourcesContent": ["export function format(s: string): string {\n  return s.toUpperCase();\n}\n\nexport function trim(s: string): string {\n  return s.trim();\n}\n"],
+  "mappings": ";AAAO,SAAS,OAAO,GAAmB;AACxC,SAAO,EAAE,YAAY;AACvB;AAEO,SAAS,KAAK,GAAmB;AACtC,SAAO,EAAE,KAAK;AAChB;",
+  "names": []
+}

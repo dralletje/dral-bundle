@@ -1,0 +1,60 @@
+[[tests]]
+name = "only compiles files matching the files field"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "files-field-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "files": ["src"],
+  "dependencies": {}
+}
+"""
+"src/index.ts" = """
+import { helper } from './utils.ts';
+export function main(): string {
+  return helper();
+}
+"""
+"src/utils.ts" = """
+export function helper(): string {
+  return 'hello from utils';
+}
+"""
+"scripts/dev.ts" = "console.log('dev script');\n"
+"README.md" = "# Files Field Test\n"
+
+[tests.output]
+"package.json" = """
+{
+  "name": "files-field-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "files": [
+    "src"
+  ],
+  "dependencies": {},
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import { helper } from "./utils.js";
+function main() {
+  return helper();
+}
+export {
+  main
+};
+"""
+"src/utils.js" = """
+function helper() {
+  return "hello from utils";
+}
+export {
+  helper
+};
+"""
+"README.md" = "# Files Field Test\n"

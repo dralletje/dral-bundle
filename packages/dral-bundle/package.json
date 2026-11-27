@@ -1,0 +1,25 @@
+{
+  "name": "@dral/bundle",
+  "version": "1.0.4",
+  "description": "Workspace-aware bundler that compiles and vendors workspace dependencies into a single publishable package",
+  "type": "module",
+  "files": ["src", "README.md"],
+  "main": "src/index.ts",
+  "bin": {
+    "dral-bundle": "src/cli.ts"
+  },
+  "scripts": {
+    "build": "node src/cli.ts .",
+    "test": "node --test tests/test.ts"
+  },
+  "dependencies": {
+    "@dral/build": "workspace:*",
+    "glob": "^13.0.6",
+    "yaml": "^2.7.1",
+    "semver": "^7.7.2"
+  },
+  "devDependencies": {
+    "@types/semver": "^7.7.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../../input/packages/lib/src/index.ts"],
+  "sourcesContent": ["import lodash from 'lodash';\n\nexport function helper() {\n  return lodash.defaults({}, { key: 'value' });\n}\n"],
+  "mappings": ";AAAA,OAAO,YAAY;AAEZ,SAAS,SAAS;AACvB,SAAO,OAAO,SAAS,CAAC,GAAG,EAAE,KAAK,QAAQ,CAAC;AAC7C;",
+  "names": []
+}

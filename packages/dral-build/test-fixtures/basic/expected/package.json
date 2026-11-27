@@ -1,0 +1,25 @@
+{
+  "name": "my-cool-package",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "A test fixture for dral-bundle",
+  "main": "src/index.js",
+  "bin": {
+    "my-cool-cli": "src/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./utils": {
+      "types": "./src/utils/helpers.d.ts",
+      "import": "./src/utils/helpers.js"
+    }
+  },
+  "dependencies": {
+    "react": "^18.0.0"
+  },
+  "types": "src/index.d.ts"
+}

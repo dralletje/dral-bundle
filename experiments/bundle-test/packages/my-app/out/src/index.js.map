@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/index.ts"],
+  "sourcesContent": ["import { add, multiply, greet } from \"utils-lib\";\n\nconst sum = add(3, 4);\nconst product = multiply(5, 6);\nconst greeting = greet(\"Bundle Test\");\n\nconsole.log(greeting);\nconsole.log(`3 + 4 = ${sum}`);\nconsole.log(`5 * 6 = ${product}`);\nconsole.log(\"Bundle test completed successfully!\");\n"],
+  "mappings": ";AAAA,SAAS,KAAK,UAAU,aAAa;AAErC,IAAM,MAAM,IAAI,GAAG,CAAC;AACpB,IAAM,UAAU,SAAS,GAAG,CAAC;AAC7B,IAAM,WAAW,MAAM,aAAa;AAEpC,QAAQ,IAAI,QAAQ;AACpB,QAAQ,IAAI,WAAW,GAAG,EAAE;AAC5B,QAAQ,IAAI,WAAW,OAAO,EAAE;AAChC,QAAQ,IAAI,qCAAqC;",
+  "names": []
+}

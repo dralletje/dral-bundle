@@ -1,0 +1,53 @@
+[[tests]]
+name = "bin field rewrites path and preserves shebang"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "bin-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": {
+    "my-cli": "src/cli.ts"
+  }
+}
+"""
+"src/index.ts" = """
+export function run(): string {
+  return 'running';
+}
+"""
+"src/cli.ts" = """
+#!/usr/bin/env node
+import { run } from './index.ts';
+console.log(run());
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "bin-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "my-cli": "src/cli.js"
+  },
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function run() {
+  return "running";
+}
+export {
+  run
+};
+"""
+"src/cli.js" = """
+#!/usr/bin/env node
+
+import { run } from "./index.js";
+console.log(run());
+"""

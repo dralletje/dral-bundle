@@ -1,0 +1,47 @@
+[[tests]]
+name = "type-only import and re-export"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "type-only-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+import type { Config } from './types.ts';
+
+export type { Config } from './types.ts';
+
+export function create(): Config {
+  return { name: 'test', debug: false };
+}
+"""
+"src/types.ts" = """
+export interface Config {
+  name: string;
+  debug: boolean;
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "type-only-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function create() {
+  return { name: "test", debug: false };
+}
+export {
+  create
+};
+"""
+"src/types.js" = ""

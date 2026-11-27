@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../../../../utils-lib/src/index.ts"],
+  "sourcesContent": ["import { sum, product, square } from \"math-core\";\n\nexport function add(a: number, b: number): number {\n  return sum(a, b);\n}\n\nexport function multiply(a: number, b: number): number {\n  return product(a, b);\n}\n\nexport function squareOf(n: number): number {\n  return square(n);\n}\n\nexport function greet(name: string): string {\n  return `Hello, ${name}! Welcome to the bundle test.`;\n}\n"],
+  "mappings": ";AAAA,SAAS,KAAK,SAAS,cAAc;AAE9B,SAAS,IAAI,GAAW,GAAmB;AAChD,SAAO,IAAI,GAAG,CAAC;AACjB;AAEO,SAAS,SAAS,GAAW,GAAmB;AACrD,SAAO,QAAQ,GAAG,CAAC;AACrB;AAEO,SAAS,SAAS,GAAmB;AAC1C,SAAO,OAAO,CAAC;AACjB;AAEO,SAAS,MAAM,MAAsB;AAC1C,SAAO,UAAU,IAAI;AACvB;",
+  "names": []
+}

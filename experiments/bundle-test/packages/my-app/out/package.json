@@ -1,0 +1,15 @@
+{
+  "name": "my-app",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "my-app": "src/index.js"
+  },
+  "dependencies": {},
+  "types": "src/index.d.ts",
+  "imports": {
+    "#workspace/utils-lib": "./vendor/utils-lib/src/index.js",
+    "#workspace/math-core": "./vendor/math-core/src/index.js"
+  }
+}

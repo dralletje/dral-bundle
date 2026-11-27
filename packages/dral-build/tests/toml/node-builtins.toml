@@ -1,0 +1,47 @@
+[[tests]]
+name = "preserves node: protocol imports"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "node-builtins-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {}
+}
+"""
+"src/index.ts" = """
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+
+export async function hashFile(dir: string, name: string): Promise<string> {
+  const content = await readFile(join(dir, name), 'utf-8');
+  return createHash('sha256').update(content).digest('hex');
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "node-builtins-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {},
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { createHash } from "node:crypto";
+async function hashFile(dir, name) {
+  const content = await readFile(join(dir, name), "utf-8");
+  return createHash("sha256").update(content).digest("hex");
+}
+export {
+  hashFile
+};
+"""

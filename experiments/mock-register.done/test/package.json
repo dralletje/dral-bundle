@@ -1,0 +1,19 @@
+{
+  "name": "collect-registers-test",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-vm-modules --experimental-test-module-mocks --test 'tests/**/*.test.ts'"
+  },
+  "dependencies": {
+    "collect-registers-custom-loader": "workspace:*",
+    "collect-registers-vm-module": "workspace:*",
+    "collect-registers-worker-thread": "workspace:*",
+    "collect-registers-worker-hooks": "workspace:*",
+    "collect-registers-test-mock": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.1"
+  }
+}
