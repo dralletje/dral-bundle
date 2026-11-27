@@ -9,18 +9,23 @@ function rewritePath(path: string): string {
 }
 
 /**
- * Rewrite a path from .ts/.tsx to .d.ts
+ * The declaration file the build writes for a source path (.ts/.tsx/.js/.jsx
+ * to .d.ts, .mjs to .d.mts, .cjs to .d.cts). A .d.ts stays as it is.
  */
 function rewritePathToDts(path: string): string {
-  return path.replace(/\.tsx?$/, '.d.ts');
+  if (/\.d\.[mc]?ts$/.test(path)) return path;
+  return path
+    .replace(/\.mjs$/, '.d.mts')
+    .replace(/\.cjs$/, '.d.cts')
+    .replace(/\.(tsx?|jsx?)$/, '.d.ts');
 }
 
 /**
- * Only TypeScript sources get a generated .d.ts, so only they get a "types"
- * condition. A .json, .css or plain .js export is left without one.
+ * TypeScript and JavaScript sources get a generated .d.ts, so only they get
+ * a "types" condition. A .json or .css export is left without one.
  */
 function isTypeScriptSource(path: string): boolean {
-  return /\.tsx?$/.test(path) && !path.endsWith('.d.ts');
+  return /\.(tsx?|jsx?|mjs|cjs)$/.test(path) && !/\.d\.[mc]?ts$/.test(path);
 }
 
 /**
@@ -174,13 +179,9 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
     }
   }
   
-  // If there's a main field but no types field, add a types field pointing to the .d.ts equivalent
-  if (outputPackageJson.main && !outputPackageJson.types) {
-    const mainPath = String(outputPackageJson.main);
-    if (mainPath.endsWith('.js') || mainPath.endsWith('.mjs') || mainPath.endsWith('.cjs')) {
-      // Convert .js/.mjs/.cjs to .d.ts
-      outputPackageJson.types = mainPath.replace(/\.(js|mjs|cjs)$/, '.d.ts');
-    }
+  // If there's a main field but no types field, point types at main's declarations
+  if (typeof packageJson.main === 'string' && !outputPackageJson.types && isTypeScriptSource(packageJson.main)) {
+    outputPackageJson.types = rewritePathToDts(packageJson.main);
   }
   
   const outputPath = join(outDir, 'package.json');

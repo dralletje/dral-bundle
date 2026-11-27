@@ -1,10 +1,12 @@
 /**
- * Write .d.ts files for a package's TypeScript sources with tsc, driven by
- * the project's own tsconfig files.
+ * Write .d.ts files for a package's TypeScript and JavaScript sources with
+ * tsc, driven by the project's own tsconfig files. JavaScript gets inferred
+ * declarations (from the code and its JSDoc).
  *
- * Each file uses its nearest tsconfig.json (up to the package root). Type
- * errors are warnings; a project tsc cannot load, a file without a tsconfig,
- * or a source file left without a .d.ts throws.
+ * Each file uses its nearest tsconfig.json (up to the package root). A
+ * JavaScript file without one gets a default config; a TypeScript file
+ * without one throws. Type errors are warnings; a project tsc cannot load, or
+ * a source file left without a .d.ts, throws.
  *
  * Incubator module: standalone, used only by dral-build so far.
  */
@@ -108,26 +110,53 @@ function isFatal(diagnostic: Diagnostic): boolean {
 }
 
 /**
+ * The config for JavaScript files without a tsconfig: only what tsc needs to
+ * read modern JavaScript and infer its types. No type libraries, so a
+ * missing @types package is a warning, not a failure.
+ */
+const DEFAULT_JAVASCRIPT_OPTIONS = {
+  target: "esnext",
+  module: "nodenext",
+  moduleResolution: "nodenext",
+  jsx: "react-jsx",
+  checkJs: false,
+  skipLibCheck: true,
+  types: [],
+};
+
+/** Where tsc writes the declaration of a source file. */
+function declarationPath(file: string): string {
+  return file
+    .replace(/\.mjs$/, ".d.mts")
+    .replace(/\.cjs$/, ".d.cts")
+    .replace(/\.(tsx?|jsx?)$/, ".d.ts");
+}
+
+/**
  * Run tsc for the files that share one tsconfig. It runs on a temporary
  * config next to that tsconfig which extends it, so every setting comes from
  * the project (paths, `${configDir}` and @types lookup resolve as they do for
  * the project itself), and only the options that decide what is written
- * where are overridden.
+ * where are overridden. With `tsconfig` null (JavaScript files without one),
+ * it runs on DEFAULT_JAVASCRIPT_OPTIONS at the package root.
  */
 async function emitDeclarationsFor(
   tscPath: string,
   packageDir: string,
   outDir: string,
-  tsconfig: string,
+  tsconfig: string | null,
   files: string[],
 ): Promise<void> {
-  const configDir = dirname(tsconfig);
+  const configDir = tsconfig === null ? packageDir : dirname(tsconfig);
   const generated = join(configDir, `tsconfig.dral-build-${randomUUID()}.json`);
   const config = {
-    extends: `./${basename(tsconfig)}`,
+    ...(tsconfig === null ? {} : { extends: `./${basename(tsconfig)}` }),
     files: files.map((file) => relative(configDir, join(packageDir, file))),
     include: [],
     compilerOptions: {
+      ...(tsconfig === null ? DEFAULT_JAVASCRIPT_OPTIONS : {}),
+      // JavaScript sources get inferred declarations too
+      allowJs: true,
       noEmit: false,
       declaration: true,
       emitDeclarationOnly: true,
@@ -162,7 +191,7 @@ async function emitDeclarationsFor(
   }
 
   const diagnostics = parseDiagnostics(output);
-  const tsconfigName = relative(packageDir, tsconfig);
+  const tsconfigName = tsconfig === null ? "the default JavaScript config" : relative(packageDir, tsconfig);
 
   const fatal = diagnostics.filter(isFatal);
   if (fatal.length > 0) {
@@ -183,9 +212,9 @@ async function emitDeclarationsFor(
 }
 
 /**
- * Write a .d.ts into outDir for every .ts/.tsx file among `files` (paths
- * relative to packageDir), keeping their layout relative to packageDir.
- * Other files in the list are ignored.
+ * Write a .d.ts into outDir for every TypeScript or JavaScript file among
+ * `files` (paths relative to packageDir), keeping their layout relative to
+ * packageDir. Other files in the list are ignored.
  */
 export async function emitProjectDeclarations(
   packageDir: string,
@@ -193,7 +222,7 @@ export async function emitProjectDeclarations(
   files: string[],
 ): Promise<void> {
   const sourceFiles = files.filter(
-    (f) => (f.endsWith(".ts") || f.endsWith(".tsx")) && !f.endsWith(".d.ts"),
+    (f) => /\.(tsx?|jsx?|mjs|cjs)$/.test(f) && !/\.d\.[mc]?ts$/.test(f),
   );
 
   if (sourceFiles.length === 0) {
@@ -202,11 +231,12 @@ export async function emitProjectDeclarations(
 
   const tscPath = await findTsc(packageDir);
 
-  // Group the files by the tsconfig that governs them
-  const filesByTsconfig = new Map<string, string[]>();
+  // Group the files by the tsconfig that governs them (null: the default
+  // config, for JavaScript files without one)
+  const filesByTsconfig = new Map<string | null, string[]>();
   for (const file of sourceFiles) {
     const tsconfig = await findNearestTsconfig(packageDir, file);
-    if (tsconfig === null) {
+    if (tsconfig === null && /\.tsx?$/.test(file)) {
       throw new Error(
         `No tsconfig.json found for ${file} (looked in its folder and every folder above it up to the package root)`,
       );
@@ -221,7 +251,7 @@ export async function emitProjectDeclarations(
   // Every source file must have its declaration: whoever asked for them will point at them
   const missingDeclarations: string[] = [];
   for (const sourceFile of sourceFiles) {
-    const expectedPath = join(outDir, sourceFile.replace(/\.tsx?$/, ".d.ts"));
+    const expectedPath = join(outDir, declarationPath(sourceFile));
     if (!(await exists(expectedPath))) {
       missingDeclarations.push(sourceFile);
     }

@@ -1,0 +1,157 @@
+[options]
+declarations = true
+
+[[tests]]
+name = "JavaScript without a tsconfig gets inferred declarations (JSDoc included)"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "javascript-declarations-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js"
+}
+"""
+"src/index.js" = """
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+export function greet(name) {
+  return `hi ${name}`;
+}
+
+export const count = 3;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "javascript-declarations-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function greet(name) {
+  return `hi ${name}`;
+}
+var count = 3;
+export {
+  count,
+  greet
+};
+"""
+"src/index.d.ts" = """
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+export declare function greet(name: string): string;
+export declare const count = 3;
+"""
+
+[[tests]]
+name = "JavaScript exports get a types condition; .mjs gets a .d.mts"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "javascript-exports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./extra": "./src/extra.js"
+  }
+}
+"""
+"src/index.mjs" = """
+export const answer = 42;
+"""
+"src/extra.js" = """
+export const extra = "extra";
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "javascript-exports-test",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./extra": {
+      "types": "./src/extra.d.ts",
+      "default": "./src/extra.js"
+    }
+  }
+}
+"""
+"src/index.mjs" = """
+var answer = 42;
+export {
+  answer
+};
+"""
+"src/index.d.mts" = """
+export declare const answer = 42;
+"""
+"src/extra.js" = """
+var extra = "extra";
+export {
+  extra
+};
+"""
+"src/extra.d.ts" = """
+export declare const extra = "extra";
+"""
+
+[[tests]]
+name = "JavaScript under a tsconfig uses it (allowJs is added)"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "strict": true, "types": [] } }
+"""
+"package.json" = """
+{
+  "name": "javascript-tsconfig-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js"
+}
+"""
+"src/index.js" = """
+export function twice(value = 1) {
+  return value * 2;
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "javascript-tsconfig-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function twice(value = 1) {
+  return value * 2;
+}
+export {
+  twice
+};
+"""
+"src/index.d.ts" = """
+export declare function twice(value?: number): number;
+"""
