@@ -22,13 +22,25 @@ the build can see, and the output holds exactly those files.
 - A file only a loader inlined (e.g. `.css` through an `--import` loader) is
   no longer referenced by the output, so it is not copied.
 
-## Open questions
+## Future questions
 
-- Imports with a computed path (`` import(`./locales/${lang}.json`) ``): the
-  search cannot follow them. Start as an error?
-- `new URL` to a `.css` (or other processed) file gets the file as it is.
-  Processing it and handing back its URL is not supported yet.
-- Other APIs that load code from a URL, beyond `new Worker`/`new SharedWorker`:
-  `module.register("./hooks.ts", import.meta.url)`, `import.meta.resolve`,
-  `child_process.fork`, `navigator.serviceWorker.register`, worklet
-  `addModule`. A `new URL` to code inside them fails the build for now.
+Each of these is an error (or unsupported) for now; decide when one comes up.
+
+- **Imports with a computed path** (`` import(`./locales/${lang}.json`) ``):
+  the search cannot follow them. Start as an error?
+- **Processed assets:** `new URL` to a `.css` (or other processed) file gets
+  the file as it is. Processing it and handing back its URL is not supported.
+- **Other APIs that load code from a URL**, beyond `new Worker` /
+  `new SharedWorker`. A `new URL` to code passed to any of them fails the
+  build. Candidates:
+  - Node: `module.register(new URL(…))`, and its two-argument form
+    `register("./hooks.ts", import.meta.url)`, which is not a `new URL` and
+    is not seen at all yet. `import.meta.resolve("./x.ts")`.
+    `child_process.fork(path)`, `cluster.setupPrimary({ exec })`.
+  - Browser: `navigator.serviceWorker.register(url)`, worklet `addModule(url)`
+    (audio, paint), `importScripts(url)` in classic workers, `script.src`.
+- **A `.ts` file without a tsconfig** fails the build. Keep that, or fall
+  back to defaults?
+- **`types` for a JavaScript `main`:** a package whose `main` is a `.js` file
+  seems to get `"types": "src/index.d.ts"` in its output, and that file may
+  not exist. Not checked yet.

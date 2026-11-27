@@ -1,10 +1,10 @@
-import * as acorn from 'acorn';
-import * as walk from 'acorn-walk';
+import { parseSync, Visitor } from 'oxc-parser';
+import type { Expression, NewExpression } from 'oxc-parser';
 import { stat } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 
 /** `new Worker(…)` or `new SharedWorker(…)`, also as `worker_threads.Worker`. */
-function isWorkerConstructor(node: any): boolean {
+function isWorkerConstructor(node: NewExpression): boolean {
   const callee = node.callee;
   const name =
     callee.type === 'Identifier' ? callee.name :
@@ -13,30 +13,35 @@ function isWorkerConstructor(node: any): boolean {
   return name === 'Worker' || name === 'SharedWorker';
 }
 
+function isImportMetaUrl(node: Expression): boolean {
+  return (
+    node.type === 'MemberExpression' &&
+    !node.computed &&
+    node.property.type === 'Identifier' &&
+    node.property.name === 'url' &&
+    node.object.type === 'MetaProperty' &&
+    node.object.meta.name === 'import' &&
+    node.object.property.name === 'meta'
+  );
+}
+
 /**
  * The literal string of a `new URL("<literal>", import.meta.url)`, with its
  * place in the code, or null for any other expression.
  */
-function urlReference(node: any): { specifier: string; start: number; end: number } | null {
+function urlReference(node: NewExpression): { specifier: string; start: number; end: number } | null {
   if (node.callee.type !== 'Identifier' || node.callee.name !== 'URL') return null;
   const [first, second] = node.arguments;
   if (first == null || second == null) return null;
-
-  const isImportMetaUrl =
-    second.type === 'MemberExpression' &&
-    !second.computed &&
-    second.property.type === 'Identifier' &&
-    second.property.name === 'url' &&
-    second.object.type === 'MetaProperty' &&
-    second.object.meta.name === 'import' &&
-    second.object.property.name === 'meta';
-  if (!isImportMetaUrl) return null;
+  if (second.type === 'SpreadElement' || !isImportMetaUrl(second)) return null;
 
   if (first.type === 'Literal' && typeof first.value === 'string') {
     return { specifier: first.value, start: first.start, end: first.end };
   }
   if (first.type === 'TemplateLiteral' && first.expressions.length === 0) {
-    return { specifier: first.quasis[0].value.cooked, start: first.start, end: first.end };
+    const cooked = first.quasis[0]?.value.cooked;
+    if (cooked == null) return null;
+    return { specifier: cooked, start: first.start, end: first.end };
   }
   return null;
 }
@@ -65,22 +70,26 @@ export async function rewriteUrlReferences(
   packageDir: string,
   buildFiles: ReadonlySet<string>,
 ): Promise<string> {
-  const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true });
+  const parsed = parseSync(sourceFile, code, { lang: 'js', sourceType: 'module' });
+  if (parsed.errors.length > 0) {
+    throw new Error(`${sourceFile}: could not parse the compiled code: ${parsed.errors.map((error) => error.message).join('; ')}`);
+  }
 
-  const references: { specifier: string; start: number; end: number; node: unknown }[] = [];
+  const references: { specifier: string; start: number; end: number; node: NewExpression }[] = [];
   // The new URL nodes passed straight to a worker constructor
-  const workerUrls = new Set<unknown>();
-  walk.simple(ast, {
+  const workerUrls = new Set<NewExpression>();
+  new Visitor({
     NewExpression(node) {
-      if (isWorkerConstructor(node) && node.arguments[0]?.type === 'NewExpression') {
-        workerUrls.add(node.arguments[0]);
+      const first = node.arguments[0];
+      if (isWorkerConstructor(node) && first?.type === 'NewExpression') {
+        workerUrls.add(first);
       }
       const reference = urlReference(node);
       if (reference && (reference.specifier.startsWith('./') || reference.specifier.startsWith('../') || reference.specifier === '.' || reference.specifier === '..')) {
         references.push({ ...reference, node });
       }
     },
-  });
+  }).visit(parsed.program);
 
   const edits: { start: number; end: number; text: string }[] = [];
   for (const { specifier, start, end, node } of references) {

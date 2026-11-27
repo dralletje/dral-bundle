@@ -26,11 +26,10 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "acorn": "^8.19.0",
-    "acorn-walk": "^8.3.5",
     "esbuild": "^0.28.2",
     "glob": "^13.0.6",
-    "node-esm-loader-to-esbuild": "workspace:*"
+    "node-esm-loader-to-esbuild": "workspace:*",
+    "oxc-parser": "^0.160.0"
   },
   "devDependencies": {
     "@dral/toml-tests": "^5.2.0",

@@ -16,7 +16,7 @@ src/
   rewrite-imports.ts      Regex-based .ts/.tsx -> .js path rewriting for .d.ts files only.
   rewrite-package-json.ts Rewrites package.json fields (main, bin, exports, imports, module, types) for
                           output. Adds types condition to subpath exports. Strips devDependencies/scripts.
-  url-references.ts       Finds new URL("./x", import.meta.url) in compiled JS (acorn): the target must
+  url-references.ts       Finds new URL("./x", import.meta.url) in compiled JS (oxc-parser): the target must
                           be in the build. Straight inside new Worker/SharedWorker, .ts/.tsx/.jsx
                           targets are pointed at their compiled .js (Node will not strip types inside
                           node_modules). Elsewhere the file is an asset, and a compiled target fails.
@@ -128,5 +128,6 @@ node src/cli.ts <path>     # run CLI manually
 
 - **esbuild** -- file-by-file compilation and AST-based import resolution
 - **glob** -- file discovery
+- **oxc-parser** -- parses compiled JS to find `new URL(…, import.meta.url)` references
 - **node-esm-loader-to-esbuild** -- converts Node.js `--import` loader hooks to esbuild plugins
 - **typescript** (devDependency) -- `.d.ts` generation via `tsc`
