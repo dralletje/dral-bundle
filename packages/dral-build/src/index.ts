@@ -13,9 +13,6 @@ export interface BuildOptions {
   outDir: string;
 }
 
-/** Toggle to fail the build when any .d.ts file is missing. */
-const STRICT_DECLARATIONS = false;
-
 export interface BuildSummary {
   filesCompiled: number;
   outDir: string;
@@ -106,7 +103,7 @@ export async function build(options: BuildOptions): Promise<BuildSummary> {
   await Promise.all(files.map(file => compileFile(file, packageDir, outDir, target, loaderPlugins)));
   
   // Generate TypeScript declarations
-  await generateDeclarations(packageDir, outDir, files, STRICT_DECLARATIONS);
+  await generateDeclarations(packageDir, outDir, files);
   
   // Rewrite the package.json for the output
   await rewritePackageJson(packageDir, outDir);

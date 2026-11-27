@@ -2,6 +2,9 @@
 name = "compiles modules with circular imports"
 
 [tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true, "jsx": "react-jsx" } }
+"""
 "package.json" = """
 {
   "name": "circular-deps-test",

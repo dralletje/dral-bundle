@@ -2,6 +2,9 @@
 name = "default export and import"
 
 [tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true, "jsx": "react-jsx" } }
+"""
 "package.json" = """
 {
   "name": "default-export-test",

@@ -12,7 +12,7 @@ name = "leaves out a tsconfig.json inside the files field"
 }
 """
 "src/tsconfig.json" = """
-{ "extends": ["@dral/tsconfig/modern", "@dral/tsconfig/reasonable"] }
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
 """
 "src/index.ts" = """
 export const answer: number = 42;

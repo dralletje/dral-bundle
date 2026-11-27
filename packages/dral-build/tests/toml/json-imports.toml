@@ -2,6 +2,9 @@
 name = "copies JSON files and preserves imports"
 
 [tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true, "jsx": "react-jsx" } }
+"""
 "package.json" = """
 {
   "name": "json-imports-test",

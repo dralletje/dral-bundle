@@ -2,6 +2,9 @@
 name = "rewrites .ts to .js in package.json imports field"
 
 [tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true, "jsx": "react-jsx" } }
+"""
 "package.json" = """
 {
   "name": "package-imports-test",

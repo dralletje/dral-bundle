@@ -16,7 +16,8 @@ src/
   rewrite-imports.ts      Regex-based .ts/.tsx -> .js path rewriting for .d.ts files only.
   rewrite-package-json.ts Rewrites package.json fields (main, bin, exports, imports, module, types) for
                           output. Adds types condition to subpath exports. Strips devDependencies/scripts.
-  declarations.ts         Runs tsc --emitDeclarationOnly, then calls rewrite-imports on generated .d.ts.
+  declarations.ts         Runs tsc per nearest tsconfig.json (see Declarations below), then calls
+                          rewrite-imports on generated .d.ts.
   bin-handler.ts          Adds shebangs if missing, chmod 755 on bin files.
   validate-output.ts      Validates all relative imports in output .js files resolve to real files.
                           Used at test time, not during the build itself.
@@ -52,7 +53,7 @@ The build pipeline in `src/index.ts` runs in this order:
 5. **Target** -- parse `engines.node` to determine esbuild target (e.g. `node18`, defaults to `esnext`)
 6. **Extract loaders** -- scan package.json scripts for `--import` flags, convert to esbuild plugins
 7. **Compile** -- `Promise.all` over all files, each runs `esbuild.build()` with `bundle: true` + a resolve plugin that rewrites `.ts`/`.tsx` to `.js` and marks everything `external`. Preserves `"use client"`/`"use server"` directives.
-8. **Declarations** -- spawn `tsc --emitDeclarationOnly`, then regex-rewrite paths in generated `.d.ts` files
+8. **Declarations** -- run `tsc` with the project's own tsconfig (see Declarations below), then regex-rewrite paths in generated `.d.ts` files
 9. **Rewrite package.json** -- transform `main`, `bin`, `exports`, `imports`, `module`, `types` fields; add `types` condition to subpath exports; strip `devDependencies` and `scripts`
 10. **Bin handling** -- add shebangs if missing, `chmod 755`
 
@@ -63,6 +64,19 @@ The build pipeline in `src/index.ts` runs in this order:
 - **Directive preservation.** `"use client"` and `"use server"` directives are preserved in compiled output.
 - **Shebang preservation.** Bin files get `#!/usr/bin/env node` added if missing, plus executable permissions.
 - **ESM-only.** Build fails if `package.json` does not have `"type": "module"`.
+- **Declarations use the project's tsconfig.** See below.
+
+## Declarations
+
+Every `.ts`/`.tsx` file is governed by its nearest `tsconfig.json` (its own folder, or the first one above it, never above the package root), so the per-folder `src/tsconfig.json` layout works. A TypeScript file without one fails the build.
+
+`tsc` runs once per tsconfig, on a temporary `tsconfig.dral-build-<uuid>.json` written next to it (and removed after). That file `extends` the project's tsconfig, lists exactly the discovered files, and overrides only where output goes: `noEmit: false`, `declaration`, `emitDeclarationOnly`, `outDir`/`declarationDir`, `rootDir` (the package), `noEmitOnError: false`, `composite: false`, `incremental: false`. Living next to the real tsconfig keeps relative paths, `${configDir}` and `@types` lookup the same as for the project itself.
+
+What fails the build and what does not:
+
+- **Type errors** (diagnostics located in a source file) are printed as warnings. tsc still writes the declarations.
+- **The project cannot be loaded** (a diagnostic located in a `.json` config, or not located at all): an unreadable or invalid tsconfig, an `extends` that does not exist, an unknown option, a type library from `types` that is not installed, a listed file that is missing. The build fails with tsc's messages.
+- **A source file got no `.d.ts`**, or `tsc` is not installed: the build fails, since `types` in the output `package.json` points at those files.
 
 ## Tests
 
@@ -75,7 +89,7 @@ node --test tests/toml.test.ts             # TOML cases only
 pnpm typecheck                             # tsc on src/ and tests/
 ```
 
-Prefer a TOML case for new behaviour: add a `tests/toml/<name>.toml` with `[tests.input]` and `[tests.output]` files (source maps are left out of the comparison, `.d.ts` files too unless the case asks for declarations).
+Prefer a TOML case for new behaviour: add a `tests/toml/<name>.toml` with `[tests.input]` (including a `tsconfig.json` when there are `.ts` files) and `[tests.output]` files (source maps are left out of the comparison, `.d.ts` files too unless the case asks for declarations).
 
 Snapshot tests build each fixture's `input/` to `output/`, then compare `output/` against `expected/` byte-for-byte. Every fixture also runs import validation (all relative imports must resolve to real files).
 

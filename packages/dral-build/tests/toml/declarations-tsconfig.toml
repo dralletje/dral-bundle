@@ -1,0 +1,141 @@
+[options]
+declarations = true
+
+[[tests]]
+name = "declarations follow the nearest tsconfig (strict off gives string, not string | undefined)"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "nearest-tsconfig-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": false } }
+"""
+"src/index.ts" = """
+export function echo(value?: string) {
+  return value;
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "nearest-tsconfig-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+function echo(value) {
+  return value;
+}
+export {
+  echo
+};
+"""
+"src/index.d.ts" = """
+export declare function echo(value?: string): string;
+"""
+
+[[tests]]
+name = "type errors do not fail the build, declarations are still written"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "type-error-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"src/index.ts" = """
+export const count: number = "not a number";
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "type-error-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var count = "not a number";
+export {
+  count
+};
+"""
+"src/index.d.ts" = """
+export declare const count: number;
+"""
+
+[[tests]]
+name = "fails when a TypeScript file has no tsconfig"
+throws = "No tsconfig\\.json found for src/index\\.ts"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "no-tsconfig-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const answer = 42;
+"""
+
+[[tests]]
+name = "fails when the tsconfig extends a file that does not exist"
+throws = "TS5083"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "broken-extends-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"tsconfig.json" = """
+{ "extends": "./does-not-exist.json" }
+"""
+"src/index.ts" = """
+export const answer = 42;
+"""
+
+[[tests]]
+name = "fails on an unknown compiler option"
+throws = "TS5023"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "unknown-option-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "notARealOption": true } }
+"""
+"src/index.ts" = """
+export const answer = 42;
+"""

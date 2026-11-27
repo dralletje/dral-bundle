@@ -2,6 +2,9 @@
 name = "re-export all (export * from)"
 
 [tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true, "jsx": "react-jsx" } }
+"""
 "package.json" = """
 {
   "name": "re-export-all-test",
