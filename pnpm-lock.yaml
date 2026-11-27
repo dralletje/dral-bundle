@@ -213,21 +213,6 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/collect-registers:
-    devDependencies:
-      '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
-      '@tsconfig/node26':
-        specifier: ^26.0.2
-        version: 26.0.2
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
   packages/dral-build:
     dependencies:
       esbuild:

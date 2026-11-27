@@ -25,8 +25,8 @@ the loop in `src/index.ts`).
 
 `--import` loaders apply through node-esm-loader-to-esbuild, which now has
 Node run the hooks in a worker (`register()` and `registerHooks()` alike)
-and compares with plain Node to see what they changed. collect-registers is
-no longer used by the build.
+and compares with plain Node to see what they changed. The collect-registers
+package that used to find `register()` calls is removed.
 
 ## Done: declarations for JavaScript
 
