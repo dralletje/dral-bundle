@@ -15,35 +15,38 @@ import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { basename, dirname, join, relative } from "node:path";
-import { access, rm, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { access, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const execFileAsync = promisify(execFile);
 
+/** The tsc script of the typescript package whose package.json is at this URL. */
+async function tscOf(packageJsonUrl: string): Promise<string> {
+  const packageJsonPath = fileURLToPath(packageJsonUrl);
+  const packageJson = JSON.parse(await readFile(packageJsonPath, "utf-8"));
+  const bin = typeof packageJson.bin === "string" ? packageJson.bin : packageJson.bin?.tsc;
+  if (typeof bin !== "string") {
+    throw new Error(`${packageJsonPath} has no tsc in "bin"`);
+  }
+  return join(dirname(packageJsonPath), bin);
+}
+
 /**
- * Find the tsc executable in the following order:
- * 1. packageDir/node_modules/.bin/tsc
- * 2. project's node_modules/.bin/tsc
- * 3. just 'tsc' (hoping it's on PATH)
+ * The tsc script to run, a JavaScript file (run with this Node, so it needs
+ * no executable bit or PATH):
+ * 1. The package's own typescript, as it resolves from the package: the
+ *    version its code, tsconfig and @types are written for.
+ * 2. Otherwise the typescript dral-build depends on, so a package without
+ *    one still gets declarations.
  */
 async function findTsc(packageDir: string): Promise<string> {
-  const candidates = [
-    join(packageDir, "node_modules", ".bin", "tsc"),
-    join(process.cwd(), "node_modules", ".bin", "tsc"),
-    "tsc",
-  ];
-
-  for (const candidate of candidates) {
-    try {
-      // Try to execute with --version to check if it exists
-      await execFileAsync(candidate, ["--version"]);
-      return candidate;
-    } catch {
-      // Continue to next candidate
-    }
+  try {
+    const fromPackage = createRequire(join(packageDir, "package.json")).resolve("typescript/package.json");
+    return await tscOf(pathToFileURL(fromPackage).href);
+  } catch {
+    return tscOf(import.meta.resolve("typescript/package.json"));
   }
-
-  throw new Error("tsc not found (install typescript as a devDependency)");
 }
 
 async function exists(path: string): Promise<boolean> {
@@ -180,7 +183,7 @@ async function emitDeclarationsFor(
   let failure: unknown = null;
   try {
     await writeFile(generated, JSON.stringify(config, null, 2), "utf-8");
-    const result = await execFileAsync(tscPath, ["-p", generated, "--pretty", "false"], {
+    const result = await execFileAsync(process.execPath, [tscPath, "-p", generated, "--pretty", "false"], {
       cwd: packageDir,
       maxBuffer: 64 * 1024 * 1024,
     });

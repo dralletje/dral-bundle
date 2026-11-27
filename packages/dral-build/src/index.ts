@@ -86,7 +86,19 @@ export async function build(options: BuildOptions): Promise<BuildSummary> {
   // Clean the output directory
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
-  
+
+  // A failed build leaves no output: half of one (code without its
+  // package.json, say) looks like a build that worked
+  try {
+    return await compilePackage(packageDir, outDir, mapSpecifier);
+  } catch (error) {
+    await rm(outDir, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+/** Everything build() does once outDir is empty. */
+async function compilePackage(packageDir: string, outDir: string, mapSpecifier: MapSpecifier): Promise<BuildSummary> {
   // Read the target package's package.json
   const packageJsonPath = join(packageDir, 'package.json');
   const packageJsonContent = await readFile(packageJsonPath, 'utf-8');

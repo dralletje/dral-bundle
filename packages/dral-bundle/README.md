@@ -5,11 +5,14 @@ Workspace-aware bundler for pnpm monorepos that compiles a package and vendors i
 ## CLI
 
 ```
-dral-bundle [dir] [--out dir]
+npx @dral/bundle [dir] [--out dir]
 ```
 
 - `dir` -- package directory to bundle (default: `.`)
 - `--out dir` -- output directory (default: `<dir>/out`)
+- `--help`, `--version`
+
+Needs Node 24 or newer. The output folder is self-contained: `npm publish` it, or copy it anywhere, `npm install` and run it. A failed bundle leaves no output folder.
 
 ## Programmatic API
 

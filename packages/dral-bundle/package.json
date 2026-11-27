@@ -1,8 +1,26 @@
 {
   "name": "@dral/bundle",
-  "version": "1.0.4",
+  "version": "2.0.0",
   "description": "Workspace-aware bundler that compiles and vendors workspace dependencies into a single publishable package",
+  "keywords": [
+    "pnpm",
+    "workspace",
+    "monorepo",
+    "bundle",
+    "vendor",
+    "publish",
+    "typescript"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dralletje/dral-bundle.git",
+    "directory": "packages/dral-bundle"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "main": "src/index.ts",
   "bin": {
     "dral-bundle": "src/cli.ts"

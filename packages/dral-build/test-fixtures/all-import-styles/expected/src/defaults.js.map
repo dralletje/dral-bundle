@@ -1,7 +1,1 @@
-{
-  "version": 3,
-  "sources": ["../../input/src/defaults.ts"],
-  "sourcesContent": ["const value = 'default-value';\nexport default value;\n"],
-  "mappings": ";AAAA,IAAM,QAAQ;AACd,IAAO,mBAAQ;",
-  "names": []
-}
+{"version":3,"sources":["defaults.ts"],"sourcesContent":["const value = 'default-value';\nexport default value;\n"],"mappings":";AAAA,IAAM,QAAQ;AACd,IAAO,mBAAQ;","names":[]}

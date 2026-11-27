@@ -1,7 +1,1 @@
-{
-  "version": 3,
-  "sources": ["../../input/src/cli.tsx"],
-  "sourcesContent": ["#!/usr/bin/env node\nimport { calculate } from './index.ts';\nimport { greet } from './greeting.ts';\n\ninterface Props {\n  name: string;\n}\n\nfunction Welcome({ name }: Props) {\n  return <div>Welcome, {name}!</div>;\n}\n\nconst result = calculate(1, 2);\nconst greeting = greet('World');\nconsole.log(`Result: ${result}`);\nconsole.log(`Greeting: ${greeting.message}`);\n"],
-  "mappings": ";;;AACA,SAAS,iBAAiB;AAC1B,SAAS,aAAa;AAOb;AAGT,IAAM,SAAS,UAAU,GAAG,CAAC;AAC7B,IAAM,WAAW,MAAM,OAAO;AAC9B,QAAQ,IAAI,WAAW,MAAM,EAAE;AAC/B,QAAQ,IAAI,aAAa,SAAS,OAAO,EAAE;",
-  "names": []
-}
+{"version":3,"sources":["cli.tsx"],"sourcesContent":["#!/usr/bin/env node\nimport { calculate } from './index.ts';\nimport { greet } from './greeting.ts';\n\ninterface Props {\n  name: string;\n}\n\nfunction Welcome({ name }: Props) {\n  return <div>Welcome, {name}!</div>;\n}\n\nconst result = calculate(1, 2);\nconst greeting = greet('World');\nconsole.log(`Result: ${result}`);\nconsole.log(`Greeting: ${greeting.message}`);\n"],"mappings":";;;AACA,SAAS,iBAAiB;AAC1B,SAAS,aAAa;AAOb;AAGT,IAAM,SAAS,UAAU,GAAG,CAAC;AAC7B,IAAM,WAAW,MAAM,OAAO;AAC9B,QAAQ,IAAI,WAAW,MAAM,EAAE;AAC/B,QAAQ,IAAI,aAAa,SAAS,OAAO,EAAE;","names":[]}

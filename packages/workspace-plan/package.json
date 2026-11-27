@@ -11,7 +11,7 @@
     "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json"
   },
   "dependencies": {
-    "glob": "^13.0.6",
+    "glob": "^14.0.6",
     "semver": "^7.7.2",
     "yaml": "^2.7.1"
   },

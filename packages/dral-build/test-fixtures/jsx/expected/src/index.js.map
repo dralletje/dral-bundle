@@ -1,7 +1,1 @@
-{
-  "version": 3,
-  "sources": ["../../input/src/index.tsx"],
-  "sourcesContent": ["interface ButtonProps {\n  label: string;\n  onClick: () => void;\n}\n\nexport function Button({ label, onClick }: ButtonProps) {\n  return <button onClick={onClick}>{label}</button>;\n}\n"],
-  "mappings": ";AAMS;AADF,SAAS,OAAO,EAAE,OAAO,QAAQ,GAAgB;AACtD,SAAO,oBAAC,YAAO,SAAmB,iBAAM;AAC1C;",
-  "names": []
-}
+{"version":3,"sources":["index.tsx"],"sourcesContent":["interface ButtonProps {\n  label: string;\n  onClick: () => void;\n}\n\nexport function Button({ label, onClick }: ButtonProps) {\n  return <button onClick={onClick}>{label}</button>;\n}\n"],"mappings":";AAMS;AADF,SAAS,OAAO,EAAE,OAAO,QAAQ,GAAgB;AACtD,SAAO,oBAAC,YAAO,SAAmB,iBAAM;AAC1C;","names":[]}

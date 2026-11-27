@@ -1,6 +1,6 @@
 import * as esbuild from 'esbuild';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { join, dirname, extname } from 'node:path';
+import { join, dirname, extname, relative, resolve, sep, posix } from 'node:path';
 import { rewriteUrlReferences, checkDynamicImports } from './url-references.ts';
 import { resolveSpecifier, checkReachedFile } from './reach.ts';
 import type { MapSpecifier } from './index.ts';
@@ -155,7 +155,17 @@ export async function compileFile(
     await writeFile(outputPath, compiledCode, 'utf-8');
 
     if (sourceMapContent) {
-      await writeFile(outputPath + '.map', sourceMapContent, 'utf-8');
+      // esbuild writes each source relative to where the output file is on
+      // this machine, which leaves the output folder (and with --out
+      // elsewhere names this machine's folders). The source is embedded
+      // (sourcesContent), so point at it where it would sit in the output,
+      // next to its compiled file: "cli.ts" for cli.js.
+      const sourceMap = JSON.parse(sourceMapContent);
+      sourceMap.sources = sourceMap.sources.map((source: string) => {
+        const inPackage = relative(packageDir, resolve(dirname(outputPath), source)).split(sep).join(posix.sep);
+        return posix.relative(posix.dirname(outputFileName), inPackage);
+      });
+      await writeFile(outputPath + '.map', JSON.stringify(sourceMap), 'utf-8');
     }
 
     const references: string[] = [...urls.targets];

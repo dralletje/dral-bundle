@@ -1,7 +1,1 @@
-{
-  "version": 3,
-  "sources": ["../../../input/src/utils/helpers.ts"],
-  "sourcesContent": ["export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport function multiply(a: number, b: number): number {\n  return a * b;\n}\n\nexport type MathOp = (a: number, b: number) => number;\n"],
-  "mappings": ";AAAO,SAAS,IAAI,GAAW,GAAmB;AAChD,SAAO,IAAI;AACb;AAEO,SAAS,SAAS,GAAW,GAAmB;AACrD,SAAO,IAAI;AACb;",
-  "names": []
-}
+{"version":3,"sources":["helpers.ts"],"sourcesContent":["export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport function multiply(a: number, b: number): number {\n  return a * b;\n}\n\nexport type MathOp = (a: number, b: number) => number;\n"],"mappings":";AAAO,SAAS,IAAI,GAAW,GAAmB;AAChD,SAAO,IAAI;AACb;AAEO,SAAS,SAAS,GAAW,GAAmB;AACrD,SAAO,IAAI;AACb;","names":[]}

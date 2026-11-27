@@ -27,7 +27,8 @@ await build({
 
 - Strips TypeScript types via esbuild (file-by-file, no bundling)
 - Rewrites `.ts`/`.tsx` import paths to `.js`, in the JavaScript (through esbuild) and in the declarations (through oxc-parser's syntax tree: imports, exports, `import()` types and `declare module` augmentations)
-- Generates `.d.ts` declaration files via `tsc`, using each file's nearest `tsconfig.json`, or `@dral/tsconfig/modern` for a file without one. JavaScript gets inferred declarations, JSDoc included. Type errors are warnings; a tsconfig that cannot be loaded fails the build
+- Writes source maps with the source embedded; `sources` names it as if it sat next to its compiled file (`cli.ts` for `cli.js`), so nothing points outside the output
+- Generates `.d.ts` declaration files via `tsc` (the package's own `typescript` when it resolves one, otherwise the one dral-build depends on), using each file's nearest `tsconfig.json`, or `@dral/tsconfig/modern` for a file without one. JavaScript gets inferred declarations, JSDoc included. Type errors are warnings; a tsconfig that cannot be loaded fails the build
 - Ships the hand-written `.d.ts` files the declarations reach (through relative imports, `./x.js` meaning `./x.d.ts`, and `#imports`), following them into each other; a declaration import that points at no declarations in the package fails the build
 - Rewrites `package.json` fields (`main`, `bin`, `exports`, `imports`, `module`, `types`) for output
 - Preserves `"use client"` / `"use server"` directives
@@ -40,3 +41,4 @@ await build({
 - Applies the package's `--import` loaders during compilation (`register()` and `registerHooks()` alike), as `node --config-file` would: `nodeOptions.import` from `node.config.json` at the package root first (for a library or component with no command line to put a flag on), then the `--import` flags in package.json scripts. Each is a path or a package name, resolved from the package folder
 - Fails when `NODE_OPTIONS` has `--import`, `--require`, `--loader` or `--experimental-loader`: those belong to whoever runs the build, not to the package
 - ESM-only (requires `"type": "module"`)
+- A failed build removes the output folder rather than leave half of one

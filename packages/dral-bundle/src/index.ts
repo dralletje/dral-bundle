@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 import { build } from '@dral/build';
 import { planWorkspace } from 'workspace-plan';
@@ -60,6 +60,9 @@ export async function bundle(options: BundleOptions): Promise<BundleSummary> {
         mapSpecifier: vendoredImports(outputFolder, plan.vendored),
       });
     } catch (error) {
+      // As build() does: a failed bundle leaves no output, not the package
+      // without the vendored packages it imports
+      await rm(outDir, { recursive: true, force: true });
       throw new Error(
         `Failed to compile private workspace dependency "${member.packageJson.name}" from ${member.dir}: ${
           error instanceof Error ? error.message : String(error)

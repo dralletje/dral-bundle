@@ -1,7 +1,1 @@
-{
-  "version": 3,
-  "sources": ["../../input/packages/app/src/index.ts"],
-  "sourcesContent": ["import { helper } from 'lib';\nimport lodash from 'lodash';\n\nexport function run() {\n  return lodash.merge({}, helper());\n}\n"],
-  "mappings": ";AAAA,SAAS,cAAc;AACvB,OAAO,YAAY;AAEZ,SAAS,MAAM;AACpB,SAAO,OAAO,MAAM,CAAC,GAAG,OAAO,CAAC;AAClC;",
-  "names": []
-}
+{"version":3,"sources":["index.ts"],"sourcesContent":["import { helper } from 'lib';\nimport lodash from 'lodash';\n\nexport function run() {\n  return lodash.merge({}, helper());\n}\n"],"mappings":";AAAA,SAAS,cAAc;AACvB,OAAO,YAAY;AAEZ,SAAS,MAAM;AACpB,SAAO,OAAO,MAAM,CAAC,GAAG,OAAO,CAAC;AAClC;","names":[]}

@@ -1,28 +1,53 @@
 #!/usr/bin/env node
 
 import { bundle } from './index.ts';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+const help = `Usage: dral-bundle [dir] [--out <dir>]
+
+Bundle the package in <dir> (default: .) from its pnpm workspace into one
+publishable folder: compiled, with its private workspace packages in vendor/.
+
+Options:
+  --out <dir>   output folder (default: <dir>/out)
+  --help        show this help
+  --version     show the version`;
+
 async function main() {
-  const { values, positionals } = parseArgs({
-    allowPositionals: true,
-    options: { out: { type: 'string' } },
-  });
-
-  const packageDir = positionals.at(-1) ?? '.';
-  const outDir = values.out;
-
-  // Resolve to absolute paths
-  const absolutePackageDir = resolve(packageDir);
-  const absoluteOutDir = outDir ? resolve(outDir) : resolve(absolutePackageDir, 'out');
-  
   try {
+    const { values, positionals } = parseArgs({
+      allowPositionals: true,
+      options: {
+        out: { type: 'string' },
+        help: { type: 'boolean' },
+        version: { type: 'boolean' },
+      },
+    });
+
+    if (values.help) {
+      console.log(help);
+      process.exit(0);
+    }
+    if (values.version) {
+      // ../package.json from src/cli.ts, in the repo and in the published package alike
+      const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8'));
+      console.log(packageJson.version);
+      process.exit(0);
+    }
+    if (positionals.length > 1) {
+      throw new Error(`Expected one package folder, got ${positionals.length}: ${positionals.join(' ')}`);
+    }
+
+    const absolutePackageDir = resolve(positionals[0] ?? '.');
+    const absoluteOutDir = values.out ? resolve(values.out) : resolve(absolutePackageDir, 'out');
+
     const summary = await bundle({
       packageDir: absolutePackageDir,
       outDir: absoluteOutDir,
     });
-    
+
     console.log(`\n✓ Bundle complete!`);
     console.log(`  Files compiled: ${summary.filesCompiled}`);
     console.log(`  Vendored packages: ${summary.vendoredPackages.length > 0 ? summary.vendoredPackages.join(', ') : '(none)'}`);

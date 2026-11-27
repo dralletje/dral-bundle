@@ -1,7 +1,1 @@
-{
-  "version": 3,
-  "sources": ["../../input/src/index.ts"],
-  "sourcesContent": ["import { formatName } from './utils.ts';\nimport type { User } from './types.ts';\n\nexport function greetUser(user: User): string {\n  return `Hello, ${formatName(user)}!`;\n}\n\nexport type { User } from './types.ts';\n"],
-  "mappings": ";AAAA,SAAS,kBAAkB;AAGpB,SAAS,UAAU,MAAoB;AAC5C,SAAO,UAAU,WAAW,IAAI,CAAC;AACnC;",
-  "names": []
-}
+{"version":3,"sources":["index.ts"],"sourcesContent":["import { formatName } from './utils.ts';\nimport type { User } from './types.ts';\n\nexport function greetUser(user: User): string {\n  return `Hello, ${formatName(user)}!`;\n}\n\nexport type { User } from './types.ts';\n"],"mappings":";AAAA,SAAS,kBAAkB;AAGpB,SAAS,UAAU,MAAoB;AAC5C,SAAO,UAAU,WAAW,IAAI,CAAC;AACnC;","names":[]}
