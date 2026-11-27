@@ -17,8 +17,9 @@ src/
   rewrite-package-json.ts Rewrites package.json fields (main, bin, exports, imports, module, types) for
                           output. Adds types condition to subpath exports. Strips devDependencies/scripts.
   url-references.ts       Finds new URL("./x", import.meta.url) in compiled JS (acorn): the target must
-                          be in the build; .ts/.tsx/.jsx targets are pointed at their compiled .js
-                          (workers: Node will not strip types inside node_modules). Assets stay as-is.
+                          be in the build. Straight inside new Worker/SharedWorker, .ts/.tsx/.jsx
+                          targets are pointed at their compiled .js (Node will not strip types inside
+                          node_modules). Elsewhere the file is an asset, and a compiled target fails.
   declarations.ts         Calls the incubator module below, then rewrite-imports on generated .d.ts.
   incubator/
     project-declarations.ts  Standalone: tsc per nearest tsconfig.json (see Declarations below).

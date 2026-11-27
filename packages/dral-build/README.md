@@ -31,6 +31,6 @@ await build({
 - Preserves shebangs and sets executable permissions on `bin` files
 - Respects the `files` field in `package.json`
 - Copies non-compilable files (`.json`, `.css`, etc.) as-is
-- Follows `new URL("./file", import.meta.url)`: the file must be part of the build, and a `.ts`/`.tsx` target (a worker, say) is pointed at its compiled `.js`. Other files are referenced as they are, so a `.css` file is not processed
+- Follows `new URL("./file", import.meta.url)`; the file must be part of the build. Passed straight to `new Worker(…)` or `new SharedWorker(…)`, a `.ts`/`.tsx`/`.jsx` target is pointed at its compiled `.js`. Anywhere else the URL gets the file as it is, so a `.css` file is not processed, and a target the build compiles (`.ts`, `.js`, …) fails the build
 - Detects `--import` loader hooks in scripts and applies them during compilation
 - ESM-only (requires `"type": "module"`)

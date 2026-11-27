@@ -28,3 +28,7 @@ the build can see, and the output holds exactly those files.
   search cannot follow them. Start as an error?
 - `new URL` to a `.css` (or other processed) file gets the file as it is.
   Processing it and handing back its URL is not supported yet.
+- Other APIs that load code from a URL, beyond `new Worker`/`new SharedWorker`:
+  `module.register("./hooks.ts", import.meta.url)`, `import.meta.resolve`,
+  `child_process.fork`, `navigator.serviceWorker.register`, worklet
+  `addModule`. A `new URL` to code inside them fails the build for now.

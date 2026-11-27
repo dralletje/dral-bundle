@@ -7,10 +7,6 @@ export interface RegisterCall {
   data?: unknown;
 }
 
-// A new URL reference (not a path) so dral-build sees it and points it at
-// the compiled worker-runner.js in built output
-const workerRunnerUrl = new URL("./worker-runner.ts", import.meta.url);
-
 export async function collect_registers(filePath: string): Promise<RegisterCall[]> {
   const targetPath = path.isAbsolute(filePath)
     ? filePath
@@ -18,7 +14,9 @@ export async function collect_registers(filePath: string): Promise<RegisterCall[
 
   return new Promise((resolve, reject) => {
     const calls: RegisterCall[] = [];
-    const worker = new Worker(workerRunnerUrl, {
+    // new URL straight inside new Worker: dral-build sees it as code and
+    // points it at the compiled worker-runner.js in built output
+    const worker = new Worker(new URL("./worker-runner.ts", import.meta.url), {
       workerData: { targetPath },
     });
 

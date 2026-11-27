@@ -1,5 +1,5 @@
 [[tests]]
-name = "new URL to a TypeScript file points at its compiled .js"
+name = "new Worker(new URL(…)) to a TypeScript file points at its compiled .js"
 
 [tests.input]
 "tsconfig.json" = """
@@ -14,7 +14,7 @@ name = "new URL to a TypeScript file points at its compiled .js"
 }
 """
 "src/index.ts" = """
-export const workerUrl = new URL("./worker.ts", import.meta.url);
+export const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 """
 "src/worker.ts" = """
 console.log("worker");
@@ -31,9 +31,9 @@ console.log("worker");
 }
 """
 "src/index.js" = """
-var workerUrl = new URL("./worker.js", import.meta.url);
+var worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 export {
-  workerUrl
+  worker
 };
 """
 "src/worker.js" = """
@@ -159,3 +159,79 @@ throws = "src/index\\.ts.*\\.\\./data\\.txt.*not part of the build"
 export const dataUrl = new URL("../data.txt", import.meta.url);
 """
 "data.txt" = "some data\n"
+
+[[tests]]
+name = "new SharedWorker and worker_threads.Worker count as workers too"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true, "jsx": "react-jsx", "types": [] } }
+"""
+"package.json" = """
+{
+  "name": "new-url-worker-forms-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js"
+}
+"""
+"src/index.js" = """
+import * as threads from "node:worker_threads";
+export const shared = () => new SharedWorker(new URL("./shared.ts", import.meta.url));
+export const thread = () => new threads.Worker(new URL("./thread.tsx", import.meta.url));
+"""
+"src/shared.ts" = """
+console.log("shared");
+"""
+"src/thread.tsx" = """
+console.log("thread");
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "new-url-worker-forms-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+import * as threads from "node:worker_threads";
+var shared = () => new SharedWorker(new URL("./shared.js", import.meta.url));
+var thread = () => new threads.Worker(new URL("./thread.js", import.meta.url));
+export {
+  shared,
+  thread
+};
+"""
+"src/shared.js" = """
+console.log("shared");
+"""
+"src/thread.js" = """
+console.log("thread");
+"""
+
+[[tests]]
+name = "fails when a plain new URL points at a file the build compiles"
+throws = "src/index\\.ts.*\\./worker\\.ts.*the build compiles"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "new-url-plain-code-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const workerUrl = new URL("./worker.ts", import.meta.url);
+"""
+"src/worker.ts" = """
+console.log("worker");
+"""
