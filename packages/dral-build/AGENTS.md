@@ -35,7 +35,7 @@ src/
                           Used at test time, not during the build itself.
                           Loaders: index.ts asks the package-loaders package which --import loaders
                           Node would apply (node.config.json, then scripts) and applies them through
-                          node-esm-loader-to-esbuild. Loader flags in NODE_OPTIONS fail the build.
+                          node-hooks-to-esbuild. Loader flags in NODE_OPTIONS fail the build.
 
 tests/
   test.ts                 Snapshot tests over test-fixtures/: builds each fixture, compares output vs
@@ -135,5 +135,5 @@ node src/cli.ts <path>     # run CLI manually
 - **esbuild** -- file-by-file compilation and AST-based import resolution
 - **glob** -- file discovery
 - **oxc-parser** -- parses compiled JS to find `new URL(…, import.meta.url)` references
-- **node-esm-loader-to-esbuild** -- converts Node.js `--import` loader hooks to esbuild plugins
+- **node-hooks-to-esbuild** -- converts Node.js `--import` loader hooks to esbuild plugins
 - **typescript** (devDependency) -- `.d.ts` generation via `tsc`

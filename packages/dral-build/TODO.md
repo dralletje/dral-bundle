@@ -23,7 +23,7 @@ the loop in `src/index.ts`).
 
 ## Done: loaders through Node's own hooks
 
-`--import` loaders apply through node-esm-loader-to-esbuild, which now has
+`--import` loaders apply through node-hooks-to-esbuild, which now has
 Node run the hooks in a worker (`register()` and `registerHooks()` alike)
 and compares with plain Node to see what they changed. The collect-registers
 package that used to find `register()` calls is removed.

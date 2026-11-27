@@ -16,7 +16,7 @@
  *   differently: esbuild gets the path, so it loads it through the hooks
  *   instead of leaving an import the output cannot run without them.
  * - resolve to a URL that is not a file (`virtual:x`, `https://…`): the
- *   module lives in the "node-esm-loader" namespace and is loaded through
+ *   module lives in the "node-hooks" namespace and is loaded through
  *   the hooks.
  * - load: esbuild gets the hooked source, with a loader from Node's format
  *   (`module-typescript` → ts, `json` → json, …).
@@ -91,7 +91,7 @@ export function hooksPlugin(name: string, setup: HooksSetup): esbuild.Plugin {
 
         let attributes = args.with ?? {}
         let parentURL =
-          args.namespace === "node-esm-loader" ? args.importer
+          args.namespace === "node-hooks" ? args.importer
           : args.importer ? pathToFileURL(args.importer).href
           : undefined
 
@@ -125,10 +125,10 @@ export function hooksPlugin(name: string, setup: HooksSetup): esbuild.Plugin {
           return { path: fileURLToPath(url) }
         }
         // Not a file: only the hooks can load it
-        return { path: url, namespace: "node-esm-loader", pluginData: { attributes } }
+        return { path: url, namespace: "node-hooks", pluginData: { attributes } }
       })
 
-      build.onLoad({ filter: /.*/, namespace: "node-esm-loader" }, async (args) => {
+      build.onLoad({ filter: /.*/, namespace: "node-hooks" }, async (args) => {
         let attributes = args.pluginData?.attributes ?? args.with ?? {}
         let answer = await hooked.load(args.path, attributes)
         if (!answer.ok) {

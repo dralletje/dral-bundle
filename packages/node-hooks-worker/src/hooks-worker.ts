@@ -52,7 +52,7 @@ if (setup.kind === "import") {
   let pending: string | null = null
   const resolver = registerHooks({
     resolve(specifier, context, nextResolve) {
-      if (specifier !== "node-esm-loader-to-esbuild:import" || pending === null) {
+      if (specifier !== "node-hooks-worker:import" || pending === null) {
         return nextResolve(specifier, context)
       }
       return { ...nextResolve(pending, { ...context, parentURL: setup.parentURL }), shortCircuit: true }
@@ -61,7 +61,7 @@ if (setup.kind === "import") {
   try {
     for (const specifier of setup.specifiers) {
       pending = specifier
-      const url = import.meta.resolve("node-esm-loader-to-esbuild:import")
+      const url = import.meta.resolve("node-hooks-worker:import")
       pending = null
       await import(url)
     }
@@ -74,7 +74,7 @@ if (setup.kind === "import") {
   register(pathToFileURL(setup.file).href, { data: setup.data })
 }
 
-const REQUEST_PARAMETER = "node-esm-loader-to-esbuild"
+const REQUEST_PARAMETER = "node-hooks-worker"
 const requests = new Map<string, HooksRequest>()
 const loaded = new Map<string, { format?: string; source: string | null }>()
 

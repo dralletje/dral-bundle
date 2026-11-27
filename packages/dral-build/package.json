@@ -26,7 +26,7 @@
     "@dral/tsconfig": "^1.8.0",
     "esbuild": "^0.28.2",
     "glob": "^13.0.6",
-    "node-esm-loader-to-esbuild": "workspace:*",
+    "node-hooks-to-esbuild": "workspace:*",
     "oxc-parser": "^0.160.0",
     "package-loaders": "workspace:*"
   },

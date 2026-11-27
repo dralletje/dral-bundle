@@ -1,4 +1,4 @@
-# node-esm-loader-to-esbuild
+# node-hooks-to-esbuild
 
 Applies Node.js module customization hooks in an esbuild build, so a single loader implementation works both at runtime (`node --import`) and at build time (esbuild).
 
@@ -34,7 +34,7 @@ let plugin = nodeLoaderToEsbuild("./my-loader-hooks.ts", {
 - A second worker, without hooks, answers the same requests as plain Node. Where both agree, the hooks passed through and esbuild does what it would do without the plugin.
 - Where they differ:
   - a resolve to another file gives esbuild that path;
-  - a resolve to a non-file URL (`virtual:env`, `https://…`) puts the module in the `node-esm-loader` namespace, loaded through the hooks;
+  - a resolve to a non-file URL (`virtual:env`, `https://…`) puts the module in the `node-hooks` namespace, loaded through the hooks;
   - a load gives esbuild the hooked source, with a loader from Node's `format` (`module-typescript` → ts, `json` → json, …);
   - an import of a non-code file (`.txt`, `.yaml`) that the hooks load differently is loaded through them even when esbuild would otherwise leave it external, since the output runs without the hooks. Code files are left to esbuild.
 

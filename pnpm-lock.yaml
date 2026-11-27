@@ -224,9 +224,9 @@ importers:
       glob:
         specifier: ^13.0.6
         version: 13.0.6
-      node-esm-loader-to-esbuild:
+      node-hooks-to-esbuild:
         specifier: workspace:*
-        version: link:../node-esm-loader-to-esbuild
+        version: link:../node-hooks-to-esbuild
       oxc-parser:
         specifier: ^0.160.0
         version: 0.160.0
@@ -281,7 +281,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/node-esm-loader-to-esbuild:
+  packages/node-hooks-to-esbuild:
     dependencies:
       esbuild:
         specifier: ^0.28.2

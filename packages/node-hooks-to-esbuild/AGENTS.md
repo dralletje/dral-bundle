@@ -1,4 +1,4 @@
-# node-esm-loader-to-esbuild
+# node-hooks-to-esbuild
 
 ## What This Package Does
 

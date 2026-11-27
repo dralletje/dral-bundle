@@ -7,7 +7,7 @@ import { rewritePackageJson } from './rewrite-package-json.ts';
 import { handleBinFiles } from './bin-handler.ts';
 import { generateDeclarations } from './declarations.ts';
 import { packageImports, loaderFlagsIn } from 'package-loaders';
-import { nodeImportsToEsbuild } from 'node-esm-loader-to-esbuild';
+import { nodeImportsToEsbuild } from 'node-hooks-to-esbuild';
 
 export interface BuildOptions {
   packageDir: string;
