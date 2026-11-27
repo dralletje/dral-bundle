@@ -21,19 +21,18 @@ the loop in `src/index.ts`).
 - A file only a loader inlined (`.txt` through an `--import` loader) is not
   copied, nor are the loader files themselves.
 
-## Next: loaders through registerHooks
+## Done: loaders through Node's own hooks
 
-collect-registers only sees `module.register()` (deprecated in Node 26,
-DEP0205) and fails on `module.registerHooks()`. An experiment (Node 26.13.1)
-showed a worker can hand back the hooked source of a file without running it:
-run the package's `--import` file in the worker, then add one more
-`registerHooks` probe whose `load` calls `nextLoad`, records
-`{ format, source }` and answers with an empty module. Works for both
-`register()` and `registerHooks()`; `format` comes back as e.g.
-`module-typescript` (types not yet stripped). Caveats seen: `source` is a
-string, Buffer or Uint8Array (or missing for plain CommonJS under
-`register()`), JSON needs `type: "json"`, each request needs a unique URL,
-and the worker's module map grows by one empty module per request.
+`--import` loaders apply through node-esm-loader-to-esbuild, which now has
+Node run the hooks in a worker (`register()` and `registerHooks()` alike)
+and compares with plain Node to see what they changed. collect-registers is
+no longer used by the build.
+
+## Done: declarations for JavaScript
+
+Reached JavaScript files get inferred `.d.ts` files (tsc with `allowJs`;
+JSDoc carried over). A JavaScript file without a tsconfig uses a default
+config. `.mjs`/`.cjs` get `.d.mts`/`.d.cts`.
 
 ## Future questions
 
@@ -42,8 +41,8 @@ Each of these is an error (or unsupported) for now; decide when one comes up.
 - **Imports with a computed path:** one inside the package
   (`` import(`./locales/${lang}.json`) ``, `import('./x/' + name)`) fails the
   build. esbuild would otherwise bundle every match into the importing file.
-  One computed from the start (`import(url)`) names no package file and is
-  left alone, like `fs.readFile(path)`.
+  One computed from the start (`import(url)`) is allowed (decided): it names
+  no package file, like `fs.readFile(path)`.
 - **Processed assets:** `new URL` to a `.css` (or other processed) file gets
   the file as it is. Processing it and handing back its URL is not supported.
 - **Other APIs that load code from a URL**, beyond `new Worker` /
@@ -56,7 +55,4 @@ Each of these is an error (or unsupported) for now; decide when one comes up.
   - Browser: `navigator.serviceWorker.register(url)`, worklet `addModule(url)`
     (audio, paint), `importScripts(url)` in classic workers, `script.src`.
 - **A `.ts` file without a tsconfig** fails the build. Keep that, or fall
-  back to defaults?
-- **`types` for a JavaScript `main`:** a package whose `main` is a `.js` file
-  gets `"types": "src/index.d.ts"` in its output, and that file does not
-  exist (see the "runtime-import-test" TOML case).
+  back to defaults as JavaScript does?

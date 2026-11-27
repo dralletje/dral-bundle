@@ -14,13 +14,12 @@
     "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json"
   },
   "dependencies": {
-    "collect-registers": "workspace:*",
     "esbuild": "^0.28.2"
   },
   "devDependencies": {
     "@dral/tsconfig": "^1.8.0",
+    "@tsconfig/node26": "^26.0.2",
     "@types/node": "^26.6.11",
-    "typescript": "^7.0.2",
-    "@tsconfig/node26": "^26.0.2"
+    "typescript": "^7.0.2"
   }
 }

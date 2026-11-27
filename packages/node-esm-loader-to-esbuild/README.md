@@ -1,41 +1,18 @@
 # node-esm-loader-to-esbuild
 
-Prototype that converts Node.js ESM loader hooks into esbuild plugins, so a single loader implementation can work both at runtime (`node --import`) and at build time (esbuild).
+Applies Node.js module customization hooks in an esbuild build, so a single loader implementation works both at runtime (`node --import`) and at build time (esbuild).
 
-> **Status:** Prototype. All 9 example loaders (`examples/text-loader/` and `examples/loaders/`) behave the same under Node and through the converter. See limitations below.
+Node runs the hooks itself, in a worker: async hooks from `register()` and sync hooks from `registerHooks()` alike, chained the way Node chains them.
+
+> **Status:** Prototype. All example loaders (`examples/text-loader/` and `examples/loaders/`) behave the same under Node and through the converter.
 
 This is a private workspace package -- not published to npm.
 
 ## API
 
-### `nodeLoaderToEsbuild(loaderPath, options?)`
-
-Takes the path to a hooks module (a file exporting `resolve`/`load`/`initialize`) and returns an `esbuild.Plugin`.
-
-```ts
-import { nodeLoaderToEsbuild } from "node-esm-loader-to-esbuild"
-import * as esbuild from "esbuild"
-
-let plugin = nodeLoaderToEsbuild("./my-loader-hooks.ts")
-
-await esbuild.build({
-  entryPoints: ["./app.ts"],
-  bundle: true,
-  plugins: [plugin],
-})
-```
-
-Pass initialization data for loaders that use the `initialize` hook:
-
-```ts
-let plugin = nodeLoaderToEsbuild("./my-loader-hooks.ts", {
-  data: { prefix: "[LOG] " },
-})
-```
-
 ### `nodeRegisterToEsbuild(registerFilePath)`
 
-Takes the path to a register file (a file that calls `register()` from `node:module`) and returns a `Promise<esbuild.Plugin[]>` -- one plugin per `register()` call.
+Takes the path to an `--import` file (one that calls `register()` or `registerHooks()` from `node:module`) and returns a `Promise<esbuild.Plugin[]>` with one plugin that applies every hook the file installs.
 
 ```ts
 import { nodeRegisterToEsbuild } from "node-esm-loader-to-esbuild"
@@ -50,6 +27,26 @@ await esbuild.build({
 })
 ```
 
+### `nodeLoaderToEsbuild(loaderPath, options?)`
+
+Takes the path to a hooks module (a file exporting `resolve`/`load`/`initialize`) and returns an `esbuild.Plugin`, applying it as `register(loaderPath, { data })` would.
+
+```ts
+let plugin = nodeLoaderToEsbuild("./my-loader-hooks.ts", {
+  data: { prefix: "[LOG] " },
+})
+```
+
+## How it works
+
+- A worker installs the hooks (runs the `--import` file, or `register()`s the hooks module), then adds one more `registerHooks()` probe on top. The probe answers resolve and load requests through Node's full hook chain and hands Node an empty module in place of the real one, so no code of the build runs.
+- A second worker, without hooks, answers the same requests as plain Node. Where both agree, the hooks passed through and esbuild does what it would do without the plugin.
+- Where they differ:
+  - a resolve to another file gives esbuild that path;
+  - a resolve to a non-file URL (`virtual:env`, `https://…`) puts the module in the `node-esm-loader` namespace, loaded through the hooks;
+  - a load gives esbuild the hooked source, with a loader from Node's `format` (`module-typescript` → ts, `json` → json, …);
+  - an import of a non-code file (`.txt`, `.yaml`) that the hooks load differently is loaded through them even when esbuild would otherwise leave it external, since the output runs without the hooks. Code files are left to esbuild.
+
 ## Tests
 
 ```
@@ -58,18 +55,6 @@ node --test 'test/**/*.test.ts'
 
 ## Limitations
 
-Working (each covered by a test scenario):
-
-- Loaders that select imports by import attributes (`with { type: "text" }`)
-- Resolve-only loaders (extensionless imports)
-- Load-only loaders matched by extension (yaml, css-modules)
-- Bare-specifier virtual modules (`virtual:env`)
-- Non-file URLs from resolve (`https://`), kept in a custom namespace
-- Source-to-source transforms of files esbuild handles itself (`.ts`), with or without `shortCircuit`
-- `initialize` hooks, with data from `register()` or the `data` option
-
-Still simplistic:
-
-- The `nextResolve`/`nextLoad` the hooks get are stand-ins, not Node's: bare specifiers are handed back unresolved, and `nextLoad` reads only `file://` URLs and always reports `format: "module"`.
-- Each `register()` call becomes its own esbuild plugin. esbuild takes the first plugin that answers, so several loaders do not chain the way Node chains them.
-- Every file in the build goes through the load hook, so a slow hook slows the whole build.
+- Each request means a round trip to both workers, so a large bundle pays for every file twice.
+- The hooked worker keeps one empty module per load request; fine for a build, not for a long-lived process.
+- A `register()` call in the `--import` file prints Node's DEP0205 deprecation warning, as it would at runtime.

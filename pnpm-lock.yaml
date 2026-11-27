@@ -295,9 +295,6 @@ importers:
 
   packages/node-esm-loader-to-esbuild:
     dependencies:
-      collect-registers:
-        specifier: workspace:*
-        version: link:../collect-registers
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2

@@ -110,6 +110,31 @@ describe("nodeRegisterToEsbuild - register with data", () => {
   })
 })
 
+// ─── nodeRegisterToEsbuild - registerHooks (sync, in-thread) ──────────────
+
+describe("nodeRegisterToEsbuild - registerHooks", () => {
+  it("works with Node", async () => {
+    let { stdout } = await exec(
+      "node",
+      ["--import", "./examples/loaders/sync-marker-register.ts", "examples/fixtures/marker-app.ts"],
+      { cwd: rootDir },
+    )
+    assert.ok(stdout.includes("marker: transformed (sync)"), `Expected sync marker, got: ${stdout}`)
+  })
+
+  it("applies hooks a file installs with registerHooks()", async () => {
+    let { runtimeOutput } = await buildAndRunWithRegisterFile(
+      "examples/loaders/sync-marker-register.ts",
+      "examples/fixtures/marker-app.ts",
+    )
+
+    assert.ok(
+      runtimeOutput.includes("marker: transformed (sync)"),
+      `Expected "marker: transformed (sync)" in output, got: ${runtimeOutput}`,
+    )
+  })
+})
+
 // ─── nodeRegisterToEsbuild - load-only loaders ────────────────────────────
 
 describe("nodeRegisterToEsbuild - load-only loaders", () => {

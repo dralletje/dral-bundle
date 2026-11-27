@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "sources": ["node-esm-loader:src/greeting.txt", "../../input/src/index.ts"],
+  "sources": ["../../input/src/greeting.txt", "../../input/src/index.ts"],
   "sourcesContent": ["export default \"Hello from a text file!\";\n", "import greeting from \"./greeting.txt\" with { type: \"text\" }\n\nexport function getGreeting(): string {\n  return greeting\n}\n"],
   "mappings": ";AAAA,IAAO,mBAAQ;;;ACER,SAAS,cAAsB;AACpC,SAAO;AACT;",
   "names": []
