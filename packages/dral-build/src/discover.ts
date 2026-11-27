@@ -1,5 +1,32 @@
 import { glob } from 'glob';
-import { relative } from 'node:path';
+import { basename, posix, relative } from 'node:path';
+
+/**
+ * Files main, bin and exports point at, as paths relative to the package
+ * (e.g. "./tsconfig.json" becomes "tsconfig.json").
+ */
+function referencedFiles(packageJson: any): Set<string> {
+  const paths: string[] = [];
+  if (typeof packageJson.main === 'string') {
+    paths.push(packageJson.main);
+  }
+  if (typeof packageJson.bin === 'string') {
+    paths.push(packageJson.bin);
+  } else if (typeof packageJson.bin === 'object' && packageJson.bin !== null) {
+    paths.push(...Object.values(packageJson.bin).filter((v): v is string => typeof v === 'string'));
+  }
+  const collectExports = (value: unknown): void => {
+    if (typeof value === 'string') {
+      paths.push(value);
+    } else if (typeof value === 'object' && value !== null) {
+      for (const nested of Object.values(value)) {
+        collectExports(nested);
+      }
+    }
+  };
+  collectExports(packageJson.exports);
+  return new Set(paths.map((path) => posix.normalize(path)));
+}
 
 /**
  * Discover all files in the package directory that should be processed
@@ -73,7 +100,8 @@ export async function discoverFiles(packageDir: string, outDir: string, packageJ
   
   // Combine and deduplicate
   const allFiles = Array.from(new Set([...files, ...alwaysIncludeFiles]));
-  
+  const referenced = referencedFiles(packageJson);
+
   // Filter out files we don't want to process
   const filtered = allFiles.filter((file) => {
     // Exclude node_modules
@@ -92,7 +120,12 @@ export async function discoverFiles(packageDir: string, outDir: string, packageJ
     
     // Exclude package.json (handled separately by rewritePackageJson)
     if (file === 'package.json') return false;
-    
+
+    // Exclude tsconfig files: they configure the build, and the output is
+    // already compiled. Keep one only when main/bin/exports point at it, as a
+    // package that shares its tsconfig does.
+    if (/^tsconfig(\..+)?\.json$/.test(basename(file)) && !referenced.has(file)) return false;
+
     return true;
   });
   

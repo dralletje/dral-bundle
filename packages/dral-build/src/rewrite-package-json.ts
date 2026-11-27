@@ -16,6 +16,14 @@ function rewritePathToDts(path: string): string {
 }
 
 /**
+ * Only TypeScript sources get a generated .d.ts, so only they get a "types"
+ * condition. A .json, .css or plain .js export is left without one.
+ */
+function isTypeScriptSource(path: string): boolean {
+  return /\.tsx?$/.test(path) && !path.endsWith('.d.ts');
+}
+
+/**
  * Deep walk an object and rewrite any string values ending in .ts/.tsx to .js
  * Also adds "types" conditions to subpath exports
  */
@@ -37,12 +45,14 @@ function deepRewriteExports(obj: any): any {
       // Recurse into each subpath, converting string values to condition objects
       const result: any = {};
       for (const [key, value] of Object.entries(obj)) {
-        if (typeof value === 'string') {
+        if (typeof value === 'string' && isTypeScriptSource(value)) {
           // Convert string subpath to object with types + default
           result[key] = {
             types: rewritePathToDts(value),
             default: rewritePath(value),
           };
+        } else if (typeof value === 'string') {
+          result[key] = value;
         } else {
           result[key] = deepRewriteExports(value);
         }
@@ -53,11 +63,13 @@ function deepRewriteExports(obj: any): any {
       // Add types condition first, then rewrite all paths
       const result: any = {};
       
-      // Find the first string value to derive the types path
+      // Derive the types path from the first TypeScript source among the conditions
       if (!('types' in obj)) {
-        const firstStringValue = Object.values(obj).find(v => typeof v === 'string') as string | undefined;
-        if (firstStringValue) {
-          result.types = rewritePathToDts(firstStringValue);
+        const firstTypeScriptSource = Object.values(obj).find(
+          (v): v is string => typeof v === 'string' && isTypeScriptSource(v),
+        );
+        if (firstTypeScriptSource) {
+          result.types = rewritePathToDts(firstTypeScriptSource);
         }
       }
       
@@ -114,7 +126,9 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
         }
       }
     } else if (key === 'exports') {
-      if (typeof value === 'string') {
+      if (typeof value === 'string' && !isTypeScriptSource(value)) {
+        outputPackageJson[key] = value;
+      } else if (typeof value === 'string') {
         // Convert string exports to object with types
         outputPackageJson[key] = {
           '.': {

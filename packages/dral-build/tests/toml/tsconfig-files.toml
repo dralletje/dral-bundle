@@ -1,0 +1,111 @@
+[[tests]]
+name = "leaves out a tsconfig.json inside the files field"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "tsconfig-in-src-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "files": ["src"]
+}
+"""
+"src/tsconfig.json" = """
+{ "extends": ["@dral/tsconfig/modern", "@dral/tsconfig/reasonable"] }
+"""
+"src/index.ts" = """
+export const answer: number = 42;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "tsconfig-in-src-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "files": [
+    "src"
+  ],
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var answer = 42;
+export {
+  answer
+};
+"""
+
+[[tests]]
+name = "leaves out tsconfig files when there is no files field"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "tsconfig-at-root-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "strict": true } }
+"""
+"tsconfig.build.json" = """
+{ "extends": "./tsconfig.json" }
+"""
+"src/index.ts" = """
+export const answer: number = 42;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "tsconfig-at-root-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+var answer = 42;
+export {
+  answer
+};
+"""
+
+[[tests]]
+name = "keeps a tsconfig.json that exports points at"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "shared-tsconfig-test",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    "./tsconfig.json": "./tsconfig.json"
+  }
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "strict": true } }
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "shared-tsconfig-test",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    "./tsconfig.json": "./tsconfig.json"
+  }
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "strict": true } }
+"""
