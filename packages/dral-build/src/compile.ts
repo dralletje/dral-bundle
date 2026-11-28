@@ -1,8 +1,10 @@
+/// <reference lib="esnext.typedarrays" />
 import { mkdir, stat, writeFile, copyFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseSync, Visitor } from 'oxc-parser';
-import type { Node } from 'oxc-parser';
+import type { Node, Expression, ImportAttribute, NewExpression } from 'oxc-parser';
+import * as v from 'valibot';
 import MagicString from 'magic-string';
 import remapping from '@jridgewell/remapping';
 import { stripTypes, TypeScriptSyntaxError } from 'strip-types';
@@ -70,41 +72,72 @@ function relativeSpecifier(fromFile: string, target: string): string {
 }
 
 /** The import attributes written in `with { … }`, as a record. */
-function attributesOf(nodes: any[] | null | undefined): Record<string, string> {
+function attributesOf(nodes: ImportAttribute[]): Record<string, string> {
   const attributes: Record<string, string> = {};
-  for (const node of nodes ?? []) {
+  for (const node of nodes) {
     const key = node.key.type === 'Identifier' ? node.key.name : node.key.value;
-    if (typeof node.value?.value === 'string') attributes[key] = node.value.value;
+    if (typeof node.value.value === 'string') attributes[key] = node.value.value;
   }
   return attributes;
 }
 
 /** `import(x, { with: { … } })`'s attributes. */
-function dynamicAttributesOf(options: any): Record<string, string> {
+function dynamicAttributesOf(options: Expression | null): Record<string, string> {
   if (options?.type !== 'ObjectExpression') return {};
   for (const property of options.properties) {
-    const key = property.key?.type === 'Identifier' ? property.key.name : property.key?.value;
-    if (property.type === 'Property' && key === 'with' && property.value.type === 'ObjectExpression') {
-      return attributesOf(property.value.properties.map((inner: any) => ({ key: inner.key, value: inner.value })));
+    if (property.type !== 'Property' || property.value.type !== 'ObjectExpression') continue;
+    const key = property.key.type === 'Identifier' ? property.key.name : literalString(property.key);
+    if (key !== 'with') continue;
+    const attributes: Record<string, string> = {};
+    for (const inner of property.value.properties) {
+      if (inner.type !== 'Property') continue;
+      const innerKey = inner.key.type === 'Identifier' ? inner.key.name : literalString(inner.key);
+      const value = literalString(inner.value);
+      if (innerKey !== undefined && value !== undefined && inner.value.type === 'Literal') attributes[innerKey] = value;
     }
+    return attributes;
   }
   return {};
 }
 
-/** A loader's inline source map at the end of its source: cut off and parsed. */
-function takeInlineMap(source: string): { source: string; map: any | null } {
+/** A source map as a loader writes it: what @jridgewell/remapping accepts, with the optional parts filled in. */
+const inlineMapSchema = v.object({
+  version: v.literal(3),
+  mappings: v.string(),
+  sources: v.array(v.nullable(v.string())),
+  names: v.optional(v.array(v.string()), []),
+  file: v.optional(v.nullable(v.string())),
+  sourceRoot: v.optional(v.string()),
+  sourcesContent: v.optional(v.array(v.nullable(v.string()))),
+  ignoreList: v.optional(v.array(v.number())),
+});
+
+type InlineMap = v.InferOutput<typeof inlineMapSchema>;
+
+/** A loader's inline source map at the end of its source: cut off, parsed and checked. */
+function takeInlineMap(source: string, path: string): { source: string; map: InlineMap | null } {
   const match = source.match(/\n?\/\/# sourceMappingURL=data:application\/json;(?:charset=utf-8;)?base64,([A-Za-z0-9+/=]+)\s*$/);
   if (match === null) return { source, map: null };
-  return {
-    source: source.slice(0, match.index) + '\n',
-    map: JSON.parse(Buffer.from(match[1]!, 'base64').toString('utf-8')),
-  };
+  const [, base64 = ''] = match;
+  const invalid = (details: string) => new Error(`${path}: the loader's inline source map is not valid: ${details}`);
+  let json: unknown;
+  try {
+    json = JSON.parse(new TextDecoder().decode(Uint8Array.fromBase64(base64)));
+  } catch (error) {
+    throw invalid(error instanceof Error ? error.message : String(error));
+  }
+  const result = v.safeParse(inlineMapSchema, json);
+  if (!result.success) throw invalid(v.summarize(result.issues));
+  return { source: source.slice(0, match.index) + '\n', map: result.output };
 }
 
+/** Where a node sits in the code: the only part of it the references use. */
+type Span = { start: number; end: number };
+
 type Reference =
-  | { kind: 'import'; specifier: string; attributes: Record<string, string>; node: any; attributesRange: [number, number] | null; dynamic: boolean }
-  | { kind: 'resolve'; specifier: string; node: any }
-  | { kind: 'url'; specifier: string; node: any; worker: boolean };
+  | { kind: 'import'; specifier: string; attributes: Record<string, string>; node: Span; attributesRange: [number, number] | null; dynamic: boolean }
+  | { kind: 'resolve'; specifier: string; node: Span }
+  | { kind: 'url'; specifier: string; node: Span; worker: boolean };
 
 /**
  * Write an item to the output. Returns the items its code references
@@ -154,7 +187,7 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
   }
 
   // A loader's own map, from the file to what it returned
-  const inline = fromLoader ? takeInlineMap(source) : { source, map: null };
+  const inline = fromLoader ? takeInlineMap(source, item.path) :{ source, map: null };
   const original = inline.source;
 
   let code = original;
@@ -174,26 +207,26 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
   }
 
   const references: Reference[] = [];
-  const workerUrls = new Set<any>();
+  const workerUrls = new Set<NewExpression>();
 
   new Visitor({
-    ImportDeclaration(node: any) {
+    ImportDeclaration(node) {
       references.push({ kind: 'import', specifier: node.source.value, attributes: attributesOf(node.attributes), node: node.source, attributesRange: node.attributes?.length ? [node.source.end, node.end] : null, dynamic: false });
     },
-    ExportNamedDeclaration(node: any) {
+    ExportNamedDeclaration(node) {
       if (node.source === null) return;
       references.push({ kind: 'import', specifier: node.source.value, attributes: attributesOf(node.attributes), node: node.source, attributesRange: node.attributes?.length ? [node.source.end, node.end] : null, dynamic: false });
     },
-    ExportAllDeclaration(node: any) {
+    ExportAllDeclaration(node) {
       references.push({ kind: 'import', specifier: node.source.value, attributes: attributesOf(node.attributes), node: node.source, attributesRange: node.attributes?.length ? [node.source.end, node.end] : null, dynamic: false });
     },
-    ImportExpression(node: any) {
+    ImportExpression(node) {
       // A computed path is left as it is: the build cannot know what it loads
       const specifier = literalString(node.source);
       if (specifier === undefined) return;
       references.push({ kind: 'import', specifier, attributes: dynamicAttributesOf(node.options), node: node.source, attributesRange: node.options ? [node.source.end, node.options.end] : null, dynamic: true });
     },
-    CallExpression(node: any) {
+    CallExpression(node) {
       // require() is not followed: the build writes ESM only
       const callee = node.callee;
       if (callee.type === 'MemberExpression' && !callee.computed && callee.property.name === 'resolve' && isImportMeta(callee.object)) {
@@ -204,7 +237,7 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
         references.push({ kind: 'resolve', specifier, node: first });
       }
     },
-    NewExpression(node: any) {
+    NewExpression(node) {
       const callee = node.callee;
       const name =
         callee.type === 'Identifier' ? callee.name :
@@ -215,7 +248,7 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
       }
       if (callee.type !== 'Identifier' || callee.name !== 'URL') return;
       const [first, second] = node.arguments;
-      if (second == null || second.type !== 'MemberExpression' || second.computed || second.property.name !== 'url' || !isImportMeta(second.object)) return;
+      if (first === undefined || second === undefined || second.type !== 'MemberExpression' || second.computed || second.property.name !== 'url' || !isImportMeta(second.object)) return;
       const specifier = literalString(first);
       if (specifier === undefined) return;
       if (!isRelative(specifier) && specifier !== '.' && specifier !== '..') return;
@@ -228,7 +261,7 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
   const reached: Item[] = [];
 
   /** Replace a string literal's text; only the changed end when only the extension changes. */
-  const rewriteLiteral = (node: any, from: string, to: string) => {
+  const rewriteLiteral = (node: Span,from: string, to: string) => {
     if (from === to) return;
     let common = 0;
     while (common < from.length && common < to.length && from[common] === to[common]) common++;
@@ -357,23 +390,38 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
 
   // Stripping kept every position, so the edits' map is the map from the source
   const sourceName = posix.relative(posix.dirname(output), item.path);
-  let map: any = JSON.parse(
-    s.generateMap({ source: sourceName, file: posix.basename(output), hires: 'boundary', includeContent: false }).toString(),
-  );
-  map.sourcesContent = [original];
+  const generated = s.generateMap({ source: sourceName, file: posix.basename(output), hires: 'boundary', includeContent: false });
+  // Written in this key order: the map's bytes are part of the output
+  const editsMap = {
+    version: 3 as const,
+    file: generated.file,
+    sources: generated.sources,
+    names: generated.names,
+    mappings: generated.mappings,
+    sourcesContent: [original],
+  };
+  let written: object = editsMap;
   if (inline.map !== null) {
-    map = JSON.parse(JSON.stringify(remapping([map, inline.map], () => null)));
-    map.file = posix.basename(output);
-    // A loader names its sources as it likes (absolute paths, file: URLs): as paths from the output file instead
-    map.sources = map.sources.map((mapSource: string | null) => {
-      if (mapSource == null) return mapSource;
-      const path = mapSource.startsWith('file:') ? fileURLToPath(mapSource) : isAbsolute(mapSource) ? mapSource : null;
-      if (path === null) return mapSource;
-      const inPackage = relative(packageDir, path).split(sep).join(posix.sep);
-      return posix.relative(posix.dirname(output), inPackage);
-    });
+    const composed = remapping([editsMap, inline.map], () => null);
+    written = {
+      version: composed.version,
+      file: posix.basename(output),
+      mappings: composed.mappings,
+      names: composed.names,
+      ignoreList: composed.ignoreList,
+      sourceRoot: composed.sourceRoot,
+      // A loader names its sources as it likes (absolute paths, file: URLs): as paths from the output file instead
+      sources: composed.sources.map((mapSource) => {
+        if (mapSource === null) return mapSource;
+        const path = mapSource.startsWith('file:') ? fileURLToPath(mapSource) : isAbsolute(mapSource) ? mapSource : null;
+        if (path === null) return mapSource;
+        const inPackage = relative(packageDir, path).split(sep).join(posix.sep);
+        return posix.relative(posix.dirname(output), inPackage);
+      }),
+      sourcesContent: composed.sourcesContent,
+    };
   }
-  await writeFile(join(outDir, output) + '.map', JSON.stringify(map), 'utf-8');
+  await writeFile(join(outDir, output) + '.map', JSON.stringify(written), 'utf-8');
 
   return reached;
 }
