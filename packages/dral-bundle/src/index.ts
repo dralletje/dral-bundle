@@ -87,18 +87,18 @@ export async function bundle(options: BundleOptions): Promise<BundleSummary> {
     // Its package.json stays: it gives its files "type" and "imports". Its
     // dependencies are installed through the bundle's own package.json.
     const vendoredPackageJsonPath = join(outDir, outputFolder, 'package.json');
-    const vendoredPackageJson = await readJsonObject(vendoredPackageJsonPath);
+    let vendoredPackageJson = await readJsonObject(vendoredPackageJsonPath);
     delete vendoredPackageJson.dependencies;
     await writeFile(vendoredPackageJsonPath, JSON.stringify(vendoredPackageJson, null, 2) + '\n', 'utf-8');
   }
 
   const outputPackageJsonPath = join(outDir, 'package.json');
-  const outputPackageJson = await readJsonObject(outputPackageJsonPath);
-  outputPackageJson.dependencies = plan.dependencies;
+  let outputPackageJson = await readJsonObject(outputPackageJsonPath);
+  outputPackageJson.dependencies = Object.fromEntries(plan.dependencies);
   // Only present when there is something in them, as npm writes them
   for (const field of ['peerDependencies', 'peerDependenciesMeta', 'optionalDependencies'] as const) {
-    if (Object.keys(plan[field]).length > 0) {
-      outputPackageJson[field] = plan[field];
+    if (plan[field].size > 0) {
+      outputPackageJson[field] = Object.fromEntries(plan[field]);
     } else {
       delete outputPackageJson[field];
     }

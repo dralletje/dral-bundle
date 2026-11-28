@@ -16,20 +16,20 @@ export type Loaded =
 export interface Loading {
   hasLoaders: boolean;
   /** What Node runs for a file: its format and source. */
-  load(file: string, attributes: Record<string, string>): Promise<Loaded>;
+  load(file: string, attributes: Map<string, string>): Promise<Loaded>;
   /**
    * For a file Node cannot run as it is (a .txt, a .yaml): the module a
    * loader turns it into with these import attributes, or null when no
    * loader does.
    */
-  loaderModule(file: string, attributes: Record<string, string>): Promise<{ format: string; source: string } | null>;
+  loaderModule(file: string, attributes: Map<string, string>): Promise<{ format: string; source: string } | null>;
   /**
    * A relative import as the loaders resolve it: the package file they point
    * it at instead of the one it names (null when they leave it alone), and
    * the import attributes Node keeps the module under, which a resolve hook
    * may change (only `type` matters to the build).
    */
-  resolve(specifier: string, fromFile: string, attributes: Record<string, string>): Promise<{ target: string | null; attributes: Record<string, string> }>;
+  resolve(specifier: string, fromFile: string, attributes: Map<string, string>): Promise<{ target: string | null; attributes: Map<string, string> }>;
   close(): Promise<void>;
   /** The same as close(), for `await using`. */
   [Symbol.asyncDispose](): Promise<void>;
@@ -73,7 +73,7 @@ const moduleFormats = new Set(['module', 'commonjs', 'module-typescript', 'commo
  * loaders change.
  */
 export async function hooksLoading(packageDir: string, specifiers: string[]): Promise<Loading> {
-  const [hooked, plain] = await Promise.all([
+  let [hooked, plain] = await Promise.all([
     startHooksWorker({ kind: 'import', specifiers, parentURL: pathToFileURL(packageDir + sep).href }),
     startHooksWorker({ kind: 'none' }),
   ]);
@@ -82,7 +82,8 @@ export async function hooksLoading(packageDir: string, specifiers: string[]): Pr
   return {
     hasLoaders: true,
     async load(file, attributes) {
-      const answer = await hooked.load(urlOf(file), attributes);
+      // The worker takes import attributes as a plain object: a message
+      const answer = await hooked.load(urlOf(file), Object.fromEntries(attributes));
       if (!answer.ok) return answer;
       const onDisk = await readFile(join(packageDir, file), 'utf-8');
       // A null source (CommonJS under register()) means Node reads the file itself
@@ -91,23 +92,25 @@ export async function hooksLoading(packageDir: string, specifiers: string[]): Pr
     },
     async loaderModule(file, attributes) {
       const url = urlOf(file);
-      const [hookedAnswer, plainAnswer] = await Promise.all([hooked.load(url, attributes), plain.load(url, attributes)]);
+      const requested = Object.fromEntries(attributes);
+      const [hookedAnswer, plainAnswer] = await Promise.all([hooked.load(url, requested), plain.load(url, requested)]);
       if (!hookedAnswer.ok || sameAnswer(hookedAnswer, plainAnswer)) return null;
       if (hookedAnswer.format == null || !moduleFormats.has(hookedAnswer.format) || hookedAnswer.source == null) return null;
       return { format: hookedAnswer.format, source: hookedAnswer.source };
     },
     async resolve(specifier, fromFile, attributes) {
       const parentURL = urlOf(fromFile);
+      const requested = Object.fromEntries(attributes);
       const [hookedAnswer, plainAnswer] = await Promise.all([
-        hooked.resolve(specifier, parentURL, attributes),
-        plain.resolve(specifier, parentURL, attributes),
+        hooked.resolve(specifier, parentURL, requested),
+        plain.resolve(specifier, parentURL, requested),
       ]);
       // Neither can resolve it: the build reports the missing file itself
       if (!hookedAnswer.ok) {
         if (!plainAnswer.ok) return { target: null, attributes };
         throw new Error(`${fromFile}: a loader fails to resolve "${specifier}": ${hookedAnswer.error}`);
       }
-      const resolvedAttributes = hookedAnswer.importAttributes ?? attributes;
+      const resolvedAttributes = hookedAnswer.importAttributes === undefined ? attributes : new Map(Object.entries(hookedAnswer.importAttributes));
       if (plainAnswer.ok && hookedAnswer.url === plainAnswer.url) return { target: null, attributes: resolvedAttributes };
 
       const url = new URL(hookedAnswer.url);

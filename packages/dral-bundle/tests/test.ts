@@ -18,7 +18,7 @@ function isBinaryFile(filePath: string): boolean {
  * Recursively get all files in a directory
  */
 async function getAllFiles(dir: string, baseDir: string = dir): Promise<string[]> {
-  const files: string[] = [];
+  let files: string[] = [];
   const entries = await readdir(dir, { withFileTypes: true });
 
   for (const entry of entries) {
@@ -131,7 +131,7 @@ async function compareDirectories(
  */
 async function discoverFixtures(): Promise<string[]> {
   const entries = await readdir(fixturesDir, { withFileTypes: true });
-  const fixtures: string[] = [];
+  let fixtures: string[] = [];
 
   for (const entry of entries) {
     if (entry.isDirectory()) {

@@ -27,7 +27,7 @@ function deepRewriteExports(obj: unknown): unknown {
     if (isSubpathMap) {
       // This is a subpath map like { ".": ..., "./utils": ... }
       // Recurse into each subpath, converting string values to condition objects
-      const result: Record<string, unknown> = {};
+      let result: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(obj)) {
         // Only code files get a generated .d.ts: a .json or .css export gets no "types"
         if (typeof value === 'string' && isCodeFile(value)) {
@@ -46,7 +46,7 @@ function deepRewriteExports(obj: unknown): unknown {
     } else {
       // This is a condition object like { "import": "./src/index.ts", "default": "./src/index.ts" }
       // Add types condition first, then rewrite all paths
-      const result: Record<string, unknown> = {};
+      let result: Record<string, unknown> = {};
 
       // Derive the types path from the first TypeScript source among the conditions
       if (!('types' in obj)) {
@@ -88,7 +88,7 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
   }
 
   // Create a new package.json for the output
-  const outputPackageJson: Record<string, unknown> = {};
+  let outputPackageJson: Record<string, unknown> = {};
 
   // Copy all fields except those we're transforming
   for (const [key, value] of Object.entries(packageJson)) {
@@ -109,7 +109,7 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
       if (typeof value === 'string') {
         outputPackageJson[key] = outputNameFor(value);
       } else if (isRecord(value)) {
-        const bin: Record<string, string> = {};
+        let bin: Record<string, string> = {};
         for (const [binName, binPath] of Object.entries(value)) {
           bin[binName] = outputNameFor(String(binPath));
         }
@@ -133,7 +133,7 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
     } else if (key === 'imports') {
       // Rewrite imports field paths (Node subpath imports like "#utils": "./src/utils.ts")
       if (isRecord(value)) {
-        const result: Record<string, unknown> = {};
+        let result: Record<string, unknown> = {};
         for (const [importKey, importValue] of Object.entries(value)) {
           if (typeof importValue === 'string') {
             result[importKey] = outputNameFor(importValue);

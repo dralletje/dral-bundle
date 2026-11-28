@@ -16,7 +16,7 @@ export function declarationSpecifiers(code: string, file: string): { value: stri
     throw new Error(`${file}: could not parse the declarations: ${parsed.errors.map((error) => error.message).join('; ')}`);
   }
 
-  const specifiers: { value: string; start: number; end: number }[] = [];
+  let specifiers: { value: string; start: number; end: number }[] = [];
   new Visitor({
     ImportDeclaration(node) {
       specifiers.push(node.source);

@@ -51,8 +51,8 @@ export function transformJsx(code: string, filename: string, options: TransformO
     if (source !== undefined) importSource = source;
   }
 
-  const s = new MagicString(code);
-  const used = new Set<string>();
+  let s = new MagicString(code);
+  let used = new Set<string>();
   const name = (runtimeName: string) => {
     used.add(runtimeName);
     return `_${runtimeName}`;
@@ -106,7 +106,7 @@ export function transformJsx(code: string, filename: string, options: TransformO
       keyValue = null;
     }
 
-    const children: JSXChild[] = [];
+    let children: JSXChild[] = [];
     for (const child of node.children) {
       if (child.type === "JSXText") {
         const text = cleanText(code.slice(child.start, child.end));
@@ -271,7 +271,7 @@ function decodeEntities(text: string): string {
     (all, hex?: string, decimal?: string, named?: string) => {
       if (hex !== undefined) return String.fromCodePoint(parseInt(hex, 16));
       if (decimal !== undefined) return String.fromCodePoint(parseInt(decimal, 10));
-      return (named !== undefined && Object.hasOwn(entities, named) ? entities[named] : undefined) ?? all;
+      return (named !== undefined ? entities.get(named) : undefined) ?? all;
     },
   );
 }

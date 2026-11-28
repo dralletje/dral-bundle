@@ -24,7 +24,7 @@ import type { MapSpecifier } from './index.ts';
 export type Item =
   | { kind: 'code'; path: string }
   | { kind: 'asset'; path: string }
-  | { kind: 'module'; path: string; attributes: Record<string, string>; output: string };
+  | { kind: 'module'; path: string; attributes: Map<string, string>; output: string };
 
 export function outputOf(item: Item): string {
   if (item.kind === 'code') return outputNameFor(item.path);
@@ -71,33 +71,33 @@ function relativeSpecifier(fromFile: string, target: string): string {
   return path.startsWith('../') ? path : `./${path}`;
 }
 
-/** The import attributes written in `with { … }`, as a record. */
-function attributesOf(nodes: ImportAttribute[]): Record<string, string> {
-  const attributes: Record<string, string> = {};
+/** The import attributes written in `with { … }`, as a Map. */
+function attributesOf(nodes: ImportAttribute[]): Map<string, string> {
+  let attributes = new Map<string, string>();
   for (const node of nodes) {
     const key = node.key.type === 'Identifier' ? node.key.name : node.key.value;
-    if (typeof node.value.value === 'string') attributes[key] = node.value.value;
+    if (typeof node.value.value === 'string') attributes.set(key, node.value.value);
   }
   return attributes;
 }
 
 /** `import(x, { with: { … } })`'s attributes. */
-function dynamicAttributesOf(options: Expression | null): Record<string, string> {
-  if (options?.type !== 'ObjectExpression') return {};
+function dynamicAttributesOf(options: Expression | null): Map<string, string> {
+  if (options?.type !== 'ObjectExpression') return new Map();
   for (const property of options.properties) {
     if (property.type !== 'Property' || property.value.type !== 'ObjectExpression') continue;
     const key = property.key.type === 'Identifier' ? property.key.name : literalString(property.key);
     if (key !== 'with') continue;
-    const attributes: Record<string, string> = {};
+    let attributes = new Map<string, string>();
     for (const inner of property.value.properties) {
       if (inner.type !== 'Property') continue;
       const innerKey = inner.key.type === 'Identifier' ? inner.key.name : literalString(inner.key);
       const value = literalString(inner.value);
-      if (innerKey !== undefined && value !== undefined && inner.value.type === 'Literal') attributes[innerKey] = value;
+      if (innerKey !== undefined && value !== undefined && inner.value.type === 'Literal') attributes.set(innerKey, value);
     }
     return attributes;
   }
-  return {};
+  return new Map();
 }
 
 /** A source map as a loader writes it: what @jridgewell/remapping accepts, with the optional parts filled in. */
@@ -136,7 +136,7 @@ function takeInlineMap(source: string, path: string): { source: string; map: Inl
 type Span = { start: number; end: number };
 
 type Reference =
-  | { kind: 'import'; specifier: string; attributes: Record<string, string>; node: Span; attributesRange: [number, number] | null; dynamic: boolean }
+  | { kind: 'import'; specifier: string; attributes: Map<string, string>; node: Span; attributesRange: [number, number] | null; dynamic: boolean }
   | { kind: 'resolve'; specifier: string; node: Span }
   | { kind: 'url'; specifier: string; node: Span; worker: boolean };
 
@@ -161,7 +161,7 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
     if (isCommonJsFile(item.path)) {
       throw new Error(`${item.path}: CommonJS is not supported: the build writes ESM only. Use .js, .mjs, .ts or .mts with import and export`);
     }
-    const loaded = await context.loading.load(item.path, {});
+    const loaded = await context.loading.load(item.path, new Map());
     if (!loaded.ok) {
       const code = loaded.code ? ` (${loaded.code})` : '';
       throw new Error(`${item.path}: ${loaded.error}${code}. Node cannot run it as it is: a loader can (see "Loaders" in dral-build's README)`);
@@ -207,8 +207,8 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
     throw new Error(`${item.path}: not JavaScript after stripping types, so the build cannot find its imports: ${parsed.errors.map((error) => error.message).join('; ')}. A loader can compile it`);
   }
 
-  const references: Reference[] = [];
-  const workerUrls = new Set<NewExpression>();
+  let references: Reference[] = [];
+  let workerUrls = new Set<NewExpression>();
 
   new Visitor({
     ImportDeclaration(node) {
@@ -258,8 +258,8 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
     },
   }).visit(parsed.program);
 
-  const s = new MagicString(code);
-  const reached: Item[] = [];
+  let s = new MagicString(code);
+  let reached: Item[] = [];
 
   /** Replace a string literal's text; only the changed end when only the extension changes. */
   const rewriteLiteral = (node: Span,from: string, to: string) => {
@@ -307,7 +307,7 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
     }
 
     const { specifier } = reference;
-    const attributes = reference.kind === 'import' ? reference.attributes : {};
+    const attributes = reference.kind === 'import' ? reference.attributes : new Map<string, string>();
     const what = reference.kind === 'import' ? `import "${specifier}"` : `import.meta.resolve("${specifier}")`;
 
     // A package or a builtin: not this build's, unless mapSpecifier points it elsewhere
@@ -365,7 +365,7 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
     }
     // One module per file and `type`, as Node keeps them: "data.yaml.js"
     // without a type, "data.yaml.text.js" for `type: "text"`
-    const type = resolvedAttributes.type;
+    const type = resolvedAttributes.get('type');
     const moduleOutput = `${target}${type ? `.${type}` : ''}.js`;
     reached.push({ kind: 'module', path: target, attributes: resolvedAttributes, output: moduleOutput });
     rewriteLiteral(reference.node, specifier, relativeSpecifier(item.path, moduleOutput));

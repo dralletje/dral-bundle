@@ -35,7 +35,7 @@ import {
 if (parentPort === null) {
   throw new Error("hooks-worker.ts must run as a worker thread (see startHooksWorker)")
 }
-const port = parentPort
+let port = parentPort
 
 const parsedSetup = v.safeParse(HooksSetupSchema, workerData)
 if (!parsedSetup.success) {
@@ -48,7 +48,7 @@ if (setup.kind === "import") {
   // earlier ones installed, as Node does for consecutive --import flags.
   // A plain import() here would resolve from this worker's own file.
   let pending: string | null = null
-  const resolver = registerHooks({
+  let resolver = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier !== "node-hooks-worker:import" || pending === null) {
         return nextResolve(specifier, context)
@@ -69,17 +69,17 @@ if (setup.kind === "import") {
 }
 
 const REQUEST_PARAMETER = "node-hooks-worker"
-const requests = new Map<string, HooksRequest>()
-const loaded = new Map<string, { format?: string; source: string | null }>()
+let requests = new Map<string, HooksRequest>()
+let loaded = new Map<string, { format?: string; source: string | null }>()
 // The import attributes a resolve chain answered with: Node keeps the module
 // under these, not the ones the import was written with
-const resolvedAttributes = new Map<string, Record<string, string> | undefined>()
+let resolvedAttributes = new Map<string, Record<string, string> | undefined>()
 
 function sourceToString(source: unknown): string | null {
   if (source == null) return null
   if (typeof source === "string") return source
   // ignoreBOM: keep a leading BOM in the text, as Buffer did
-  const decoder = new TextDecoder("utf-8", { ignoreBOM: true })
+  let decoder = new TextDecoder("utf-8", { ignoreBOM: true })
   if (source instanceof ArrayBuffer) return decoder.decode(source)
   if (ArrayBuffer.isView(source)) {
     return decoder.decode(new Uint8Array(source.buffer, source.byteOffset, source.byteLength))
@@ -98,7 +98,7 @@ registerHooks({
         importAttributes: request.attributes,
       })
       // Only the attributes that are set (Node types their values as string | undefined)
-      const attributes: Record<string, string> = {}
+      let attributes: Record<string, string> = {}
       for (const [key, value] of Object.entries(result.importAttributes ?? request.attributes)) {
         if (typeof value === "string") attributes[key] = value
       }
@@ -109,7 +109,7 @@ registerHooks({
       const id = specifier.slice("hooked-load:".length)
       const request = requests.get(id)
       if (request?.type !== "load") throw new Error(`Unknown request ${specifier}`)
-      const url = new URL(request.url)
+      let url = new URL(request.url)
       url.searchParams.set(REQUEST_PARAMETER, id)
       return { url: url.href, shortCircuit: true }
     }
@@ -122,7 +122,7 @@ registerHooks({
     const request = id === null ? undefined : requests.get(id)
     if (id === null || request?.type !== "load") return nextLoad(url, context)
 
-    const attributes = { ...context.importAttributes, ...request.attributes }
+    let attributes = { ...context.importAttributes, ...request.attributes }
     // Node refuses JSON without `type: "json"`; the build asks for the file
     // whatever the importer said
     if (context.format === "json" && attributes.type == null) attributes.type = "json"
@@ -153,14 +153,14 @@ port.on("message", async (message: unknown) => {
     } else {
       await import(`hooked-load:${key}`)
       const result = loaded.get(key)
-      const answer: LoadAnswer = { ok: true, source: result?.source ?? null }
+      let answer: LoadAnswer = { ok: true, source: result?.source ?? null }
       if (result?.format !== undefined) answer.format = result.format
       port.postMessage({ id: request.id, ...answer })
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     const code = typeof error === "object" && error != null && "code" in error ? String(error.code) : undefined
-    const answer: ResolveAnswer | LoadAnswer = { ok: false, error: message }
+    let answer: ResolveAnswer | LoadAnswer = { ok: false, error: message }
     if (code !== undefined) answer.code = code
     port.postMessage({ id: request.id, ...answer })
   } finally {

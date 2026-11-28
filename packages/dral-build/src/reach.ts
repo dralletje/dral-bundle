@@ -30,7 +30,7 @@ async function expandPattern(packageDir: string, target: string): Promise<string
  * (patterns expanded). Each comes with the field it is from, for errors.
  */
 export async function entryPoints(packageDir: string, packageJson: PackageJson): Promise<{ path: string; from: string }[]> {
-  const entries: { path: string; from: string }[] = [];
+  let entries: { path: string; from: string }[] = [];
 
   for (const field of ['main', 'module', 'types'] as const) {
     const path = packageJson[field];
@@ -76,11 +76,11 @@ export function resolveSpecifier(specifier: string, fromFile: string, packageJso
   }
 
   if (specifier.startsWith('#')) {
-    const imports = packageJson.imports ?? {};
-    if (specifier in imports) {
-      return targetsOf(imports[specifier]).map(packagePath);
+    const imports = new Map(Object.entries(packageJson.imports ?? {}));
+    if (imports.has(specifier)) {
+      return targetsOf(imports.get(specifier)).map(packagePath);
     }
-    for (const [key, value] of Object.entries(imports)) {
+    for (const [key, value] of imports) {
       const star = key.indexOf('*');
       if (star === -1) continue;
       const prefix = key.slice(0, star);

@@ -75,8 +75,8 @@ export async function discoverWorkspaceMembers(
     );
   }
 
-  const includes: string[] = [];
-  const excludes: string[] = [];
+  let includes: string[] = [];
+  let excludes: string[] = [];
   for (const pattern of config.output.packages) {
     if (pattern.startsWith('!')) {
       excludes.push(pattern.slice(1));
@@ -91,7 +91,7 @@ export async function discoverWorkspaceMembers(
     ...excludes.flatMap((pattern) => (pattern.endsWith('/**') ? [pattern] : [pattern, `${pattern}/**`])),
   ];
 
-  const members = new Map<string, WorkspaceMember>();
+  let members = new Map<string, WorkspaceMember>();
   try {
     const matchedDirs = await glob(includes, {
       cwd: workspaceRoot,

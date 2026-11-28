@@ -38,23 +38,23 @@ const failedAnswer = (error: string) => ({ ok: false, error }) as const
 export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> {
   // new URL straight inside new Worker: dral-build sees it as code and
   // points it at the compiled hooks-worker.js in built output
-  const worker = new Worker(new URL("./hooks-worker.ts", import.meta.url), {
+  let worker = new Worker(new URL("./hooks-worker.ts", import.meta.url), {
     workerData: setup,
     // Not the parent's flags: the worker installs exactly the hooks asked for
     execArgv: [],
   })
 
-  const pending = new Map<number, Pending>()
+  let pending = new Map<number, Pending>()
   let nextId = 0
   let failure: Error | null = null
 
   const failAll = (error: Error) => {
     failure = error
-    for (const request of pending.values()) request.fail(error)
+    for (let request of pending.values()) request.fail(error)
     pending.clear()
   }
 
-  const ready = Promise.withResolvers<void>()
+  let ready = Promise.withResolvers<void>()
   worker.on("message", (message: unknown) => {
     const parsed = v.safeParse(WorkerMessageSchema, message)
     if (!parsed.success) {
@@ -65,7 +65,7 @@ export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> 
       ready.resolve()
       return
     }
-    const request = pending.get(parsed.output.id)
+    let request = pending.get(parsed.output.id)
     if (request === undefined) return
     pending.delete(parsed.output.id)
     if (pending.size === 0) worker.unref()
@@ -92,7 +92,7 @@ export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> 
   const ask = <Answer>(request: Request, schema: v.GenericSchema<unknown, Answer>, failed: (error: string) => Answer): Promise<Answer> => {
     if (failure) return Promise.resolve(failed(failure.message))
     const id = nextId++
-    const answer = Promise.withResolvers<Answer>()
+    let answer = Promise.withResolvers<Answer>()
     if (pending.size === 0) worker.ref()
     pending.set(id, {
       accept(message) {

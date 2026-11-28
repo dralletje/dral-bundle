@@ -51,7 +51,7 @@ describe('planWorkspace', () => {
       assert.equal(plan.workspaceRoot, root);
       assert.deepEqual(plan.vendored.map((member) => member.packageJson.name), ['middle', 'core']);
       assert.deepEqual(plan.vendored.map((member) => member.dir), [join(root, 'packages/middle'), join(root, 'packages/core')]);
-      assert.deepEqual(plan.dependencies, { leftpad: '^1.2.0', published: '^2.3.0' });
+      assert.deepEqual(plan.dependencies, new Map([['leftpad', '^1.2.0'], ['published', '^2.3.0']]));
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -81,10 +81,10 @@ describe('planWorkspace', () => {
       const plan = await planWorkspace(join(root, 'packages/app'));
       assert.equal(plan.kind, 'workspace');
       if (plan.kind !== 'workspace') return;
-      assert.deepEqual(plan.peerDependencies, { react: '^19.1.0', 'react-dom': '^19.0.0', shared: '^0.4.0' });
+      assert.deepEqual(plan.peerDependencies, new Map([['react', '^19.1.0'], ['react-dom', '^19.0.0'], ['shared', '^0.4.0']]));
       // react is required by app, so only react-dom stays optional
-      assert.deepEqual(plan.peerDependenciesMeta, { 'react-dom': { optional: true } });
-      assert.deepEqual(plan.optionalDependencies, { fsevents: '^2.3.0', shared: '^0.4.0' });
+      assert.deepEqual(plan.peerDependenciesMeta, new Map([['react-dom', { optional: true }]]));
+      assert.deepEqual(plan.optionalDependencies, new Map([['fsevents', '^2.3.0'], ['shared', '^0.4.0']]));
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -100,7 +100,7 @@ describe('planWorkspace', () => {
       const plan = await planWorkspace(join(root, 'packages/app'));
       assert.equal(plan.kind, 'workspace');
       if (plan.kind !== 'workspace') return;
-      assert.deepEqual(plan.peerDependencies, { shared: '^2.0.0' });
+      assert.deepEqual(plan.peerDependencies, new Map([['shared', '^2.0.0']]));
       assert.deepEqual(plan.vendored, []);
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -128,6 +128,22 @@ describe('planWorkspace', () => {
     });
     try {
       await assert.rejects(planWorkspace(join(root, 'packages/app')), /Version conflicts detected[\s\S]*leftpad/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('plans a dependency named like an Object.prototype property', async () => {
+    const root = await workspace({
+      'pnpm-workspace.yaml': 'packages:\n  - "packages/*"\n',
+      'packages/app/package.json': { name: 'app', dependencies: { lib: 'workspace:*', constructor: '^1.0.0' } },
+      'packages/lib/package.json': { name: 'lib', private: true, dependencies: { constructor: '^1.2.0' } },
+    });
+    try {
+      const plan = await planWorkspace(join(root, 'packages/app'));
+      assert.equal(plan.kind, 'workspace');
+      if (plan.kind !== 'workspace') return;
+      assert.deepEqual(plan.dependencies, new Map([['constructor', '^1.2.0']]));
     } finally {
       await rm(root, { recursive: true, force: true });
     }

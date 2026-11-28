@@ -96,10 +96,10 @@ interface Diagnostic {
  * belong to it.
  */
 function parseDiagnostics(output: string): Diagnostic[] {
-  const diagnostics: Diagnostic[] = [];
+  let diagnostics: Diagnostic[] = [];
   for (const line of output.split("\n")) {
     const file = line.match(/^(?<file>.+?)\(\d+,\d+\): (?:error|warning) TS\d+: /)?.groups?.file;
-    const last = diagnostics.at(-1);
+    let last = diagnostics.at(-1);
     if (file !== undefined) {
       diagnostics.push({ file, text: line });
     } else if (/^(?:error|warning) TS\d+: /.test(line)) {
@@ -245,7 +245,7 @@ export async function emitProjectDeclarations(
 
   // Group the files by the tsconfig that governs them (null: the default,
   // for files without one)
-  const filesByTsconfig = new Map<string | null, string[]>();
+  let filesByTsconfig = new Map<string | null, string[]>();
   for (const file of sourceFiles) {
     const tsconfig = await findNearestTsconfig(packageDir, file);
     filesByTsconfig.set(tsconfig, [...(filesByTsconfig.get(tsconfig) ?? []), file]);
@@ -256,7 +256,7 @@ export async function emitProjectDeclarations(
   }
 
   // Every source file must have its declaration: whoever asked for them will point at them
-  const missingDeclarations: string[] = [];
+  let missingDeclarations: string[] = [];
   for (const sourceFile of sourceFiles) {
     const expectedPath = join(outDir, declarationPath(sourceFile));
     if (!(await exists(expectedPath))) {

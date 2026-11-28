@@ -68,7 +68,7 @@ describe('vendored imports resolve in the output', () => {
 
   test('every "imports" target in the output package.json exists', async () => {
     const packageJson = JSON.parse(await readFile(join(outputDir, 'package.json'), 'utf-8'));
-    const missing: string[] = [];
+    let missing: string[] = [];
     for (const [key, target] of Object.entries(packageJson.imports ?? {})) {
       if (typeof target !== 'string') continue;
       try {

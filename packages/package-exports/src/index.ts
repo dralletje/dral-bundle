@@ -32,14 +32,14 @@ export function resolvePackageExport(
     return subpath === '.' ? resolveTarget(exports, '', conditions) : null;
   }
 
-  if (Object.hasOwn(subpaths, subpath) && !subpath.includes('*')) {
-    return resolveTarget(subpaths[subpath], '', conditions);
+  if (subpaths.has(subpath) && !subpath.includes('*')) {
+    return resolveTarget(subpaths.get(subpath), '', conditions);
   }
 
   // Patterns: the key with the longest part before its "*" wins
   let bestKey: string | null = null;
   let bestMatch = '';
-  for (const key of Object.keys(subpaths)) {
+  for (const key of subpaths.keys()) {
     const star = key.indexOf('*');
     if (star === -1 || key.indexOf('*', star + 1) !== -1) continue;
     const prefix = key.slice(0, star);
@@ -52,13 +52,13 @@ export function resolvePackageExport(
     }
   }
   if (bestKey === null) return null;
-  return resolveTarget(subpaths[bestKey], bestMatch, conditions);
+  return resolveTarget(subpaths.get(bestKey), bestMatch, conditions);
 }
 
 /** `exports` as a map of subpaths ({ ".": …, "./x": … }), or null when it is a target or conditions. */
-function subpathMapOf(exports: ExportsValue): Record<string, ExportsValue> | null {
+function subpathMapOf(exports: ExportsValue): Map<string, ExportsValue> | null {
   if (typeof exports === 'string' || exports === null || Array.isArray(exports)) return null;
-  return Object.keys(exports).some((key) => key.startsWith('.')) ? exports : null;
+  return Object.keys(exports).some((key) => key.startsWith('.')) ? new Map(Object.entries(exports)) : null;
 }
 
 /** Node's PATTERN_KEY_COMPARE: positive when `b` should win over `a`. */

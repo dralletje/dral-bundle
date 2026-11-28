@@ -17,8 +17,8 @@ export function resolveWorkspaceDeps(
   targetPkgJson: PackageJson,
   members: Map<string, WorkspaceMember>
 ): WorkspaceMember[] {
-  const visited = new Set<string>();
-  const result: WorkspaceMember[] = [];
+  let visited = new Set<string>();
+  let result: WorkspaceMember[] = [];
 
   function walkDeps(pkgJson: PackageJson): void {
     for (const [depName, depVersion] of Object.entries(pkgJson.dependencies ?? {})) {

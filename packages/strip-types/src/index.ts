@@ -89,8 +89,8 @@ export function stripTypes(code: string): string {
   }
 
   // One entry per UTF-16 code unit, so offsets from the parser index it
-  const output = code.split("");
-  const inComment = new Uint8Array(code.length);
+  let output = code.split("");
+  let inComment = new Uint8Array(code.length);
   for (const comment of parsed.comments) inComment.fill(1, comment.start, comment.end);
 
   const isTrivia = (index: number): boolean => inComment[index] === 1 || /\s/.test(output[index] ?? "");

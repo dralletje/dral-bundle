@@ -8,8 +8,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 
-async function readDirRecursive(dir: string, baseDir: string, declarations: boolean): Promise<Record<string, string>> {
-  const result: Record<string, string> = {};
+async function readDirRecursive(dir: string, baseDir: string, declarations: boolean): Promise<Map<string, string>> {
+  let result = new Map<string, string>();
   const entries = await readdir(dir, { withFileTypes: true });
 
   for (const entry of entries) {
@@ -17,7 +17,7 @@ async function readDirRecursive(dir: string, baseDir: string, declarations: bool
 
     if (entry.isDirectory()) {
       const subFiles = await readDirRecursive(fullPath, baseDir, declarations);
-      Object.assign(result, subFiles);
+      for (const [path, content] of subFiles) result.set(path, content);
     } else {
       if (entry.name.endsWith('.map')) continue;
       if (!declarations && entry.name.endsWith('.d.ts')) continue;
@@ -32,7 +32,7 @@ async function readDirRecursive(dir: string, baseDir: string, declarations: bool
         }
         content = content.slice(0, -comment.length);
       }
-      result[relative] = content;
+      result.set(relative, content);
     }
   }
 
@@ -61,7 +61,8 @@ const buildFromFiles = async (input: Record<string, string>, options: { declarat
     const outDir = join(tmpDir, '__out');
     await build({ packageDir: tmpDir, outDir });
 
-    return await readDirRecursive(outDir, outDir, options.declarations ?? false);
+    // The harness compares plain objects
+    return Object.fromEntries(await readDirRecursive(outDir, outDir, options.declarations ?? false));
   } finally {
     await rm(tmpDir, { recursive: true, force: true });
   }

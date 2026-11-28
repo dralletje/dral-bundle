@@ -32,14 +32,14 @@ registerHooks({
 describe("a loader's inline source map", () => {
   it('is composed into the written map, whose sources point at the original file', async () => {
     const packageDir = await mkdtemp(join(tmpdir(), 'dral-build-inline-map-'));
-    const files: Record<string, string> = {
-      'package.json': JSON.stringify({ name: 'inline-map-test', version: '1.0.0', type: 'module', main: 'src/index.js' }),
-      'node.config.json': JSON.stringify({ nodeOptions: { import: ['./loaders/prepend.mjs'] } }),
-      'loaders/prepend.mjs': loader,
-      'src/index.js': "import { b } from './b.ts';\nexport const a = b + 1;\n",
-      'src/b.ts': 'export const b: number = 1;\n',
-    };
-    for (const [path, content] of Object.entries(files)) {
+    const files = new Map([
+      ['package.json', JSON.stringify({ name: 'inline-map-test', version: '1.0.0', type: 'module', main: 'src/index.js' })],
+      ['node.config.json', JSON.stringify({ nodeOptions: { import: ['./loaders/prepend.mjs'] } })],
+      ['loaders/prepend.mjs', loader],
+      ['src/index.js', "import { b } from './b.ts';\nexport const a = b + 1;\n"],
+      ['src/b.ts', 'export const b: number = 1;\n'],
+    ]);
+    for (const [path, content] of files) {
       await mkdir(dirname(join(packageDir, path)), { recursive: true });
       await writeFile(join(packageDir, path), content);
     }

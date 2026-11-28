@@ -27,10 +27,10 @@ export type WorkspacePlan =
       kind: 'workspace';
       workspaceRoot: string;
       vendored: WorkspaceMember[];
-      dependencies: Record<string, string>;
-      peerDependencies: Record<string, string>;
-      peerDependenciesMeta: Record<string, { optional: true }>;
-      optionalDependencies: Record<string, string>;
+      dependencies: Map<string, string>;
+      peerDependencies: Map<string, string>;
+      peerDependenciesMeta: Map<string, { optional: true }>;
+      optionalDependencies: Map<string, string>;
     };
 
 /**
@@ -73,8 +73,8 @@ export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> 
   const workspaceDeps = resolveWorkspaceDeps(packageJson, members);
   checkVersionConflicts(packageJson, workspaceDeps, 'dependencies');
 
-  const plannedDependencies = mergeExternalDeps(packageJson, workspaceDeps, 'dependencies');
-  const vendored: WorkspaceMember[] = [];
+  let plannedDependencies = mergeExternalDeps(packageJson, workspaceDeps, 'dependencies');
+  let vendored: WorkspaceMember[] = [];
   for (const dep of workspaceDeps) {
     if (dep.packageJson.private === true) {
       vendored.push(dep);
@@ -84,16 +84,16 @@ export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> 
     if (!version) {
       throw new Error(`Workspace dependency "${dep.name}" has no version field`);
     }
-    plannedDependencies[dep.name] = `^${version}`;
+    plannedDependencies.set(dep.name, `^${version}`);
   }
 
   // Peer and optional dependencies of what ends up in the bundle: the
   // package and its vendored packages. A workspace one must be public (it is
   // installed next to the bundle, not inside it) and becomes ^<version>.
   const inBundle = [{ dir: packageDir, packageJson }, ...vendored];
-  const planned: Record<'peerDependencies' | 'optionalDependencies', Record<string, string>> = {
-    peerDependencies: {},
-    optionalDependencies: {},
+  let planned: Record<'peerDependencies' | 'optionalDependencies', Map<string, string>> = {
+    peerDependencies: new Map(),
+    optionalDependencies: new Map(),
   };
   for (const field of ['peerDependencies', 'optionalDependencies'] as const) {
     checkVersionConflicts(packageJson, vendored, field);
@@ -118,18 +118,18 @@ export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> 
         if (!member.packageJson.version) {
           throw new Error(`Workspace dependency "${name}" has no version field`);
         }
-        planned[field][name] = `^${member.packageJson.version}`;
+        planned[field].set(name, `^${member.packageJson.version}`);
       }
     }
   }
 
   // A peer is optional in the bundle only when everything that lists it says so
-  const peerDependenciesMeta: Record<string, { optional: true }> = {};
-  for (const name of Object.keys(planned.peerDependencies)) {
+  let peerDependenciesMeta = new Map<string, { optional: true }>();
+  for (const name of planned.peerDependencies.keys()) {
     const listers = inBundle.filter((member) => Object.hasOwn(member.packageJson.peerDependencies ?? {}, name));
     const allOptional = listers.every((member) => member.packageJson.peerDependenciesMeta?.[name]?.optional === true);
     if (allOptional) {
-      peerDependenciesMeta[name] = { optional: true };
+      peerDependenciesMeta.set(name, { optional: true });
     }
   }
 

@@ -11,7 +11,7 @@ const SEPARATORS = new Set(['&&', '||', ';', '|', '&']);
  * says it means --require. Each comes with its value.
  */
 function loaderFlags(tokens: string[], shortRequire: boolean): { flag: string; value: string | undefined; written: string }[] {
-  const found: { flag: string; value: string | undefined; written: string }[] = [];
+  let found: { flag: string; value: string | undefined; written: string }[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     if (token === undefined) continue;
@@ -39,8 +39,8 @@ function loaderFlags(tokens: string[], shortRequire: boolean): { flag: string; v
  * others it means something else (`rm -r dist`).
  */
 export function scriptLoaders(command: string): { imports: string[]; other: string[] } {
-  const imports: string[] = [];
-  const other: string[] = [];
+  let imports: string[] = [];
+  let other: string[] = [];
 
   let segment: string[] = [];
   const finish = () => {

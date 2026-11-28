@@ -82,7 +82,7 @@ async function compilePackage(packageDir: string, outDir: string, mapSpecifier: 
   // load through them as Node would load them. Without any, from disk.
   const loaderSpecifiers = await packageImports(packageDir, packageJson);
   // By output path: one file is written once, whoever reaches it
-  const written = new Map<string, Item>();
+  let written = new Map<string, Item>();
   {
     // The loaders' workers close when the compile is done, before declarations
     await using loading = loaderSpecifiers.length > 0 ? await hooksLoading(packageDir, loaderSpecifiers) : plainLoading(packageDir);
@@ -96,7 +96,7 @@ async function compilePackage(packageDir: string, outDir: string, mapSpecifier: 
     }
     let next: Item[] = entries.map((entry) => isCodeFile(entry.path) ? { kind: 'code', path: entry.path } : { kind: 'asset', path: entry.path });
     while (next.length > 0) {
-      const wave = new Map<string, Item>();
+      let wave = new Map<string, Item>();
       for (const item of next) {
         const output = outputOf(item);
         const earlier = written.get(output) ?? wave.get(output);
@@ -116,7 +116,7 @@ async function compilePackage(packageDir: string, outDir: string, mapSpecifier: 
   }
 
   // The package's own files the build wrote, compiled or copied
-  const reached = new Set<string>();
+  let reached = new Set<string>();
   for (const item of written.values()) {
     if (item.kind !== 'module') reached.add(item.path);
   }

@@ -10,7 +10,7 @@ export async function handleBinFiles(packageJson: PackageJson, outDir: string): 
   const binField = packageJson.bin;
   if (!binField) return;
   
-  const binPaths: string[] = [];
+  let binPaths: string[] = [];
   
   if (typeof binField === 'string') {
     binPaths.push(binField);
@@ -28,7 +28,7 @@ export async function handleBinFiles(packageJson: PackageJson, outDir: string): 
       let content = await readFile(fullPath, 'utf-8');
       
       // Ensure shebang is present; preserve existing one as-is
-      const lines = content.split('\n');
+      let lines = content.split('\n');
       if (!lines[0]?.startsWith('#!')) {
         // Add shebang only if there isn't one already
         lines.unshift('#!/usr/bin/env node');

@@ -18,7 +18,7 @@ export { loaderFlagsIn } from './scripts.ts';
  * supported yet). NODE_OPTIONS is not read; see loaderFlagsIn.
  */
 export async function packageImports(packageDir: string, packageJson: { scripts?: Record<string, string> }): Promise<string[]> {
-  const imports = new Set<string>(await nodeConfigImports(packageDir));
+  let imports = new Set<string>(await nodeConfigImports(packageDir));
 
   for (const [name, command] of Object.entries(packageJson.scripts ?? {})) {
     const loaders = scriptLoaders(command);

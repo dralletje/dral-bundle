@@ -45,16 +45,16 @@ export async function generateDeclarations(
   // (hello.ts.js: hello.ts.d.ts). That includes files only imported for
   // their types, which tsc writes declarations for too. A .d.ts the package
   // has itself (a "types" entry, copied) keeps its name.
-  const sourcesFor: Record<string, string[]> = {
-    ".d.ts": [".ts", ".tsx", ".js", ".jsx"],
-    ".d.mts": [".mts", ".mjs"],
-  };
+  const sourcesFor = new Map([
+    [".d.ts", [".ts", ".tsx", ".js", ".jsx"]],
+    [".d.mts", [".mts", ".mjs"]],
+  ]);
   for (const fromTsc of await glob("**/*.d.{ts,mts}", { cwd: outDir, posix: true })) {
     const extension = /\.d\.[mc]?ts$/.exec(fromTsc)?.[0];
     if (extension === undefined) continue;
     const stem = fromTsc.slice(0, -extension.length);
     if (await exists(join(packageDir, fromTsc))) continue;
-    for (const sourceExtension of sourcesFor[extension] ?? []) {
+    for (const sourceExtension of sourcesFor.get(extension) ?? []) {
       if (!(await exists(join(packageDir, stem + sourceExtension)))) continue;
       const declaration = declarationNameFor(stem + sourceExtension);
       if (declaration !== fromTsc) await rename(join(outDir, fromTsc), join(outDir, declaration));
@@ -62,8 +62,8 @@ export async function generateDeclarations(
     }
   }
 
-  const queue = await glob("**/*.d.{ts,mts,cts}", { cwd: outDir, posix: true });
-  const seen = new Set(queue);
+  let queue = await glob("**/*.d.{ts,mts,cts}", { cwd: outDir, posix: true });
+  let seen = new Set(queue);
   for (let dtsFile = queue.shift(); dtsFile !== undefined; dtsFile = queue.shift()) {
     const dtsPath = join(outDir, dtsFile);
     const content = await readFile(dtsPath, "utf-8");

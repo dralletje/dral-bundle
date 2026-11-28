@@ -5,11 +5,11 @@ import type { WorkspaceMember } from './workspace.ts';
 export type DependencyField = 'dependencies' | 'peerDependencies' | 'optionalDependencies';
 
 /** The dependencies in one field of a package.json that are not `workspace:` ones. */
-function getExternalDeps(pkgJson: PackageJson, field: DependencyField): Record<string, string> {
-  const externalDeps: Record<string, string> = {};
+function getExternalDeps(pkgJson: PackageJson, field: DependencyField): Map<string, string> {
+  let externalDeps = new Map<string, string>();
   for (const [depName, depVersion] of Object.entries(pkgJson[field] ?? {})) {
     if (!depVersion.startsWith('workspace:')) {
-      externalDeps[depName] = depVersion;
+      externalDeps.set(depName, depVersion);
     }
   }
   return externalDeps;
@@ -52,21 +52,21 @@ export function checkVersionConflicts(
   workspaceDeps: WorkspaceMember[],
   field: DependencyField,
 ): void {
-  const depSources: Record<string, Array<{ pkgName: string; version: string }>> = {};
+  let depSources = new Map<string, Array<{ pkgName: string; version: string }>>();
 
   const targetPkgName = targetPkgJson.name || 'target-package';
-  for (const [depName, depVersion] of Object.entries(getExternalDeps(targetPkgJson, field))) {
-    (depSources[depName] ??= []).push({ pkgName: targetPkgName, version: depVersion });
+  for (const [depName, depVersion] of getExternalDeps(targetPkgJson, field)) {
+    depSources.getOrInsert(depName, []).push({ pkgName: targetPkgName, version: depVersion });
   }
 
   for (const member of workspaceDeps) {
-    for (const [depName, depVersion] of Object.entries(getExternalDeps(member.packageJson, field))) {
-      (depSources[depName] ??= []).push({ pkgName: member.name, version: depVersion });
+    for (const [depName, depVersion] of getExternalDeps(member.packageJson, field)) {
+      depSources.getOrInsert(depName, []).push({ pkgName: member.name, version: depVersion });
     }
   }
 
   // Every pair of ranges must overlap (a lone range trivially does)
-  const conflicts = Object.entries(depSources).filter(([, sources]) =>
+  const conflicts = [...depSources].filter(([, sources]) =>
     sources.some((a, i) => sources.slice(i + 1).some((b) => !areRangesCompatible(a.version, b.version))),
   );
 
@@ -87,25 +87,25 @@ export function checkVersionConflicts(
 
 /**
  * Merge the external dependencies in `field` of the target package and
- * workspace dependencies into one record, folding each one's ranges into the
+ * workspace dependencies into one map, folding each one's ranges into the
  * stricter one.
  */
 export function mergeExternalDeps(
   targetPkgJson: PackageJson,
   workspaceDeps: WorkspaceMember[],
   field: DependencyField,
-): Record<string, string> {
-  const depVersions: Record<string, string[]> = {};
+): Map<string, string> {
+  let depVersions = new Map<string, string[]>();
 
   for (const pkgJson of [targetPkgJson, ...workspaceDeps.map((member) => member.packageJson)]) {
-    for (const [depName, depVersion] of Object.entries(getExternalDeps(pkgJson, field))) {
-      (depVersions[depName] ??= []).push(depVersion);
+    for (const [depName, depVersion] of getExternalDeps(pkgJson, field)) {
+      depVersions.getOrInsert(depName, []).push(depVersion);
     }
   }
 
-  const merged: Record<string, string> = {};
-  for (const [depName, versions] of Object.entries(depVersions)) {
-    merged[depName] = versions.reduce((result, version) => getStricterRange(result, version));
+  let merged = new Map<string, string>();
+  for (const [depName, versions] of depVersions) {
+    merged.set(depName, versions.reduce((result, version) => getStricterRange(result, version)));
   }
 
   return merged;
