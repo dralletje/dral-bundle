@@ -1,6 +1,7 @@
 # dral-bundle
 
-> **Disclaimer:** this whole project is written by an LLM. I don't ever look at the code. It works for me; use it at your own risk.
+
+[![Written by AI](https://img.shields.io/badge/Written%20by-AI%20Only-blue)](#written-by-ai)
 
 ## Mission
 
@@ -37,3 +38,7 @@ More detail in the [`@dral/bundle` README](packages/dral-bundle/README.md).
 - [`@dral/bundle`](packages/dral-bundle): the CLI, bundles a package with its private workspace dependencies
 - [`@dral/build`](packages/dral-build): compiles one package to `out/`
 - [`package-exports`](packages/package-exports), [`package-loaders`](packages/package-loaders), [`workspace-plan`](packages/workspace-plan), [`jsx-transform`](packages/jsx-transform), [`node-hooks-worker`](packages/node-hooks-worker), [`strip-types`](packages/strip-types), [`package-json`](packages/package-json): the pieces they are built from
+
+## Written by AI
+
+This whole project, except this section, is written by an LLM. I don't look at the code, only at the tests. I don't think that is the future of all coding, but I do think it is the future of "do one thing and do it well" type libraries.
