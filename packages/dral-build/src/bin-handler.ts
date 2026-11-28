@@ -1,11 +1,12 @@
 import { readFile, writeFile, chmod } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { PackageJson } from 'package-json';
 import { outputNameFor } from './output-names.ts';
 
 /**
  * Handle bin files: ensure shebang and set executable permissions
  */
-export async function handleBinFiles(packageJson: any, outDir: string): Promise<void> {
+export async function handleBinFiles(packageJson: PackageJson, outDir: string): Promise<void> {
   const binField = packageJson.bin;
   if (!binField) return;
   
@@ -13,8 +14,8 @@ export async function handleBinFiles(packageJson: any, outDir: string): Promise<
   
   if (typeof binField === 'string') {
     binPaths.push(binField);
-  } else if (typeof binField === 'object' && binField !== null) {
-    binPaths.push(...Object.values(binField).map(String));
+  } else {
+    binPaths.push(...Object.values(binField));
   }
   
   for (const binPath of binPaths) {

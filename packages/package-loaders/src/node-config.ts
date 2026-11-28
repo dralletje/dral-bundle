@@ -1,6 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+/** A JSON object (not an array, not null). */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /**
  * The `--import` loaders a package declares in `node.config.json` at its
  * root (Node's config file, `nodeOptions.import`): the place for loaders
@@ -23,14 +28,14 @@ export async function nodeConfigImports(packageDir: string): Promise<string[]> {
     return [];
   }
 
-  let config: any;
+  let config: unknown;
   try {
     config = JSON.parse(content);
   } catch (error) {
     throw new Error(`node.config.json is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  if (config == null || typeof config !== 'object' || Array.isArray(config)) {
+  if (!isRecord(config)) {
     throw new Error('node.config.json must hold an object');
   }
   if ('configs' in config) {
@@ -38,6 +43,9 @@ export async function nodeConfigImports(packageDir: string): Promise<string[]> {
   }
 
   const nodeOptions = config.nodeOptions ?? {};
+  if (!isRecord(nodeOptions)) {
+    throw new Error('node.config.json: "nodeOptions" must be an object');
+  }
   for (const option of ['require', 'experimental-loader']) {
     if (option in nodeOptions) {
       throw new Error(`node.config.json: "nodeOptions.${option}" is not supported yet (only "import")`);
@@ -46,8 +54,8 @@ export async function nodeConfigImports(packageDir: string): Promise<string[]> {
 
   const value = nodeOptions.import;
   if (value == null) return [];
-  const imports = Array.isArray(value) ? value : [value];
-  if (!imports.every((entry) => typeof entry === 'string')) {
+  const imports: unknown[] = Array.isArray(value) ? value : [value];
+  if (!imports.every((entry): entry is string => typeof entry === 'string')) {
     throw new Error('node.config.json: "nodeOptions.import" must be a string or an array of strings');
   }
   return imports;

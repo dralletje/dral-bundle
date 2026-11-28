@@ -2,6 +2,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { outputNameFor, declarationNameFor, isCodeFile } from './output-names.ts';
 
+/** A JSON object (not an array, not null). */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /**
  * A source path as the file the build writes for it (hello.ts to
  * hello.ts.js, …). A .d.ts is shipped as it is.
@@ -30,23 +35,23 @@ function isTypeScriptSource(path: string): boolean {
  * Deep walk an object and rewrite any string values ending in .ts/.tsx to .js
  * Also adds "types" conditions to subpath exports
  */
-function deepRewriteExports(obj: any): any {
+function deepRewriteExports(obj: unknown): unknown {
   if (typeof obj === 'string') {
     return rewritePath(obj);
   }
-  
+
   if (Array.isArray(obj)) {
     return obj.map((item) => deepRewriteExports(item));
   }
-  
-  if (obj !== null && typeof obj === 'object') {
+
+  if (isRecord(obj)) {
     const keys = Object.keys(obj);
     const isSubpathMap = keys.some(k => k.startsWith('.'));
-    
+
     if (isSubpathMap) {
       // This is a subpath map like { ".": ..., "./utils": ... }
       // Recurse into each subpath, converting string values to condition objects
-      const result: any = {};
+      const result: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(obj)) {
         if (typeof value === 'string' && isTypeScriptSource(value)) {
           // Convert string subpath to object with types + default
@@ -64,8 +69,8 @@ function deepRewriteExports(obj: any): any {
     } else {
       // This is a condition object like { "import": "./src/index.ts", "default": "./src/index.ts" }
       // Add types condition first, then rewrite all paths
-      const result: any = {};
-      
+      const result: Record<string, unknown> = {};
+
       // Derive the types path from the first TypeScript source among the conditions
       if (!('types' in obj)) {
         const firstTypeScriptSource = Object.values(obj).find(
@@ -75,7 +80,7 @@ function deepRewriteExports(obj: any): any {
           result.types = rewritePathToDts(firstTypeScriptSource);
         }
       }
-      
+
       for (const [key, value] of Object.entries(obj)) {
         if (key === 'types') {
           // Rewrite existing types to .d.ts
@@ -87,7 +92,7 @@ function deepRewriteExports(obj: any): any {
       return result;
     }
   }
-  
+
   return obj;
 }
 
@@ -99,11 +104,15 @@ function deepRewriteExports(obj: any): any {
 export async function rewritePackageJson(packageDir: string, outDir: string): Promise<void> {
   const packageJsonPath = join(packageDir, 'package.json');
   const content = await readFile(packageJsonPath, 'utf-8');
-  const packageJson = JSON.parse(content);
-  
+  // The raw JSON, not a schema's output: unknown fields are copied in source order
+  const packageJson: unknown = JSON.parse(content);
+  if (!isRecord(packageJson)) {
+    throw new Error(`${packageJsonPath}: not a JSON object`);
+  }
+
   // Create a new package.json for the output
-  const outputPackageJson: any = {};
-  
+  const outputPackageJson: Record<string, unknown> = {};
+
   // Copy all fields except those we're transforming
   for (const [key, value] of Object.entries(packageJson)) {
     if (key === 'main') {
@@ -122,11 +131,12 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
       // Rewrite all bin values
       if (typeof value === 'string') {
         outputPackageJson[key] = rewritePath(value);
-      } else if (typeof value === 'object' && value !== null) {
-        outputPackageJson[key] = {};
+      } else if (isRecord(value)) {
+        const bin: Record<string, string> = {};
         for (const [binName, binPath] of Object.entries(value)) {
-          outputPackageJson[key][binName] = rewritePath(String(binPath));
+          bin[binName] = rewritePath(String(binPath));
         }
+        outputPackageJson[key] = bin;
       }
     } else if (key === 'exports') {
       if (typeof value === 'string' && !isTypeScriptSource(value)) {
@@ -145,12 +155,12 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
       }
     } else if (key === 'imports') {
       // Rewrite imports field paths (Node subpath imports like "#utils": "./src/utils.ts")
-      if (typeof value === 'object' && value !== null) {
-        const result: any = {};
+      if (isRecord(value)) {
+        const result: Record<string, unknown> = {};
         for (const [importKey, importValue] of Object.entries(value)) {
           if (typeof importValue === 'string') {
             result[importKey] = rewritePath(importValue);
-          } else if (typeof importValue === 'object' && importValue !== null) {
+          } else if (isRecord(importValue)) {
             // Handle conditional imports like { "node": "./src/utils.ts", "default": "./src/utils.ts" }
             result[importKey] = deepRewriteExports(importValue);
           } else {
@@ -176,12 +186,13 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
       outputPackageJson[key] = value;
     }
   }
-  
+
   // If there's a main field but no types field, point types at main's declarations
-  if (typeof packageJson.main === 'string' && !outputPackageJson.types && isTypeScriptSource(packageJson.main)) {
-    outputPackageJson.types = rewritePathToDts(packageJson.main);
+  const main = packageJson.main;
+  if (typeof main === 'string' && !outputPackageJson.types && isTypeScriptSource(main)) {
+    outputPackageJson.types = rewritePathToDts(main);
   }
-  
+
   const outputPath = join(outDir, 'package.json');
   await writeFile(outputPath, JSON.stringify(outputPackageJson, null, 2) + '\n', 'utf-8');
 }

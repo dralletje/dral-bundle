@@ -1,13 +1,20 @@
 import { readFileSync, existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { parse } from 'yaml';
 import { glob } from 'glob';
+import * as v from 'valibot';
+import { readPackageJson } from 'package-json';
+import type { PackageJson } from 'package-json';
 
 export interface WorkspaceMember {
   dir: string;
-  packageJson: any;
+  /** The package's name (a package without one is not a member). */
+  name: string;
+  packageJson: PackageJson;
 }
+
+/** What is read of pnpm-workspace.yaml: the package globs. */
+const workspaceConfigSchema = v.looseObject({ packages: v.array(v.string()) });
 
 /**
  * Walk up from startDir looking for pnpm-workspace.yaml
@@ -47,7 +54,7 @@ export async function discoverWorkspaceMembers(
   const workspaceYamlPath = join(workspaceRoot, 'pnpm-workspace.yaml');
 
   // Read and parse pnpm-workspace.yaml
-  let workspaceConfig: any;
+  let workspaceConfig: unknown;
   try {
     const yamlContent = readFileSync(workspaceYamlPath, 'utf-8');
     workspaceConfig = parse(yamlContent);
@@ -59,7 +66,8 @@ export async function discoverWorkspaceMembers(
     );
   }
 
-  if (!workspaceConfig || !Array.isArray(workspaceConfig.packages)) {
+  const config = v.safeParse(workspaceConfigSchema, workspaceConfig);
+  if (!config.success) {
     throw new Error(
       `Invalid pnpm-workspace.yaml format at ${workspaceYamlPath}. ` +
       `Expected 'packages' field with array of glob patterns.`
@@ -67,7 +75,7 @@ export async function discoverWorkspaceMembers(
   }
 
   const members = new Map<string, WorkspaceMember>();
-  const patterns = workspaceConfig.packages as string[];
+  const patterns = config.output.packages;
 
   // Process each glob pattern
   for (const pattern of patterns) {
@@ -80,12 +88,10 @@ export async function discoverWorkspaceMembers(
       // Process each matched directory
       for (const relativeDir of matchedDirs) {
         const absoluteDir = join(workspaceRoot, relativeDir);
-        const packageJsonPath = join(absoluteDir, 'package.json');
 
         // Try to read package.json
         try {
-          const packageJsonContent = await readFile(packageJsonPath, 'utf-8');
-          const packageJson = JSON.parse(packageJsonContent);
+          const packageJson = await readPackageJson(absoluteDir);
 
           // Skip if no name field
           if (!packageJson.name) {
@@ -94,6 +100,7 @@ export async function discoverWorkspaceMembers(
 
           members.set(packageJson.name, {
             dir: absoluteDir,
+            name: packageJson.name,
             packageJson,
           });
         } catch (error) {

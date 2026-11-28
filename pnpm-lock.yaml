@@ -233,6 +233,9 @@ importers:
       oxc-parser:
         specifier: ^0.160.0
         version: 0.160.0
+      package-json:
+        specifier: workspace:*
+        version: link:../package-json
       package-loaders:
         specifier: workspace:*
         version: link:../package-loaders
@@ -242,6 +245,9 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+      valibot:
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@7.0.2)
     devDependencies:
       '@dral/toml-tests':
         specifier: ^5.2.0
@@ -270,6 +276,9 @@ importers:
       package-exports:
         specifier: workspace:*
         version: link:../package-exports
+      package-json:
+        specifier: workspace:*
+        version: link:../package-json
       workspace-plan:
         specifier: workspace:*
         version: link:../workspace-plan
@@ -340,6 +349,10 @@ importers:
         version: 7.0.2
 
   packages/package-exports:
+    dependencies:
+      package-json:
+        specifier: workspace:*
+        version: link:../package-json
     devDependencies:
       '@dral/tsconfig':
         specifier: ^1.9.0
@@ -415,9 +428,15 @@ importers:
       glob:
         specifier: ^14.0.6
         version: 14.0.6
+      package-json:
+        specifier: workspace:*
+        version: link:../package-json
       semver:
         specifier: ^7.7.2
         version: 7.7.4
+      valibot:
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@7.0.2)
       yaml:
         specifier: ^2.7.1
         version: 2.8.2

@@ -143,8 +143,7 @@ describe('planWorkspace', () => {
       const plan = await planWorkspace(join(root, 'packages/app'));
       assert.equal(plan.kind, 'workspace');
       if (plan.kind !== 'workspace') return;
-      // `'name' in member` only so this typechecks before WorkspaceMember has `name: string`
-      assert.deepEqual(plan.vendored.map((member) => ('name' in member ? member.name : undefined)), ['@scope/lib']);
+      assert.deepEqual(plan.vendored.map((member) => member.name), ['@scope/lib']);
       assert.deepEqual(plan.vendored.map((member) => member.packageJson.name), ['@scope/lib']);
     } finally {
       await rm(root, { recursive: true, force: true });

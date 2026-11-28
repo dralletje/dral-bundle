@@ -13,12 +13,13 @@ const SEPARATORS = new Set(['&&', '||', ';', '|', '&']);
 function loaderFlags(tokens: string[], shortRequire: boolean): { flag: string; value: string | undefined; written: string }[] {
   const found: { flag: string; value: string | undefined; written: string }[] = [];
   for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i]!;
-    const match = token.match(/^(--import|--require|-r|--loader|--experimental-loader)(?:=(.*))?$/);
-    if (!match || (match[1] === '-r' && !shortRequire)) continue;
-    const flag = match[1] === '-r' ? '--require' : match[1]!;
-    if (match[2] !== undefined) {
-      found.push({ flag, value: match[2], written: token });
+    const token = tokens[i];
+    if (token === undefined) continue;
+    const [, matched, inline] = token.match(/^(--import|--require|-r|--loader|--experimental-loader)(?:=(.*))?$/) ?? [];
+    if (matched === undefined || (matched === '-r' && !shortRequire)) continue;
+    const flag = matched === '-r' ? '--require' : matched;
+    if (inline !== undefined) {
+      found.push({ flag, value: inline, written: token });
     } else {
       const value = tokens[i + 1];
       found.push({ flag, value, written: value === undefined ? token : `${token} ${value}` });

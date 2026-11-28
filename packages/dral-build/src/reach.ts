@@ -1,16 +1,17 @@
 import { glob } from 'glob';
 import { stat } from 'node:fs/promises';
 import { join, posix } from 'node:path';
+import type { ExportsValue, PackageJson } from 'package-json';
 
 /**
  * Every string target in an exports/imports value: a path, or nested
  * conditions ({ "import": …, "default": … }) and arrays of them. All
  * conditions count, since any of them can be loaded.
  */
-function targetsOf(value: unknown): string[] {
+function targetsOf(value: ExportsValue | undefined): string[] {
   if (typeof value === 'string') return [value];
-  if (Array.isArray(value)) return value.flatMap(targetsOf);
-  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(targetsOf);
+  if (Array.isArray(value)) return value.flatMap((item) => targetsOf(item));
+  if (value !== null && value !== undefined) return Object.values(value).flatMap((item) => targetsOf(item));
   return [];
 }
 
@@ -28,22 +29,22 @@ async function expandPattern(packageDir: string, target: string): Promise<string
  * The files package.json points at: main, module, types, bin and exports
  * (patterns expanded). Each comes with the field it is from, for errors.
  */
-export async function entryPoints(packageDir: string, packageJson: any): Promise<{ path: string; from: string }[]> {
+export async function entryPoints(packageDir: string, packageJson: PackageJson): Promise<{ path: string; from: string }[]> {
   const entries: { path: string; from: string }[] = [];
 
-  for (const field of ['main', 'module', 'types']) {
-    if (typeof packageJson[field] === 'string') {
-      entries.push({ path: packagePath(packageJson[field]), from: `"${field}"` });
+  for (const field of ['main', 'module', 'types'] as const) {
+    const path = packageJson[field];
+    if (path !== undefined) {
+      entries.push({ path: packagePath(path), from: `"${field}"` });
     }
   }
 
-  if (typeof packageJson.bin === 'string') {
-    entries.push({ path: packagePath(packageJson.bin), from: '"bin"' });
-  } else if (typeof packageJson.bin === 'object' && packageJson.bin !== null) {
-    for (const [name, path] of Object.entries(packageJson.bin)) {
-      if (typeof path === 'string') {
-        entries.push({ path: packagePath(path), from: `"bin" "${name}"` });
-      }
+  const bin = packageJson.bin;
+  if (typeof bin === 'string') {
+    entries.push({ path: packagePath(bin), from: '"bin"' });
+  } else if (bin !== undefined) {
+    for (const [name, path] of Object.entries(bin)) {
+      entries.push({ path: packagePath(path), from: `"bin" "${name}"` });
     }
   }
 
@@ -69,7 +70,7 @@ export async function entryPoints(packageDir: string, packageJson: any): Promise
  * - "./x", "../x": relative to the importing file.
  * - "#x": through the "imports" field, patterns included.
  */
-export function resolveSpecifier(specifier: string, fromFile: string, packageJson: any): string[] {
+export function resolveSpecifier(specifier: string, fromFile: string, packageJson: PackageJson): string[] {
   if (specifier.startsWith('./') || specifier.startsWith('../')) {
     return [posix.normalize(posix.join(posix.dirname(fromFile), specifier))];
   }

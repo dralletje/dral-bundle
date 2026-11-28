@@ -1,4 +1,5 @@
 import semver from 'semver';
+import type { PackageJson } from 'package-json';
 import type { WorkspaceMember } from './workspace.ts';
 
 export type DependencyField = 'dependencies' | 'peerDependencies' | 'optionalDependencies';
@@ -10,12 +11,12 @@ export type DependencyField = 'dependencies' | 'peerDependencies' | 'optionalDep
  * @param pkgJson - The package.json object
  * @returns Record mapping dependency names to their version specifiers
  */
-function getExternalDeps(pkgJson: any, field: DependencyField): Record<string, string> {
+function getExternalDeps(pkgJson: PackageJson, field: DependencyField): Record<string, string> {
   const externalDeps: Record<string, string> = {};
-  const dependencies = pkgJson[field] || {};
+  const dependencies = pkgJson[field] ?? {};
 
   for (const [depName, depVersion] of Object.entries(dependencies)) {
-    if (typeof depVersion === 'string' && !depVersion.startsWith('workspace:')) {
+    if (!depVersion.startsWith('workspace:')) {
       externalDeps[depName] = depVersion;
     }
   }
@@ -78,7 +79,7 @@ function getStricterRange(range1: string, range2: string): string {
  * @throws Error if version conflicts are detected
  */
 export function checkVersionConflicts(
-  targetPkgJson: any,
+  targetPkgJson: PackageJson,
   workspaceDeps: WorkspaceMember[],
   field: DependencyField,
 ): void {
@@ -102,7 +103,7 @@ export function checkVersionConflicts(
   // Add workspace dependencies' external dependencies
   for (const member of workspaceDeps) {
     const externalDeps = getExternalDeps(member.packageJson, field);
-    const memberName = member.packageJson.name || member.dir;
+    const memberName = member.name;
 
     for (const [depName, depVersion] of Object.entries(externalDeps)) {
       if (!depSources[depName]) {
@@ -175,7 +176,7 @@ export function checkVersionConflicts(
  * @returns Record mapping dependency names to their merged version specifiers
  */
 export function mergeExternalDeps(
-  targetPkgJson: any,
+  targetPkgJson: PackageJson,
   workspaceDeps: WorkspaceMember[],
   field: DependencyField,
 ): Record<string, string> {

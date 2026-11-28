@@ -1,5 +1,4 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readPackageJson } from 'package-json';
 import { findWorkspaceRoot, discoverWorkspaceMembers } from './workspace.ts';
 import type { WorkspaceMember } from './workspace.ts';
 import { resolveWorkspaceDeps } from './resolve-deps.ts';
@@ -45,13 +44,13 @@ export type WorkspacePlan =
  * workspace package as a peer or optional dependency.
  */
 export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> {
-  const packageJson = JSON.parse(await readFile(join(packageDir, 'package.json'), 'utf-8'));
+  const packageJson = await readPackageJson(packageDir);
 
   const hasWorkspaceDeps = [
     ...Object.values(packageJson.dependencies ?? {}),
     ...Object.values(packageJson.peerDependencies ?? {}),
     ...Object.values(packageJson.optionalDependencies ?? {}),
-  ].some((version) => typeof version === 'string' && version.startsWith('workspace:'));
+  ].some((version) => version.startsWith('workspace:'));
   if (!hasWorkspaceDeps) {
     return { kind: 'standalone' };
   }
@@ -65,7 +64,7 @@ export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> 
   }
 
   const members = await discoverWorkspaceMembers(workspaceRoot);
-  if (!members.has(packageJson.name)) {
+  if (packageJson.name === undefined || !members.has(packageJson.name)) {
     throw new Error(
       `Package "${packageJson.name}" has workspace: dependencies but is not listed as a member of the workspace at ${workspaceRoot}. Add it to pnpm-workspace.yaml.`
     );
@@ -83,9 +82,9 @@ export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> 
     }
     const version = dep.packageJson.version;
     if (!version) {
-      throw new Error(`Workspace dependency "${dep.packageJson.name}" has no version field`);
+      throw new Error(`Workspace dependency "${dep.name}" has no version field`);
     }
-    plannedDependencies[dep.packageJson.name] = `^${version}`;
+    plannedDependencies[dep.name] = `^${version}`;
   }
 
   // Peer and optional dependencies of what ends up in the bundle: the
@@ -102,7 +101,7 @@ export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> 
 
     for (const listedBy of inBundle) {
       for (const [name, version] of Object.entries(listedBy.packageJson[field] ?? {})) {
-        if (typeof version !== 'string' || !version.startsWith('workspace:')) continue;
+        if (!version.startsWith('workspace:')) continue;
         const member = members.get(name);
         if (!member) {
           throw new Error(

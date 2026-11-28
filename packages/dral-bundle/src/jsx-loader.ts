@@ -15,6 +15,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { transformJsx } from "jsx-transform";
 
+// Node 26 has Uint8Array.prototype.toBase64; the TypeScript and @types/node in use do not declare it yet
+declare global {
+  interface Uint8Array<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> {
+    toBase64(): string;
+  }
+}
+
 registerHooks({
   load(url, context, nextLoad) {
     if (!url.startsWith("file:")) return nextLoad(url, context);
@@ -23,7 +30,7 @@ registerHooks({
 
     const path = fileURLToPath(url);
     const { code, map } = transformJsx(readFileSync(path, "utf-8"), path);
-    const inlineMap = map === null ? "" : `\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(map.toString()).toString("base64")}`;
+    const inlineMap = map === null ? "" : `\n//# sourceMappingURL=data:application/json;base64,${new TextEncoder().encode(map.toString()).toBase64()}`;
     return {
       format: pathname.endsWith(".tsx") ? "module-typescript" : "module",
       source: code + inlineMap,
