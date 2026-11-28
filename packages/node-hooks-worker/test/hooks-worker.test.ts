@@ -83,4 +83,36 @@ describe("startHooksWorker", () => {
     assert.match(answer.source ?? "", /"MARKER"/)
     assert.equal(virtual.ok, false)
   })
+
+  it("answers a resolve with its url and a load with its source", async () => {
+    let worker = await startHooksWorker({ kind: "import", specifiers: ["./register.mjs"], parentURL })
+    let resolved = await worker.resolve("./target.ts", parentURL, {})
+    let loaded = await worker.load(targetURL, {})
+    await worker.close()
+
+    assert.ok(resolved.ok)
+    assert.ok(loaded.ok)
+    // Types: a successful resolve always has a url, a successful load always
+    // has a source (null when Node reads the file itself)
+    let url: string = resolved.url
+    let source: string | null = loaded.source
+    assert.equal(url, targetURL)
+    assert.ok("source" in loaded)
+    assert.match(source ?? "", /"hooked"/)
+  })
+
+  it("rejects a setup that is not a hooks setup", async () => {
+    // JSON.parse: a setup the types would refuse, as from untyped code
+    await assert.rejects(startHooksWorker(JSON.parse('{"kind":"bogus"}')), /hooks setup/i)
+    await assert.rejects(
+      startHooksWorker(JSON.parse('{"kind":"import","specifiers":"./register.mjs","parentURL":"file:///"}')),
+      /hooks setup/i,
+    )
+  })
+})
+
+describe("hooks-worker.ts", () => {
+  it("refuses to run outside a worker thread", async () => {
+    await assert.rejects(import("../src/hooks-worker.ts"), /worker/i)
+  })
 })
