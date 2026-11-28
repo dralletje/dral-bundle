@@ -2,64 +2,79 @@
 
 ## What this package does
 
-`@dral/bundle` is a workspace-aware bundler for pnpm monorepos. It compiles a target package and vendors its private workspace dependencies into a single publishable package. When the target has no workspace dependencies, it falls back to `@dral/build` (dral-compile) directly.
+`@dral/bundle` turns a package in a pnpm workspace into one self-contained, publishable folder. It compiles the package with `@dral/build`, compiles every private workspace package it reaches into `out/vendor/<name>/`, points imports of those packages there, and writes a `package.json` that depends on what they need instead. A package without `workspace:` dependencies is just `build()`.
 
-The vendoring process compiles each private workspace dependency into `out/vendor/<name>/`, rewrites all bare imports of those packages to `#workspace/<name>` aliases, and updates the output `package.json` with an `imports` field that maps those aliases to the vendored entry points. External (non-workspace) dependencies are merged across all vendored packages using semver-aware logic that picks the stricter compatible range.
+It also ships `@dral/bundle/jsx-loader`, a JSX loader for packages that use JSX.
+
+The README lists the behaviour in detail; this file is about the code.
 
 ## Important files
 
-| File | Role |
-|---|---|
-| `src/cli.ts` | CLI entry point. Parses `[dir]` and `--out` args, calls `bundle()`, prints summary. |
-| `src/index.ts` | Main orchestrator. Exports `bundle({ packageDir, outDir })`. Coordinates the full pipeline: read package.json, check for workspace deps, discover workspace, resolve transitive deps, check version conflicts, compile with dral-compile, vendor private deps. Falls back to plain `build()` when no workspace deps exist. |
-| `src/workspace.ts` | Workspace discovery. `findWorkspaceRoot()` walks up directories looking for `pnpm-workspace.yaml`. `discoverWorkspaceMembers()` parses the YAML, globs the patterns, reads each member's `package.json`, returns a `Map<name, WorkspaceMember>`. |
-| `src/resolve-deps.ts` | Transitive dependency resolution. `resolveWorkspaceDeps()` walks `dependencies` (not devDependencies) recursively, collecting all `workspace:*` entries. Deduplicates via a visited set. Throws if a referenced workspace member is not found. |
-| `src/version-check.ts` | Semver conflict detection and merging. `checkVersionConflicts()` collects all external deps from the target and workspace deps, checks pairwise compatibility with `semver.intersects()`, throws with a detailed message on conflict. `mergeExternalDeps()` merges compatible ranges by picking the stricter one via `semver.subset()`. |
-| `src/vendor.ts` | Vendoring logic. `vendorDeps()` compiles each private workspace dep into `vendor/<name>/`, cleans up workspace references in vendored `package.json` files, rewrites all `.js` and `.d.ts` imports using regex to replace bare package specifiers with `#workspace/<name>` aliases, and rewrites the output `package.json` to remove vendored deps, add merged external deps, and add the `imports` field. |
+```
+src/
+  index.ts              bundle({ packageDir, outDir }): planWorkspace(), then build() for the package and
+                        for each vendored package, then the output package.json from the plan.
+  vendored-imports.ts   vendoredImports(outputFolder, vendored): the mapSpecifier passed to build(). A bare
+                        import of a vendored package becomes a relative path to the compiled file it
+                        resolves to in vendor/<name>/, through that package's own "exports" (or "main").
+  cli.ts                CLI entry point: [dir], --out, --help, --version; prints a summary.
+  jsx-loader.ts         registerHooks() loader: .jsx/.tsx get only their JSX transformed (jsx-transform);
+                        a .tsx stays module-typescript for Node to strip.
+
+tests/
+  test.ts                   Snapshot fixtures (input/ + expected/) and the error fixtures.
+  vendored-imports.test.ts  Runs the bundled vendored-imports fixture with Node: every import resolves.
+  jsx-loader.test.ts        The loader through bundle(), and under node --import.
+```
+
+## Workspace packages it uses
+
+- **@dral/build** -- compiles each package; `mapSpecifier` and `outputNameFor` come from it
+- **workspace-plan** -- `planWorkspace(packageDir)`: finds the workspace, walks `dependencies` transitively, splits private (vendored) from public (`^<version>`) workspace packages, merges external `dependencies`, `peerDependencies` and `optionalDependencies` to the stricter range, and throws on everything that cannot be bundled. Writes nothing.
+- **package-exports** -- `resolvePackageExport`: what a vendored package's `exports` give for a subpath
+- **jsx-transform** -- the JSX transform behind `jsx-loader`
+
+## Pipeline
+
+`src/index.ts`, in order:
+
+1. **Plan**: `planWorkspace()`. `standalone` (no `workspace:` in dependencies, peer or optional dependencies): return `build()`'s result
+2. **The package**: `build()` into `outDir`, with `vendoredImports('', vendored)`. First, since `build()` empties `outDir`
+3. **Each vendored package**: `build()` into `outDir/vendor/<name>/`, with `vendoredImports('vendor/<name>', vendored)`, so vendored packages importing each other also get relative paths. Its `package.json` stays (it gives its files `"type"` and its own `"imports"`), without `dependencies`. A failure removes `outDir`
+4. **Output package.json**: `dependencies` from the plan; `peerDependencies`, `peerDependenciesMeta` and `optionalDependencies` only when not empty
 
 ## How tests work
 
-Tests use the Node.js built-in test runner:
-
+```bash
+pnpm test                 # tests/test.ts plus tests/*.test.ts
+pnpm typecheck
 ```
-node --test tests/test.ts
-```
 
-### Snapshot-based fixture tests
-
-Each fixture lives in `test-fixtures/<name>/` with this structure:
+Each fixture lives in `test-fixtures/<name>/`:
 
 - `input/` -- the source workspace or package
-- `expected/` -- the expected output (golden snapshot)
-- `output/` -- generated at test time, compared against `expected/`
-- `target` (optional file) -- contains a relative path from `input/` to the package to bundle. If absent, `input/` itself is the package.
+- `input/target` (optional file) -- the package to bundle, as a path relative to `input/`. Without it, `input/` is the package
+- `expected/` -- the expected output (snapshot), source maps included
+- `output/` -- generated at test time
 
-The test runner discovers all fixtures that have both `input/` and `expected/` directories, runs `bundle()`, then does a recursive byte-for-byte comparison of `output/` against `expected/`.
-
-**Snapshot fixtures:**
+`tests/test.ts` bundles every fixture with both `input/` and `expected/` and compares `output/` to `expected/` byte for byte. To update the snapshots after a change: run `pnpm test`, check the diff between `output/` and `expected/`, and if it is right replace `expected/` with `output/`.
 
 | Fixture | What it tests |
 |---|---|
-| `basic-workspace` | Single private workspace dep vendored, imports rewritten to `#workspace/` |
-| `no-workspace-deps` | No workspace deps, falls back to plain dral-compile |
-| `transitive-deps` | Transitive workspace deps (app -> middleware -> core), both vendored |
-| `shared-external-deps` | External deps with compatible versions merged to stricter range |
-
-### Error condition tests
-
-These fixtures have only `input/` (no `expected/`). The tests assert that `bundle()` throws with specific error messages.
-
-| Fixture | What it tests |
-|---|---|
-| `missing-workspace-member` | Workspace dep references a package not found in workspace members |
-| `package-not-in-workspace` | Target package itself is not listed in `pnpm-workspace.yaml` |
-| `version-conflict` | External deps across packages have incompatible semver ranges |
+| `basic-workspace` | One private workspace package vendored, its import pointed at `vendor/` |
+| `no-workspace-deps` | No workspace dependencies: plain `build()` |
+| `transitive-deps` | app -> middleware -> core, both vendored |
+| `shared-external-deps` | Compatible external ranges merged to the stricter one |
+| `vendored-imports` | Run by `vendored-imports.test.ts`: a vendored package's root and subpath exports, one vendored package importing another's subpath, and one using its own `#imports` |
+| `missing-workspace-member` | Error: a workspace dependency that is not in the workspace |
+| `package-not-in-workspace` | Error: the package is not listed in `pnpm-workspace.yaml` |
+| `version-conflict` | Error: external ranges that do not overlap |
 
 ## Key design decisions
 
-- **Modular architecture**: Each concern (workspace discovery, dep resolution, version checking, vendoring) is in its own module with clear interfaces.
-- **Graceful fallback**: When no `workspace:` dependencies exist, `bundle()` delegates directly to `@dral/build` with no extra work.
-- **Only `dependencies` are walked**: `devDependencies` are ignored during transitive resolution since vendored packages are runtime dependencies.
+- **Small packages, not modules.** Planning (workspace-plan) and export resolution (package-exports) are their own workspace packages with narrow APIs; this package only puts them together with `@dral/build`.
+- **Only `dependencies` are walked**: `devDependencies` are not part of the published package.
 - **Only private packages are vendored**: Non-private workspace deps are kept as regular dependencies with `^<version>` specifiers. They are trusted to be on a registry: nothing checks that the version is published, on purpose.
-- **`#workspace/` import aliases**: Vendored imports use Node.js subpath imports (`#workspace/<name>`) mapped in the output `package.json`'s `imports` field, avoiding fragile relative paths.
-- **Semver-aware merging**: When multiple packages depend on the same external package with compatible ranges, the stricter range is used. Incompatible ranges cause a hard error.
+- **Vendored imports become relative paths**, through the vendored package's own `exports` (or `main`), resolved at build time. A deep import into a package without `exports` fails: `@dral/build` ships only what `exports`/`main` reach. A vendored package's own `#` imports stay `#` imports, through its kept `package.json`.
+- **Semver-aware merging**: When several packages depend on the same external package with overlapping ranges, the stricter range is used. Ranges that do not overlap fail.
+- **A failed bundle leaves no output**, as a failed `build()` does.
