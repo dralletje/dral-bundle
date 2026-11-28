@@ -1,0 +1,253 @@
+[
+  {
+    "case": "extra-formats-mts-cts-cjs",
+    "esbError": null,
+    "files": 3,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [],
+    "specifiersDiffer": [],
+    "extraReached": [],
+    "reachedOnlyByStrip": [
+      "src/m.mts",
+      "src/c.cts"
+    ],
+    "blankingOk": true,
+    "outputsSameLength": 3,
+    "workersMs": 52.493471,
+    "esbuildMs": 16.60907599999996,
+    "stripMs": 12.567205000000058,
+    "fileRows": [
+      {
+        "file": "src/helper.cjs",
+        "esbuildMs": 10.87982599999998,
+        "stripMs": 6.414655000000039,
+        "esbuildSpecifiers": [],
+        "stripError": null,
+        "out": "src/helper.cjs",
+        "stripSpecifiers": [],
+        "sameSpecifiers": true,
+        "format": "commonjs",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.951212000000055,
+          "strip": 0.002410000000054424,
+          "parse": 0.22599500000001171,
+          "walk": 2.8326040000000603,
+          "map": 0.8982509999999593
+        }
+      },
+      {
+        "file": "src/index.ts",
+        "esbuildMs": 3.26142399999992,
+        "stripMs": 4.219565999999986,
+        "esbuildSpecifiers": [
+          "./m.mts",
+          "./legacy.cjs",
+          "./c.cts"
+        ],
+        "stripError": null,
+        "out": "src/index.js",
+        "stripSpecifiers": [
+          "./m.mts",
+          "./legacy.cjs",
+          "./c.cts"
+        ],
+        "sameSpecifiers": true,
+        "format": "module-typescript",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.6131839999999329,
+          "strip": 0.20713499999999385,
+          "parse": 0.11569299999996474,
+          "walk": 1.0493830000000344,
+          "map": 0.22539500000004864
+        }
+      },
+      {
+        "file": "src/legacy.cjs",
+        "esbuildMs": 2.467826000000059,
+        "stripMs": 1.9329840000000331,
+        "esbuildSpecifiers": [
+          "./helper.cjs"
+        ],
+        "stripError": null,
+        "out": "src/legacy.cjs",
+        "stripSpecifiers": [
+          "./helper.cjs"
+        ],
+        "sameSpecifiers": true,
+        "format": "commonjs",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.46545099999991635,
+          "strip": 0.0008700000000771979,
+          "parse": 0.04389099999991686,
+          "walk": 0.25776600000006056,
+          "map": 0.09730199999989964
+        }
+      }
+    ]
+  },
+  {
+    "case": "extra-type-binding-without-type-keyword",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [
+      "src/index.js: The requested module './types.js' does not provide an export named 'Config'"
+    ],
+    "specifiersDiffer": [],
+    "extraReached": [],
+    "reachedOnlyByStrip": [],
+    "blankingOk": true,
+    "outputsSameLength": 2,
+    "workersMs": 46.96705500000007,
+    "esbuildMs": 5.139906999999994,
+    "stripMs": 5.091515999999956,
+    "fileRows": [
+      {
+        "file": "src/index.ts",
+        "esbuildMs": 2.6987719999999626,
+        "stripMs": 2.920215999999982,
+        "esbuildSpecifiers": [
+          "./types.ts"
+        ],
+        "stripError": null,
+        "out": "src/index.js",
+        "stripSpecifiers": [
+          "./types.ts"
+        ],
+        "sameSpecifiers": true,
+        "format": "module-typescript",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.8527399999998124,
+          "strip": 0.11530199999992874,
+          "parse": 0.10409200000003693,
+          "walk": 0.15185399999995752,
+          "map": 0.12069300000007388
+        }
+      },
+      {
+        "file": "src/types.ts",
+        "esbuildMs": 2.441135000000031,
+        "stripMs": 2.171299999999974,
+        "esbuildSpecifiers": [],
+        "stripError": null,
+        "out": "src/types.js",
+        "stripSpecifiers": [],
+        "sameSpecifiers": true,
+        "format": "module-typescript",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.4504300000000967,
+          "strip": 0.1107929999998305,
+          "parse": 0.062441000000035274,
+          "walk": 0.14756400000010217,
+          "map": 0.10417299999994611
+        }
+      }
+    ]
+  },
+  {
+    "case": "extra-inline-type-only-import",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [],
+    "specifiersDiffer": [
+      {
+        "file": "src/index.ts",
+        "esbuild": [],
+        "strip": [
+          "./types.ts"
+        ]
+      }
+    ],
+    "extraReached": [
+      "src/index.ts -> ./types.ts"
+    ],
+    "reachedOnlyByStrip": [
+      "src/types.ts"
+    ],
+    "blankingOk": true,
+    "outputsSameLength": 1,
+    "workersMs": 48.51098999999999,
+    "esbuildMs": 2.763682999999901,
+    "stripMs": 3.185351999999966,
+    "fileRows": [
+      {
+        "file": "src/index.ts",
+        "esbuildMs": 2.763682999999901,
+        "stripMs": 3.185351999999966,
+        "esbuildSpecifiers": [],
+        "stripError": null,
+        "out": "src/index.js",
+        "stripSpecifiers": [
+          "./types.ts"
+        ],
+        "sameSpecifiers": false,
+        "format": "module-typescript",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.9415510000001177,
+          "strip": 0.14295400000014524,
+          "parse": 0.11528199999997923,
+          "walk": 0.19796500000006745,
+          "map": 0.16455400000018017
+        }
+      }
+    ]
+  }
+]

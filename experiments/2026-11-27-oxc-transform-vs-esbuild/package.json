@@ -1,0 +1,17 @@
+{
+  "name": "oxc-vs-esbuild-experiment",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@jridgewell/remapping": "^2.3.5",
+    "@jridgewell/trace-mapping": "^0.3.31",
+    "@oxc-project/runtime": "^0.160.0",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "magic-string": "^1.4.5",
+    "oxc-parser": "^0.160.0",
+    "oxc-transform": "^0.160.0",
+    "react": "^19.3.1",
+    "smol-toml": "^1.9.1"
+  }
+}

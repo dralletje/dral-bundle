@@ -1,0 +1,190 @@
+[
+  {
+    "case": "probe-decorators-legacy",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [
+      "src/index.js: Invalid or unexpected token"
+    ],
+    "specifiersDiffer": [],
+    "extraReached": [],
+    "reachedOnlyByStrip": [],
+    "blankingOk": true,
+    "outputsSameLength": 1,
+    "workersMs": 38.63942799999995,
+    "esbuildMs": 11.068171000000007,
+    "stripMs": 9.074605999999903,
+    "fileRows": [
+      {
+        "file": "src/index.ts",
+        "esbuildMs": 11.068171000000007,
+        "stripMs": 9.074605999999903,
+        "esbuildSpecifiers": [],
+        "stripError": null,
+        "out": "src/index.js",
+        "stripSpecifiers": [],
+        "sameSpecifiers": true,
+        "format": "module-typescript",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 1.0383130000000165,
+          "strip": 1.685188999999923,
+          "parse": 0.396808999999962,
+          "walk": 3.3266459999999825,
+          "map": 1.1947369999999182
+        }
+      }
+    ]
+  },
+  {
+    "case": "probe-decorators-standard",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [
+      "src/index.js: Invalid or unexpected token"
+    ],
+    "specifiersDiffer": [],
+    "extraReached": [],
+    "reachedOnlyByStrip": [],
+    "blankingOk": true,
+    "outputsSameLength": 1,
+    "workersMs": 37.501822000000175,
+    "esbuildMs": 3.8034059999999954,
+    "stripMs": 2.4933869999999843,
+    "fileRows": [
+      {
+        "file": "src/index.ts",
+        "esbuildMs": 3.8034059999999954,
+        "stripMs": 2.4933869999999843,
+        "esbuildSpecifiers": [],
+        "stripError": null,
+        "out": "src/index.js",
+        "stripSpecifiers": [],
+        "sameSpecifiers": true,
+        "format": "module-typescript",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.7652369999998427,
+          "strip": 0.3072469999999612,
+          "parse": 0.14300299999990784,
+          "walk": 0.36706900000012865,
+          "map": 0.24235499999986132
+        }
+      }
+    ]
+  },
+  {
+    "case": "probe-accessor",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [
+      "src/index.js: Unexpected identifier 'value'"
+    ],
+    "specifiersDiffer": [],
+    "extraReached": [],
+    "reachedOnlyByStrip": [],
+    "blankingOk": true,
+    "outputsSameLength": 1,
+    "workersMs": 36.23507399999994,
+    "esbuildMs": 2.7141220000000885,
+    "stripMs": 2.5444380000001274,
+    "fileRows": [
+      {
+        "file": "src/index.ts",
+        "esbuildMs": 2.7141220000000885,
+        "stripMs": 2.5444380000001274,
+        "esbuildSpecifiers": [],
+        "stripError": null,
+        "out": "src/index.js",
+        "stripSpecifiers": [],
+        "sameSpecifiers": true,
+        "format": "module-typescript",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.9517319999999927,
+          "strip": 0.3912089999998898,
+          "parse": 0.15666299999998046,
+          "walk": 0.28467700000010154,
+          "map": 0.1677039999999579
+        }
+      }
+    ]
+  },
+  {
+    "case": "probe-node20-decorators-accessor",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [
+      "src/index.js: Invalid or unexpected token"
+    ],
+    "specifiersDiffer": [],
+    "extraReached": [],
+    "reachedOnlyByStrip": [],
+    "blankingOk": true,
+    "outputsSameLength": 1,
+    "workersMs": 33.76525700000025,
+    "esbuildMs": 2.628150000000005,
+    "stripMs": 2.5437779999997474,
+    "fileRows": [
+      {
+        "file": "src/index.ts",
+        "esbuildMs": 2.628150000000005,
+        "stripMs": 2.5437779999997474,
+        "esbuildSpecifiers": [],
+        "stripError": null,
+        "out": "src/index.js",
+        "stripSpecifiers": [],
+        "sameSpecifiers": true,
+        "format": "module-typescript",
+        "fromLoader": false,
+        "loaderMap": false,
+        "emitted": [],
+        "blank": {
+          "sameLength": true,
+          "nonBlankChanges": 0,
+          "lineBreaksChanged": 0
+        },
+        "outputSameLength": true,
+        "timings": {
+          "hooksLoad": 0.8255989999997837,
+          "strip": 0.25406500000008236,
+          "parse": 0.18799500000022817,
+          "walk": 0.29799599999978454,
+          "map": 0.3067570000002888
+        }
+      }
+    ]
+  }
+]

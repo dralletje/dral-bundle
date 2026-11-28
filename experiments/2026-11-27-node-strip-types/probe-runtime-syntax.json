@@ -1,0 +1,476 @@
+{
+  "n24": {
+    "node": "v24.22.3",
+    "rows": {
+      "type annotation": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "interface/type alias": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "generics": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "as / non-null": {
+        "strippedParses": "ok",
+        "strippedRuns": "ReferenceError: x is not defined",
+        "runAsTs": "ReferenceError: x is not defined"
+      },
+      "satisfies": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "<T>x cast": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: The angle-bracket syntax for type assertions, `<T>expr`, is not supported in type strip mode. Instead, use the 'as' syntax: `expr as T`."
+      },
+      "enum": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode"
+      },
+      "const enum": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode"
+      },
+      "declare enum": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "namespace (value)": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript namespace declaration is not supported in strip-only mode"
+      },
+      "namespace (types only)": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "declare namespace": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "declare module": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "declare global": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "parameter properties": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript parameter property is not supported in strip-only mode"
+      },
+      "import x = require()": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript import equals declaration is not supported in strip-only mode"
+      },
+      "import type x = require()": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import alias (x = NS.y)": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript namespace declaration is not supported in strip-only mode"
+      },
+      "export =": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript export assignment is not supported in strip-only mode"
+      },
+      "export as namespace": {
+        "strippedParses": "SyntaxError: Unexpected token 'export'",
+        "strippedRuns": "SyntaxError: Unexpected token 'export'",
+        "runAsTs": "SyntaxError: Unexpected token 'export'"
+      },
+      "decorators (TC39)": {
+        "strippedParses": "SyntaxError: Invalid or unexpected token",
+        "strippedRuns": "SyntaxError: Invalid or unexpected token",
+        "runAsTs": "SyntaxError: Invalid or unexpected token"
+      },
+      "accessor": {
+        "strippedParses": "SyntaxError: Unexpected identifier 'x'",
+        "strippedRuns": "SyntaxError: Unexpected identifier 'x'",
+        "runAsTs": "SyntaxError: Unexpected identifier 'x'"
+      },
+      "declare field": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "abstract class/member": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "overloads": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "declare function/const": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "this param": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import type": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import { type X }": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import { type X } only": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "export type { }": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "export { type X }": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import { X } (X only a type)": {
+        "strippedParses": "ok",
+        "strippedRuns": "SyntaxError: The requested module './types.js' does not provide an export named 'Config'",
+        "runAsTs": "SyntaxError: The requested module './types.ts' does not provide an export named 'Config'"
+      },
+      "export type alias": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "export default interface": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "unique symbol / keyof / typeof": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "optional call/index sig": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "arrow generic": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "definite assignment let": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "type predicate / asserts": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "shebang": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "\"use client\"": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "JSX in strip": {
+        "runAsTs": "SyntaxError [ERR_INVALID_TYPESCRIPT_SYNTAX]: Expected '>', got 'ident'"
+      },
+      "JSX generic-ambiguous": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "override modifier": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "instantiation expression": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "type args on call": {
+        "strippedParses": "ok",
+        "strippedRuns": "ReferenceError: f is not defined",
+        "runAsTs": "ReferenceError: f is not defined"
+      },
+      "using": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import attributes": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "cjs require in strip": {
+        "strippedParses": "ok",
+        "strippedRuns": "ReferenceError: require is not defined in ES module scope, you can use import instead",
+        "runAsTs": "ReferenceError: require is not defined in ES module scope, you can use import instead"
+      }
+    }
+  },
+  "n26": {
+    "node": "v26.13.1",
+    "rows": {
+      "type annotation": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "interface/type alias": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "generics": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "as / non-null": {
+        "strippedParses": "ok",
+        "strippedRuns": "ReferenceError: x is not defined",
+        "runAsTs": "ReferenceError: x is not defined"
+      },
+      "satisfies": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "<T>x cast": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: The angle-bracket syntax for type assertions, `<T>expr`, is not supported in type strip mode. Instead, use the 'as' syntax: `expr as T`."
+      },
+      "enum": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode"
+      },
+      "const enum": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript enum is not supported in strip-only mode"
+      },
+      "declare enum": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "namespace (value)": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript namespace declaration is not supported in strip-only mode"
+      },
+      "namespace (types only)": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "declare namespace": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "declare module": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "declare global": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "parameter properties": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript parameter property is not supported in strip-only mode"
+      },
+      "import x = require()": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript import equals declaration is not supported in strip-only mode"
+      },
+      "import type x = require()": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import alias (x = NS.y)": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript namespace declaration is not supported in strip-only mode"
+      },
+      "export =": {
+        "runAsTs": "SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript export assignment is not supported in strip-only mode"
+      },
+      "export as namespace": {
+        "strippedParses": "SyntaxError: Unexpected token 'export'",
+        "strippedRuns": "SyntaxError: Unexpected token 'export'",
+        "runAsTs": "SyntaxError: Unexpected token 'export'"
+      },
+      "decorators (TC39)": {
+        "strippedParses": "SyntaxError: Invalid or unexpected token",
+        "strippedRuns": "SyntaxError: Invalid or unexpected token",
+        "runAsTs": "SyntaxError: Invalid or unexpected token"
+      },
+      "accessor": {
+        "strippedParses": "SyntaxError: Unexpected identifier 'x'",
+        "strippedRuns": "SyntaxError: Unexpected identifier 'x'",
+        "runAsTs": "SyntaxError: Unexpected identifier 'x'"
+      },
+      "declare field": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "abstract class/member": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "overloads": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "declare function/const": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "this param": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import type": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import { type X }": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import { type X } only": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "export type { }": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "export { type X }": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import { X } (X only a type)": {
+        "strippedParses": "ok",
+        "strippedRuns": "SyntaxError: The requested module './types.js' does not provide an export named 'Config'",
+        "runAsTs": "SyntaxError: The requested module './types.ts' does not provide an export named 'Config'"
+      },
+      "export type alias": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "export default interface": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "unique symbol / keyof / typeof": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "optional call/index sig": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "arrow generic": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "definite assignment let": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "type predicate / asserts": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "shebang": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "\"use client\"": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "JSX in strip": {
+        "runAsTs": "SyntaxError [ERR_INVALID_TYPESCRIPT_SYNTAX]: Expected '>', got 'ident'"
+      },
+      "JSX generic-ambiguous": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "override modifier": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "instantiation expression": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "type args on call": {
+        "strippedParses": "ok",
+        "strippedRuns": "ReferenceError: f is not defined",
+        "runAsTs": "ReferenceError: f is not defined"
+      },
+      "using": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "import attributes": {
+        "strippedParses": "ok",
+        "strippedRuns": "ok",
+        "runAsTs": "ok"
+      },
+      "cjs require in strip": {
+        "strippedParses": "ok",
+        "strippedRuns": "ReferenceError: require is not defined in ES module scope, you can use import instead",
+        "runAsTs": "ReferenceError: require is not defined in ES module scope, you can use import instead"
+      }
+    }
+  }
+}

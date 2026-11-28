@@ -1,0 +1,273 @@
+[
+  {
+    "case": "probe-enum",
+    "esbError": null,
+    "esbMs": 438,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-const-enum",
+    "esbError": null,
+    "esbMs": 381,
+    "files": 2,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/dir.js",
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-namespace",
+    "esbError": null,
+    "esbMs": 366,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-parameter-properties",
+    "esbError": null,
+    "esbMs": 396,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-class-fields-define",
+    "esbError": null,
+    "esbMs": 454,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-decorators-legacy",
+    "esbError": null,
+    "esbMs": 396,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [
+      "decorate",
+      "decorateParam"
+    ],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-decorators-standard",
+    "esbError": null,
+    "esbMs": 369,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-accessor",
+    "esbError": null,
+    "esbMs": 360,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-using",
+    "esbError": null,
+    "esbMs": 91,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-satisfies-misc",
+    "esbError": null,
+    "esbMs": 370,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-import-equals-require",
+    "esbError": null,
+    "esbMs": 391,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-export-equals",
+    "esbError": null,
+    "esbMs": 388,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-cjs-source",
+    "esbError": null,
+    "esbMs": 374,
+    "files": 2,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js",
+      "src/legacy.cjs"
+    ]
+  },
+  {
+    "case": "probe-mjs-and-jsx-js",
+    "esbError": null,
+    "esbMs": 364,
+    "files": 3,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js",
+      "src/plain.mjs",
+      "src/view.js"
+    ]
+  },
+  {
+    "case": "probe-lowering-node14",
+    "esbError": null,
+    "esbMs": 362,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-node20-decorators-accessor",
+    "esbError": null,
+    "esbMs": 400,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-node20-using",
+    "esbError": null,
+    "esbMs": 96,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": false,
+    "oxcErrors": [],
+    "helpers": [
+      "usingCtx"
+    ],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-jsx-variants",
+    "esbError": null,
+    "esbMs": 389,
+    "files": 1,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js"
+    ]
+  },
+  {
+    "case": "probe-top-level-await-and-dynamic",
+    "esbError": null,
+    "esbMs": 383,
+    "files": 2,
+    "normalizedSame": 0,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js",
+      "src/lazy.js"
+    ]
+  },
+  {
+    "case": "probe-type-only-elision",
+    "esbError": null,
+    "esbMs": 373,
+    "files": 3,
+    "normalizedSame": 1,
+    "runtimeSame": true,
+    "oxcErrors": [],
+    "helpers": [],
+    "differing": [
+      "src/index.js",
+      "src/things.js"
+    ]
+  }
+]

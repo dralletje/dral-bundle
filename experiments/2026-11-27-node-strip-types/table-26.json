@@ -1,0 +1,528 @@
+[
+  {
+    "case": "fixture-all-import-styles",
+    "esbError": null,
+    "files": 6,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 6
+  },
+  {
+    "case": "fixture-basic",
+    "esbError": null,
+    "files": 4,
+    "stripErrors": [
+      "src/cli.tsx: ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension \".tsx\" for src/cli.tsx: Node cannot run it without a loader (ERR_UNKNOWN_FILE_EXTENSION)"
+    ],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 3
+  },
+  {
+    "case": "fixture-complex-exports",
+    "esbError": null,
+    "files": 4,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 4
+  },
+  {
+    "case": "fixture-import-loader",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [
+      "src/index.js: Cannot find module '/home/coder/experiments/node-strip-types/work-v26.13.1/fixture-import-loader/strip/src/greeting.txt' imported from /home/coder/experiments/node-strip-types/work-v26.13.1/fixture-import-loader/strip/src/index.js"
+    ],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "fixture-jsx",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [
+      "src/index.tsx: ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension \".tsx\" for src/index.tsx: Node cannot run it without a loader (ERR_UNKNOWN_FILE_EXTENSION)"
+    ],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 0
+  },
+  {
+    "case": "toml-bin-shebang-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-build-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-circular-deps-0",
+    "esbError": null,
+    "files": 3,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 3
+  },
+  {
+    "case": "toml-conditional-exports-0",
+    "esbError": null,
+    "files": 3,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 3
+  },
+  {
+    "case": "toml-declarations-handwritten-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-declarations-imports-0",
+    "esbError": null,
+    "files": 3,
+    "stripErrors": [
+      "src/badge.tsx: ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension \".tsx\" for src/badge.tsx: Node cannot run it without a loader (ERR_UNKNOWN_FILE_EXTENSION)"
+    ],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-declarations-javascript-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-declarations-javascript-1",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-declarations-javascript-2",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-declarations-tsconfig-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-declarations-tsconfig-1",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-declarations-tsconfig-2",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-default-export-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-dynamic-imports-0",
+    "esbError": null,
+    "files": 4,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 4
+  },
+  {
+    "case": "toml-files-field-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-files-field-1",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-files-field-7",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-files-field-8",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-import-meta-resolve-0",
+    "esbError": null,
+    "files": 5,
+    "stripErrors": [
+      "src/view.tsx: ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension \".tsx\" for src/view.tsx: Node cannot run it without a loader (ERR_UNKNOWN_FILE_EXTENSION)"
+    ],
+    "runtimeSame": false,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 3
+  },
+  {
+    "case": "toml-json-imports-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [
+      "src/index.js: Module \"file:///home/coder/experiments/node-strip-types/work-v26.13.1/toml-json-imports-0/strip/src/config.json\" needs an import attribute of \"type: json\""
+    ],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-namespace-import-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-new-url-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [
+      "src/index.js: Worker is not defined"
+    ],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-new-url-1",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-new-url-2",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-new-url-4",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-new-url-6",
+    "esbError": null,
+    "files": 3,
+    "stripErrors": [
+      "src/thread.tsx: ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension \".tsx\" for src/thread.tsx: Node cannot run it without a loader (ERR_UNKNOWN_FILE_EXTENSION)"
+    ],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-node-builtins-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-node-config-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [
+      "src/index.js: Cannot find module '/home/coder/experiments/node-strip-types/work-v26.13.1/toml-node-config-0/strip/src/greeting.txt' imported from /home/coder/experiments/node-strip-types/work-v26.13.1/toml-node-config-0/strip/src/index.js"
+    ],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-node-config-1",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-node-config-4",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": false,
+    "stripImportErrors": [
+      "src/index.js: Cannot find module '/home/coder/experiments/node-strip-types/work-v26.13.1/toml-node-config-4/strip/src/greeting.txt' imported from /home/coder/experiments/node-strip-types/work-v26.13.1/toml-node-config-4/strip/src/index.js"
+    ],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-package-imports-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-peer-dependencies-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-re-export-all-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-re-export-default-as-named-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-side-effect-import-0",
+    "esbError": null,
+    "files": 2,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 2
+  },
+  {
+    "case": "toml-strips-dev-and-scripts-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-tsconfig-files-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-tsconfig-files-1",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-tsconfig-files-2",
+    "esbError": null,
+    "files": 0,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 0
+  },
+  {
+    "case": "toml-type-only-import-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  },
+  {
+    "case": "toml-use-server-directive-0",
+    "esbError": null,
+    "files": 1,
+    "stripErrors": [],
+    "runtimeSame": true,
+    "stripImportErrors": [],
+    "extraReached": [],
+    "blankingOk": true,
+    "outputsSameLength": 1
+  }
+]
