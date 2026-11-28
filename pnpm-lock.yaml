@@ -195,8 +195,8 @@ importers:
   package-template:
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
+        specifier: ^1.9.0
+        version: 1.9.0
       '@tsconfig/node24':
         specifier: ^24.0.4
         version: 24.0.4
@@ -216,8 +216,8 @@ importers:
   packages/dral-build:
     dependencies:
       '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
+        specifier: ^1.9.0
+        version: 1.9.0
       '@jridgewell/remapping':
         specifier: ^2.3.5
         version: 2.3.5
@@ -272,8 +272,8 @@ importers:
         version: link:../workspace-plan
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
+        specifier: ^1.9.0
+        version: 1.9.0
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2
@@ -294,8 +294,8 @@ importers:
         version: 0.160.0
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
+        specifier: ^1.9.0
+        version: 1.9.0
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2
@@ -324,8 +324,8 @@ importers:
   packages/node-hooks-worker:
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
+        specifier: ^1.9.0
+        version: 1.9.0
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2
@@ -339,8 +339,8 @@ importers:
   packages/package-exports:
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
+        specifier: ^1.9.0
+        version: 1.9.0
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2
@@ -354,8 +354,8 @@ importers:
   packages/package-loaders:
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
+        specifier: ^1.9.0
+        version: 1.9.0
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2
@@ -379,8 +379,8 @@ importers:
         version: 2.8.2
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.8.0
-        version: 1.8.0
+        specifier: ^1.9.0
+        version: 1.9.0
       '@tsconfig/node26':
         specifier: ^26.0.2
         version: 26.0.2
@@ -399,8 +399,8 @@ packages:
   '@dral/toml-tests@5.2.0':
     resolution: {integrity: sha512-kh4BCS3TWx9Zi+VwgFynUy6Ui9jg3vKI5cfH4svaRliDwHHAPN8M0/iMfqal3WxQSreyAs1kkzgxZamrw69T2w==}
 
-  '@dral/tsconfig@1.8.0':
-    resolution: {integrity: sha512-7INKX88oq+JyYUAn9iz5rtGo6ssZ5IVmz7P9bUPY/PfiGRLBZUx/ojddPXbFZhRATV/8zlOJVVBh4drrkTeUMg==}
+  '@dral/tsconfig@1.9.0':
+    resolution: {integrity: sha512-AK3/IqbbvIP9OyNuL+jBeCEJal0OIdQPvMyV+DI4TV1lF7bL/v74ZijxcusHoqNnGfK5SzLYIHJPK/j5UjQw5Q==}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -1066,7 +1066,7 @@ snapshots:
       smol-toml: 1.9.1
       zod: 4.6.7
 
-  '@dral/tsconfig@1.8.0': {}
+  '@dral/tsconfig@1.9.0': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

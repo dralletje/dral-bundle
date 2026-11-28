@@ -3,11 +3,5 @@
     "@dral/tsconfig/modern",
     "@dral/tsconfig/reasonable",
     "@tsconfig/node26/tsconfig.json"
-  ],
-  "compilerOptions": {
-    // tsc never emits our JavaScript (dral-build does, and rewrites .ts to .js
-    // in every import, #incubator/… included), so this check only flags the
-    // explicit .ts in subpath imports
-    "rewriteRelativeImportExtensions": false
-  }
+  ]
 }

@@ -122,17 +122,6 @@ function defaultTsconfig(): string {
   return fileURLToPath(import.meta.resolve("@dral/tsconfig/modern"));
 }
 
-/**
- * What the default adds to modern: JSX (modern leaves it unset, so a .tsx
- * would not compile), and no import rewriting (dral-build emits the
- * JavaScript and rewrites .ts to .js itself, #imports included, which
- * rewriteRelativeImportExtensions would reject).
- */
-const DEFAULT_OPTIONS = {
-  jsx: "react-jsx",
-  rewriteRelativeImportExtensions: false,
-};
-
 /** Where tsc writes the declaration of a source file. */
 function declarationPath(file: string): string {
   return file
@@ -147,7 +136,8 @@ function declarationPath(file: string): string {
  * the project (paths, `${configDir}` and @types lookup resolve as they do for
  * the project itself), and only the options that decide what is written
  * where are overridden. With `tsconfig` null (files without one), it runs at
- * the package root on the default: @dral/tsconfig/modern plus DEFAULT_OPTIONS.
+ * the package root on the default: @dral/tsconfig/modern, as it is (JSX
+ * preserved, its types from each file's @jsxImportSource pragma).
  */
 async function emitDeclarationsFor(
   tscPath: string,
@@ -163,7 +153,6 @@ async function emitDeclarationsFor(
     files: files.map((file) => relative(configDir, join(packageDir, file))),
     include: [],
     compilerOptions: {
-      ...(tsconfig === null ? DEFAULT_OPTIONS : {}),
       // JavaScript sources get inferred declarations too
       allowJs: true,
       noEmit: false,

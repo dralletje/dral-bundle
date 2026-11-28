@@ -47,7 +47,7 @@ A file Node cannot run as it is (a `.txt`, a `.yaml`) that a loader turns into a
 
 ### JSX: `@dral/bundle/jsx-loader`
 
-Transforms only the JSX in `.jsx` and `.tsx` files (automatic runtime, `react/jsx-runtime` unless a `@jsxImportSource` pragma says otherwise) and leaves the TypeScript to be stripped as usual:
+Transforms only the JSX in `.jsx` and `.tsx` files (automatic runtime) and leaves the TypeScript to be stripped as usual:
 
 ```json
 { "nodeOptions": { "import": ["@dral/bundle/jsx-loader"] } }
@@ -56,3 +56,13 @@ Transforms only the JSX in `.jsx` and `.tsx` files (automatic runtime, `react/js
 ```bash
 node --import @dral/bundle/jsx-loader src/main.ts
 ```
+
+Say which JSX a file uses at its top, and the loader and TypeScript both take it from there:
+
+```tsx
+/** @jsxImportSource react */
+
+export const Greeting = ({ name }: { name: string }) => <p>Hello {name}</p>;
+```
+
+`preact`, `hono/jsx` or any other `jsx-runtime` works the same way. A file without the pragma gets `react/jsx-runtime`.

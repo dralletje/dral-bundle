@@ -87,7 +87,7 @@ Each fixture has `input/` (source package), `expected/` (known-good output), and
 
 ## Declarations
 
-Every `.ts`/`.tsx` file is governed by its nearest `tsconfig.json` (its own folder, or the first one above it, never above the package root), so the per-folder `src/tsconfig.json` layout works. A file without one uses the default: `@dral/tsconfig/modern` (resolved from dral-build's own dependencies, so the package being built need not have it), plus `jsx: "react-jsx"` and `rewriteRelativeImportExtensions: false`. JavaScript files get inferred declarations (`allowJs` is always on). tsc runs from the package's own `typescript` when it resolves one, otherwise dral-build's.
+Every `.ts`/`.tsx` file is governed by its nearest `tsconfig.json` (its own folder, or the first one above it, never above the package root), so the per-folder `src/tsconfig.json` layout works. A file without one uses the default: `@dral/tsconfig/modern` (resolved from dral-build's own dependencies, so the package being built need not have it), as it is: JSX preserved, with its types from each file's `/** @jsxImportSource … */` pragma, and no import rewriting. JavaScript files get inferred declarations (`allowJs` is always on). tsc runs from the package's own `typescript` when it resolves one, otherwise dral-build's.
 
 `tsc` runs once per tsconfig, on a temporary `tsconfig.dral-build-<uuid>.json` written next to it (and removed after). That file `extends` the project's tsconfig, lists exactly the discovered files, and overrides only where output goes: `noEmit: false`, `declaration`, `emitDeclarationOnly`, `outDir`/`declarationDir`, `rootDir` (the package), `noEmitOnError: false`, `composite: false`, `incremental: false`.
 

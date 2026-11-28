@@ -5,8 +5,8 @@
  *   { "nodeOptions": { "import": ["@dral/bundle/jsx-loader"] } }
  *
  * .jsx and .tsx files get only their JSX transformed (automatic runtime,
- * `react/jsx-runtime` unless a `@jsxImportSource` pragma says otherwise; see
- * jsx-transform). A .tsx stays TypeScript, answered as `module-typescript`,
+ * from the file's `@jsxImportSource` pragma, `react/jsx-runtime` without
+ * one; see jsx-transform). A .tsx stays TypeScript, answered as `module-typescript`,
  * so Node (or dral-build, or another loader) strips the types afterwards.
  */
 
