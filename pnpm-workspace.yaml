@@ -5,3 +5,14 @@ allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
   - "@dral/tsconfig@1.9.0"
+catalog:
+  "@dral/tsconfig": ^1.9.0
+  "@tsconfig/node26": ^26.0.2
+  "@types/node": ^26.6.11
+  esbuild: ^0.28.2
+  glob: ^14.0.6
+  magic-string: ^0.30.21
+  oxc-parser: ^0.160.0
+  prettier: ^3.8.1
+  typescript: ^7.0.2
+  valibot: ^1.5.0

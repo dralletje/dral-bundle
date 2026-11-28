@@ -1,6 +1,6 @@
 # @dral/build
 
-Compiles a TypeScript package for publishing by writing what Node itself would run: types stripped (with Node's own type stripping), the package's own loaders applied, nothing else. Import paths are rewritten, `.d.ts` files generated, and `package.json` updated, into a ready-to-publish `out/`.
+Compiles a TypeScript package for publishing by writing what Node itself would run: types stripped the way Node strips them (with the `strip-types` package, tested against Node's own), the package's own loaders applied, nothing else. Import paths are rewritten, `.d.ts` files generated, and `package.json` updated, into a ready-to-publish `out/`.
 
 ## Usage
 
@@ -10,20 +10,19 @@ dral-build path/to/package       # compile a specific package
 dral-build --out dist            # custom output directory
 ```
 
-```ts
-import { build } from '@dral/build';
+The output folder is emptied first, so it may not be the package folder or a folder above it.
 
-await build({ packageDir: '/path/to/package', outDir: '/path/to/output' });
+```ts
+import { build } from "@dral/build";
+
+await build({ packageDir: "/path/to/package", outDir: "/path/to/output" });
 ```
 
 `mapSpecifier(specifier, fromFile)` (optional) points bare imports elsewhere: return the specifier to write, or `undefined` to leave it. A mapped import is not followed. dral-bundle uses it to point imports of vendored packages at `vendor/`.
 
 ## What your code must look like
 
-- **Types only, as Node strips them.** `enum`, `namespace` with values, parameter properties, `import x = require()`, `export =` and `<T>x` casts fail the build with Node's error. Decorators and `accessor` fields are left as they are, so they fail when run
-- **`import type` for type-only names**, as in Node: otherwise the output imports a binding that does not exist
-- **JSX, decorators or an older syntax target come from a loader** (see Loaders). `@dral/bundle/jsx-loader` handles JSX
-- **ESM only:** `"type": "module"`; `.cjs`/`.cts` files fail the build
+As for `@dral/bundle`: see [its README](../dral-bundle/README.md#what-your-code-must-look-like).
 
 Output files keep the source's full name: `hello.ts` becomes `hello.ts.js` with `hello.ts.d.ts` next to it, `view.tsx` becomes `view.tsx.js`. Imports are rewritten to match (`./x.ts` to `./x.ts.js`, `#utils/x.ts` to `#utils/x.ts.js`), in the code and the declarations. `.js` and `.mjs` keep their names.
 
@@ -32,7 +31,7 @@ Output files keep the source's full name: `hello.ts` becomes `hello.ts.js` with 
 - What `main`, `module`, `types`, `bin` and `exports` reach, following imports, `import.meta.resolve` and `new URL(…, import.meta.url)`. Plus README, LICENSE and CHANGELOG, and what `files` lists (copied as is; listing a file the build compiles fails)
 - Files that are not code (`.json`, `.css`, …) are copied as they are
 - A `new URL` passed straight to `new Worker`/`new SharedWorker` is compiled like an import; any other `new URL` gets the file as it is, so one pointing at code fails
-- A computed path (`` import(`./locales/${name}.js`) ``) is left alone and not followed
+- A computed path (``import(`./locales/${name}.js`)``) is left alone and not followed
 - Source maps with the source embedded, pointing nowhere outside the output, linked from each `.js` with a `sourceMappingURL` comment
 - Shebangs and `"use client"` are kept; `bin` files get `#!/usr/bin/env node` when they have no shebang, and become executable
 - `package.json` paths rewritten, `types` conditions added to `exports` (and `types` from `main`), `devDependencies`, `scripts` and `files` dropped. `imports` is kept, so `#` imports stay `#` imports

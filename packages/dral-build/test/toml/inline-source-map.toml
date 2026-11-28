@@ -1,6 +1,6 @@
 # A loader's inline source map (base64 JSON after its code) is checked
 # before it is composed into the written map. Its valid case, where the
-# written map composes through it, is in tests/inline-source-map.test.ts:
+# written map composes through it, is in test/inline-source-map.test.ts:
 # TOML cases leave maps out of the comparison.
 
 [[tests]]

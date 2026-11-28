@@ -9,7 +9,7 @@
  * Removed text keeps its newlines, so every line stays on its line.
  */
 
-import { parseSync } from "oxc-parser";
+import { parseSync, Visitor } from "oxc-parser";
 import type {
   JSXAttribute,
   JSXAttributeItem,
@@ -20,7 +20,6 @@ import type {
   JSXElementName,
   JSXFragment,
   JSXMemberExpressionObject,
-  Node,
   StringLiteral,
 } from "oxc-parser";
 import MagicString from "magic-string";
@@ -38,12 +37,18 @@ export interface TransformResult {
   map: SourceMap | null;
 }
 
-export function transformJsx(code: string, filename: string, options: TransformOptions = {}): TransformResult {
+export function transformJsx(
+  code: string,
+  filename: string,
+  options: TransformOptions = {},
+): TransformResult {
   let importSource = options.importSource ?? "react";
   const lang = filename.endsWith(".tsx") ? "tsx" : "jsx";
   const parsed = parseSync(filename, code, { lang, sourceType: "module" });
   if (parsed.errors.length > 0) {
-    throw new SyntaxError(`${filename}: ${parsed.errors.map((error) => error.message).join("; ")}`);
+    throw new SyntaxError(
+      `${filename}: ${parsed.errors.map((error) => error.message).join("; ")}`,
+    );
   }
 
   for (const comment of parsed.comments) {
@@ -64,24 +69,13 @@ export function transformJsx(code: string, filename: string, options: TransformO
     s.overwrite(start, end, lost > 0 ? content + "\n".repeat(lost) : content);
   };
 
-  const visit = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      const items: unknown[] = node;
-      for (const child of items) visit(child);
-      return;
-    }
-    if (node === null || typeof node !== "object") return;
-    for (const [key, child] of Object.entries(node)) {
-      if (key !== "parent") visit(child);
-    }
-    if (isNode(node) && (node.type === "JSXElement" || node.type === "JSXFragment")) rewrite(node);
-  };
-
-  // Children first: inner JSX is already rewritten when its parent is
-  // handled, and the parent only touches ranges outside its children
+  // Called on the way out of the tree: inner JSX is already rewritten when
+  // its parent is, and the parent only touches ranges outside its children
   const rewrite = (node: JSXElement | JSXFragment) => {
-    const opening = node.type === "JSXElement" ? node.openingElement : node.openingFragment;
-    const attributes: JSXAttributeItem[] = node.type === "JSXElement" ? node.openingElement.attributes : [];
+    const opening =
+      node.type === "JSXElement" ? node.openingElement : node.openingFragment;
+    const attributes: JSXAttributeItem[] =
+      node.type === "JSXElement" ? node.openingElement.attributes : [];
 
     // React's rule: a key after a spread cannot be pulled out, so the
     // element falls back to createElement
@@ -125,14 +119,20 @@ export function transformJsx(code: string, filename: string, options: TransformO
           overwrite(child.expression.end, child.end, "");
         }
       } else if (child.type === "JSXSpreadChild") {
-        throw new SyntaxError(`${filename}: spread children are not supported in React`);
+        throw new SyntaxError(
+          `${filename}: spread children are not supported in React`,
+        );
       } else {
         children.push(child);
       }
     }
     for (const child of children.slice(1)) s.appendRight(child.start, ", ");
 
-    const callee = classic ? name("createElement") : children.length > 1 ? name("jsxs") : name("jsx");
+    const callee = classic
+      ? name("createElement")
+      : children.length > 1
+        ? name("jsxs")
+        : name("jsx");
 
     // Opening: `<Tag<T> a="1" {...p} b>` becomes `_jsx(Tag<T>, {a: "1", ...p, b: true, `
     if (node.type === "JSXFragment") {
@@ -143,12 +143,20 @@ export function transformJsx(code: string, filename: string, options: TransformO
       const tagName = element.name;
       const isString =
         tagName.type === "JSXNamespacedName" ||
-        (tagName.type === "JSXIdentifier" && (/^[a-z]/.test(tagName.name) || tagName.name.includes("-")));
+        (tagName.type === "JSXIdentifier" &&
+          (/^[a-z]/.test(tagName.name) || tagName.name.includes("-")));
       if (isString) {
         // A string tag has no type arguments
-        overwrite(tagName.start, tagName.end, `${JSON.stringify(attributeName(tagName))}, {`);
+        overwrite(
+          tagName.start,
+          tagName.end,
+          `${JSON.stringify(attributeName(tagName))}, {`,
+        );
       } else {
-        s.appendLeft(element.typeArguments ? element.typeArguments.end : tagName.end, ", {");
+        s.appendLeft(
+          element.typeArguments ? element.typeArguments.end : tagName.end,
+          ", {",
+        );
       }
 
       for (const attribute of attributes) {
@@ -159,12 +167,18 @@ export function transformJsx(code: string, filename: string, options: TransformO
           continue;
         }
         const key = attributeName(attribute.name);
-        const keyText = /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+        const keyText = /^[A-Za-z_$][\w$]*$/.test(key)
+          ? key
+          : JSON.stringify(key);
         const value = attribute.value;
         if (attribute === keyAttribute && value !== null) {
           overwrite(attribute.start, value.start, "");
           if (value.type === "Literal") {
-            overwrite(value.start, value.end, JSON.stringify(attributeString(value)));
+            overwrite(
+              value.start,
+              value.end,
+              JSON.stringify(attributeString(value)),
+            );
           } else if (value.type === "JSXExpressionContainer") {
             overwrite(value.start, value.expression.start, "");
             overwrite(value.expression.end, value.end, "");
@@ -177,7 +191,11 @@ export function transformJsx(code: string, filename: string, options: TransformO
         } else {
           overwrite(attribute.start, value.start, `${keyText}: `);
           if (value.type === "Literal") {
-            overwrite(value.start, value.end, JSON.stringify(attributeString(value)));
+            overwrite(
+              value.start,
+              value.end,
+              JSON.stringify(attributeString(value)),
+            );
           } else if (value.type === "JSXExpressionContainer") {
             overwrite(value.start, value.expression.start, "");
             overwrite(value.expression.end, value.end, "");
@@ -188,12 +206,17 @@ export function transformJsx(code: string, filename: string, options: TransformO
       }
     }
 
-    const selfClosing = node.type === "JSXElement" && node.openingElement.selfClosing;
+    const selfClosing =
+      node.type === "JSXElement" && node.openingElement.selfClosing;
     // Where `/>` or `>` starts
     const gt = selfClosing ? opening.end - 2 : opening.end - 1;
     if (node.type === "JSXElement") {
       if (classic) {
-        overwrite(gt, opening.end, selfClosing ? "})" : children.length > 0 ? "}, " : "}");
+        overwrite(
+          gt,
+          opening.end,
+          selfClosing ? "})" : children.length > 0 ? "}, " : "}",
+        );
       } else if (selfClosing) {
         overwrite(gt, gt + 1, keyAttribute ? "}, " : "}");
         overwrite(gt + 1, opening.end, ")");
@@ -201,15 +224,23 @@ export function transformJsx(code: string, filename: string, options: TransformO
       } else if (children.length === 0) {
         overwrite(gt, opening.end, "");
       } else {
-        overwrite(gt, opening.end, children.length > 1 ? "children: [" : "children: ");
+        overwrite(
+          gt,
+          opening.end,
+          children.length > 1 ? "children: [" : "children: ",
+        );
       }
     } else if (children.length > 0) {
-      s.appendLeft(opening.end, children.length > 1 ? "children: [" : "children: ");
+      s.appendLeft(
+        opening.end,
+        children.length > 1 ? "children: [" : "children: ",
+      );
     }
 
     // Closing: `</Tag>` becomes `]}, key)` (or `)` for createElement)
     if (!selfClosing) {
-      const closing = node.type === "JSXElement" ? node.closingElement : node.closingFragment;
+      const closing =
+        node.type === "JSXElement" ? node.closingElement : node.closingFragment;
       if (closing !== null) {
         let close = "";
         if (!classic) {
@@ -223,11 +254,16 @@ export function transformJsx(code: string, filename: string, options: TransformO
     }
   };
 
-  visit(parsed.program);
+  new Visitor({
+    "JSXElement:exit": rewrite,
+    "JSXFragment:exit": rewrite,
+  }).visit(parsed.program);
   if (used.size === 0) return { code, map: null };
 
   // One import, on the first line after any hashbang and directives, without a newline
-  const runtime = ["jsx", "jsxs", "Fragment"].filter((runtimeName) => used.has(runtimeName));
+  const runtime = ["jsx", "jsxs", "Fragment"].filter((runtimeName) =>
+    used.has(runtimeName),
+  );
   let header = "";
   if (runtime.length > 0) {
     header += `import { ${runtime.map((runtimeName) => `${runtimeName} as _${runtimeName}`).join(", ")} } from ${JSON.stringify(`${importSource}/jsx-runtime`)}; `;
@@ -237,7 +273,8 @@ export function transformJsx(code: string, filename: string, options: TransformO
   }
   let at = code.startsWith("#!") ? code.indexOf("\n") + 1 : 0;
   for (const statement of parsed.program.body) {
-    if (statement.type === "ExpressionStatement" && statement.directive) at = statement.end;
+    if (statement.type === "ExpressionStatement" && statement.directive)
+      at = statement.end;
     else break;
   }
   if (at > 0 && code[at - 1] !== "\n") header = " " + header;
@@ -245,7 +282,11 @@ export function transformJsx(code: string, filename: string, options: TransformO
 
   return {
     code: s.toString(),
-    map: s.generateMap({ source: filename, includeContent: true, hires: "boundary" }),
+    map: s.generateMap({
+      source: filename,
+      includeContent: true,
+      hires: "boundary",
+    }),
   };
 }
 
@@ -255,13 +296,13 @@ function countNewlines(text: string): number {
   return count;
 }
 
-function isNode(value: unknown): value is Node {
-  return typeof value === "object" && value !== null && "type" in value && typeof value.type === "string";
-}
-
-function attributeName(node: JSXAttributeName | JSXElementName | JSXMemberExpressionObject): string {
-  if (node.type === "JSXNamespacedName") return `${node.namespace.name}:${node.name.name}`;
-  if (node.type === "JSXMemberExpression") return `${attributeName(node.object)}.${node.property.name}`;
+function attributeName(
+  node: JSXAttributeName | JSXElementName | JSXMemberExpressionObject,
+): string {
+  if (node.type === "JSXNamespacedName")
+    return `${node.namespace.name}:${node.name.name}`;
+  if (node.type === "JSXMemberExpression")
+    return `${attributeName(node.object)}.${node.property.name}`;
   return node.name;
 }
 
@@ -270,7 +311,8 @@ function decodeEntities(text: string): string {
     /&(?:#x([0-9a-fA-F]+)|#([0-9]+)|([A-Za-z][A-Za-z0-9]*));/g,
     (all, hex?: string, decimal?: string, named?: string) => {
       if (hex !== undefined) return String.fromCodePoint(parseInt(hex, 16));
-      if (decimal !== undefined) return String.fromCodePoint(parseInt(decimal, 10));
+      if (decimal !== undefined)
+        return String.fromCodePoint(parseInt(decimal, 10));
       return (named !== undefined ? entities.get(named) : undefined) ?? all;
     },
   );
@@ -278,7 +320,9 @@ function decodeEntities(text: string): string {
 
 /** An attribute string: no escapes, entities decoded (the quotes cut off the raw text). */
 function attributeString(literal: StringLiteral): string {
-  return literal.raw === null ? literal.value : decodeEntities(literal.raw.slice(1, -1));
+  return literal.raw === null
+    ? literal.value
+    : decodeEntities(literal.raw.slice(1, -1));
 }
 
 /**

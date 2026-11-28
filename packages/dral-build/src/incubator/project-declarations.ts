@@ -14,10 +14,11 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { basename, dirname, join, relative } from "node:path";
-import { access, readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as v from "valibot";
+import { exists } from "#incubator/exists.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -48,28 +49,25 @@ async function tscOf(packageJsonUrl: string): Promise<string> {
  *    one still gets declarations.
  */
 async function findTsc(packageDir: string): Promise<string> {
+  let fromPackage: string;
   try {
-    const fromPackage = createRequire(join(packageDir, "package.json")).resolve("typescript/package.json");
-    return await tscOf(pathToFileURL(fromPackage).href);
+    fromPackage = createRequire(join(packageDir, "package.json")).resolve(
+      "typescript/package.json",
+    );
   } catch {
     return tscOf(import.meta.resolve("typescript/package.json"));
   }
-}
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
+  return tscOf(pathToFileURL(fromPackage).href);
 }
 
 /**
  * The tsconfig.json nearest to a source file: in its own folder, or the first
  * one above it, without leaving the package.
  */
-async function findNearestTsconfig(packageDir: string, file: string): Promise<string | null> {
+async function findNearestTsconfig(
+  packageDir: string,
+  file: string,
+): Promise<string | null> {
   let dir = dirname(join(packageDir, file));
   while (!relative(packageDir, dir).startsWith("..")) {
     const candidate = join(dir, "tsconfig.json");
@@ -98,7 +96,9 @@ interface Diagnostic {
 function parseDiagnostics(output: string): Diagnostic[] {
   let diagnostics: Diagnostic[] = [];
   for (const line of output.split("\n")) {
-    const file = line.match(/^(?<file>.+?)\(\d+,\d+\): (?:error|warning) TS\d+: /)?.groups?.file;
+    const file = line.match(
+      /^(?<file>.+?)\(\d+,\d+\): (?:error|warning) TS\d+: /,
+    )?.groups?.file;
     let last = diagnostics.at(-1);
     if (file !== undefined) {
       diagnostics.push({ file, text: line });
@@ -132,10 +132,7 @@ function defaultTsconfig(): string {
 
 /** Where tsc writes the declaration of a source file. */
 function declarationPath(file: string): string {
-  return file
-    .replace(/\.mjs$/, ".d.mts")
-    .replace(/\.cjs$/, ".d.cts")
-    .replace(/\.(tsx?|jsx?)$/, ".d.ts");
+  return file.replace(/\.([mc]?)[jt]sx?$/, ".d.$1ts");
 }
 
 /**
@@ -155,13 +152,15 @@ async function emitDeclarationsFor(
   files: string[],
 ): Promise<void> {
   const configDir = tsconfig === null ? packageDir : dirname(tsconfig);
-  const generated = join(configDir, `tsconfig.dral-build-${crypto.randomUUID()}.json`);
+  const generated = join(
+    configDir,
+    `tsconfig.dral-build-${crypto.randomUUID()}.json`,
+  );
   const config = {
     extends: tsconfig === null ? defaultTsconfig() : `./${basename(tsconfig)}`,
     files: files.map((file) => relative(configDir, join(packageDir, file))),
     include: [],
     compilerOptions: {
-      // JavaScript sources get inferred declarations too
       allowJs: true,
       noEmit: false,
       declaration: true,
@@ -169,7 +168,6 @@ async function emitDeclarationsFor(
       outDir,
       declarationDir: outDir,
       rootDir: packageDir,
-      // Type errors must not block the declarations
       noEmitOnError: false,
       composite: false,
       incremental: false,
@@ -187,10 +185,14 @@ async function emitDeclarationsFor(
     };
     try {
       await writeFile(generated, JSON.stringify(config, null, 2), "utf-8");
-      const result = await execFileAsync(process.execPath, [tscPath, "-p", generated, "--pretty", "false"], {
-        cwd: packageDir,
-        maxBuffer: 64 * 1024 * 1024,
-      });
+      const result = await execFileAsync(
+        process.execPath,
+        [tscPath, "-p", generated, "--pretty", "false"],
+        {
+          cwd: packageDir,
+          maxBuffer: 64 * 1024 * 1024,
+        },
+      );
       output = result.stdout;
     } catch (error) {
       // tsc exits non-zero for type errors too; its diagnostics are on stdout
@@ -203,7 +205,10 @@ async function emitDeclarationsFor(
   }
 
   const diagnostics = parseDiagnostics(output);
-  const tsconfigName = tsconfig === null ? "the default config (@dral/tsconfig/modern)" : relative(packageDir, tsconfig);
+  const tsconfigName =
+    tsconfig === null
+      ? "the default config (@dral/tsconfig/modern)"
+      : relative(packageDir, tsconfig);
 
   const fatal = diagnostics.filter(isFatal);
   if (fatal.length > 0) {
@@ -213,8 +218,11 @@ async function emitDeclarationsFor(
   }
   if (failure != null && diagnostics.length === 0) {
     // tsc failed without saying why in diagnostics (crashed, could not start)
-    const message = failure instanceof Error ? failure.message : String(failure);
-    throw new Error(`tsc failed for ${tsconfigName}: ${message}`, { cause: failure });
+    const message =
+      failure instanceof Error ? failure.message : String(failure);
+    throw new Error(`tsc failed for ${tsconfigName}: ${message}`, {
+      cause: failure,
+    });
   }
   if (diagnostics.length > 0) {
     console.warn(
@@ -234,7 +242,7 @@ export async function emitProjectDeclarations(
   files: string[],
 ): Promise<void> {
   const sourceFiles = files.filter(
-    (f) => /\.(tsx?|jsx?|mjs|cjs)$/.test(f) && !/\.d\.[mc]?ts$/.test(f),
+    (f) => /\.[mc]?[jt]sx?$/.test(f) && !/\.d\.[mc]?ts$/.test(f),
   );
 
   if (sourceFiles.length === 0) {
@@ -243,19 +251,22 @@ export async function emitProjectDeclarations(
 
   const tscPath = await findTsc(packageDir);
 
-  // Group the files by the tsconfig that governs them (null: the default,
-  // for files without one)
   let filesByTsconfig = new Map<string | null, string[]>();
   for (const file of sourceFiles) {
     const tsconfig = await findNearestTsconfig(packageDir, file);
-    filesByTsconfig.set(tsconfig, [...(filesByTsconfig.get(tsconfig) ?? []), file]);
+    filesByTsconfig.getOrInsert(tsconfig, []).push(file);
   }
 
   for (const [tsconfig, governedFiles] of filesByTsconfig) {
-    await emitDeclarationsFor(tscPath, packageDir, outDir, tsconfig, governedFiles);
+    await emitDeclarationsFor(
+      tscPath,
+      packageDir,
+      outDir,
+      tsconfig,
+      governedFiles,
+    );
   }
 
-  // Every source file must have its declaration: whoever asked for them will point at them
   let missingDeclarations: string[] = [];
   for (const sourceFile of sourceFiles) {
     const expectedPath = join(outDir, declarationPath(sourceFile));
@@ -265,6 +276,8 @@ export async function emitProjectDeclarations(
   }
 
   if (missingDeclarations.length > 0) {
-    throw new Error(`No declarations were written for: ${missingDeclarations.join(", ")}`);
+    throw new Error(
+      `No declarations were written for: ${missingDeclarations.join(", ")}`,
+    );
   }
 }

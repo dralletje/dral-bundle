@@ -3,9 +3,9 @@
 Transforms only the JSX in a `.jsx` or `.tsx` file, into React's automatic-runtime calls (`_jsx`, `_jsxs`, `_Fragment`), and leaves everything else as it is, TypeScript included. A `.tsx` stays TypeScript, for Node (or another loader) to strip the types afterwards. This is what `@dral/bundle/jsx-loader` uses.
 
 ```ts
-import { transformJsx } from 'jsx-transform';
+import { transformJsx } from "jsx-transform";
 
-const { code, map } = transformJsx(source, '/path/to/view.tsx');
+const { code, map } = transformJsx(source, "/path/to/view.tsx");
 // code: the source with each JSX element rewritten in place; map: a source map (null without JSX)
 ```
 

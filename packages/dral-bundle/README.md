@@ -10,12 +10,15 @@ The output is what Node itself would run: your TypeScript with its types strippe
 npx @dral/bundle [dir] [--out dir]    # dir defaults to ., --out to <dir>/out
 ```
 
-Also `--help` and `--version`. Needs Node 26 or newer.
+Also `--help` and `--version`. Needs Node 26 or newer. The output folder is emptied first, so it may not be the package folder or a folder above it.
 
 ```ts
-import { bundle } from '@dral/bundle';
+import { bundle } from "@dral/bundle";
 
-const { filesCompiled, vendoredPackages } = await bundle({ packageDir: '/path/to/package', outDir: '/path/to/output' });
+const { filesCompiled, vendoredPackages } = await bundle({
+  packageDir: "/path/to/package",
+  outDir: "/path/to/output",
+});
 ```
 
 ## What your code must look like
@@ -31,11 +34,12 @@ Output files keep the source's full name: `hello.ts` becomes `hello.ts.js` with 
 
 - What `main`, `module`, `types`, `bin` and `exports` reach, following imports, `import.meta.resolve` and `new URL(…, import.meta.url)`; plus README, LICENSE, CHANGELOG and whatever `files` lists. Nothing else
 - Files that are not code (`.json`, `.css`, …) as they are. A `new URL` passed straight to `new Worker` is compiled like an import; any other `new URL` gets the file as it is
-- A computed path (`` import(`./locales/${name}.js`) ``) is left alone and not followed: list what it loads in `files`
+- A computed path (``import(`./locales/${name}.js`)``) is left alone and not followed: list what it loads in `files`
 - `.d.ts` files from `tsc`, using each file's nearest `tsconfig.json` (type errors are warnings), and source maps
 - **Private workspace packages** you depend on (`dependencies`, transitively), compiled the same way into `vendor/<name>/`, with your imports of them (`lib`, `lib/greet`) pointing there through their own `exports`. A deep import into one without `exports` fails
-- **Public workspace packages** as `^<version>` dependencies
-- External `dependencies`, `peerDependencies` and `optionalDependencies` of everything bundled, merged to the stricter range; ranges that do not overlap fail. No `workspace:` is left. A private workspace package as a peer or optional dependency fails: it cannot be installed next to the bundle
+- **Public workspace packages** as dependencies, as pnpm publishes them: `workspace:*` as the exact version, `workspace:^` and `workspace:~` as `^<version>` and `~<version>`. What they depend on is theirs, installed from the registry with them
+- `catalog:` dependencies as the range in `pnpm-workspace.yaml`
+- External `dependencies`, `peerDependencies` and `optionalDependencies` of everything bundled, merged to the narrowest range: one range must be within all the others (or, for one that is not semver, the same text), else the bundle fails. No `workspace:` or `catalog:` is left. A private workspace package as a peer or optional dependency fails: it cannot be installed next to the bundle
 
 A failed bundle leaves no output folder.
 

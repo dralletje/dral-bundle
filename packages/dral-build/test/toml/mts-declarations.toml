@@ -1,0 +1,35 @@
+[options]
+declarations = true
+
+[[tests]]
+name = "an .mts entry point gets its declarations"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "mts-declarations-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.mts"
+}
+"""
+"src/index.mts" = """
+export const answer: number = 42;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "mts-declarations-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.mts.js",
+  "types": "src/index.mts.d.ts"
+}
+"""
+"src/index.mts.js" = """
+export const answer         = 42;
+"""
+"src/index.mts.d.ts" = """
+export declare const answer: number;
+"""

@@ -3,9 +3,9 @@
  * schema, so both sides check what arrives instead of trusting it.
  */
 
-import * as v from "valibot"
+import * as v from "valibot";
 
-const Attributes = v.record(v.string(), v.string())
+const Attributes = v.record(v.string(), v.string());
 
 export const HooksSetupSchema = v.variant("kind", [
   v.object({
@@ -19,8 +19,8 @@ export const HooksSetupSchema = v.variant("kind", [
     parentURL: v.string(),
   }),
   v.object({ kind: v.literal("none") }),
-])
-export type HooksSetup = v.InferOutput<typeof HooksSetupSchema>
+]);
+export type HooksSetup = v.InferOutput<typeof HooksSetupSchema>;
 
 export const HooksRequestSchema = v.variant("type", [
   v.object({
@@ -30,26 +30,46 @@ export const HooksRequestSchema = v.variant("type", [
     parentURL: v.optional(v.string()),
     attributes: Attributes,
   }),
-  v.object({ id: v.number(), type: v.literal("load"), url: v.string(), attributes: Attributes }),
-])
-export type HooksRequest = v.InferOutput<typeof HooksRequestSchema>
+  v.object({
+    id: v.number(),
+    type: v.literal("load"),
+    url: v.string(),
+    attributes: Attributes,
+  }),
+]);
+export type HooksRequest = v.InferOutput<typeof HooksRequestSchema>;
 
-const ErrorAnswer = v.object({ ok: v.literal(false), error: v.string(), code: v.optional(v.string()) })
+const ErrorAnswer = v.object({
+  ok: v.literal(false),
+  error: v.string(),
+  code: v.optional(v.string()),
+});
 
 export const ResolveAnswerSchema = v.variant("ok", [
-  v.object({ ok: v.literal(true), url: v.string(), importAttributes: v.optional(Attributes) }),
+  v.object({
+    ok: v.literal(true),
+    url: v.string(),
+    importAttributes: v.optional(Attributes),
+  }),
   ErrorAnswer,
-])
-export type ResolveAnswer = v.InferOutput<typeof ResolveAnswerSchema>
+]);
+export type ResolveAnswer = v.InferOutput<typeof ResolveAnswerSchema>;
 
 export const LoadAnswerSchema = v.variant("ok", [
-  v.object({ ok: v.literal(true), format: v.optional(v.string()), source: v.nullable(v.string()) }),
+  v.object({
+    ok: v.literal(true),
+    format: v.optional(v.string()),
+    source: v.nullable(v.string()),
+  }),
   ErrorAnswer,
-])
-export type LoadAnswer = v.InferOutput<typeof LoadAnswerSchema>
+]);
+export type LoadAnswer = v.InferOutput<typeof LoadAnswerSchema>;
 
 /** What the host first checks of a worker message: ready, or something with an id. */
-export const WorkerMessageSchema = v.union([v.object({ ready: v.literal(true) }), v.looseObject({ id: v.number() })])
+export const WorkerMessageSchema = v.union([
+  v.object({ ready: v.literal(true) }),
+  v.looseObject({ id: v.number() }),
+]);
 
 /** A message with an id, nothing more known: to answer even a request that does not parse. */
-export const IdentifiedSchema = v.looseObject({ id: v.number() })
+export const IdentifiedSchema = v.looseObject({ id: v.number() });

@@ -18,8 +18,9 @@ export function outputNameFor(file: string): string {
 export function declarationNameFor(file: string): string {
   if (/\.d\.[mc]?ts$/.test(file)) return file;
   const output = outputNameFor(file);
-  if (output.endsWith('.mjs')) return output.slice(0, -'.mjs'.length) + '.d.mts';
-  return output.replace(/\.js$/, '.d.ts');
+  if (output.endsWith(".mjs"))
+    return output.slice(0, -".mjs".length) + ".d.mts";
+  return output.replace(/\.js$/, ".d.ts");
 }
 
 /**
@@ -27,7 +28,7 @@ export function declarationNameFor(file: string): string {
  * as Node runs it: `"type": "module"`, import and export.
  */
 export function isCommonJsFile(file: string): boolean {
-  return /\.c[jt]s$/.test(file) && !file.endsWith('.d.cts');
+  return /\.c[jt]s$/.test(file) && !file.endsWith(".d.cts");
 }
 
 /** Code the build compiles (as opposed to copying it as it is). CommonJS counts, to be refused. */
@@ -41,9 +42,9 @@ export function isCodeFile(file: string): boolean {
  * ERR_UNKNOWN_FILE_EXTENSION, as for a .tsx).
  */
 export function defaultFormat(file: string): string | undefined {
-  if (/\.(ts|mts)$/.test(file)) return 'module-typescript';
-  if (/\.(js|mjs)$/.test(file)) return 'module';
-  if (file.endsWith('.json')) return 'json';
-  if (file.endsWith('.wasm')) return 'wasm';
+  if (/\.(ts|mts)$/.test(file)) return "module-typescript";
+  if (/\.(js|mjs)$/.test(file)) return "module";
+  if (file.endsWith(".json")) return "json";
+  if (file.endsWith(".wasm")) return "wasm";
   return undefined;
 }

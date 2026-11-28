@@ -27,7 +27,9 @@ import type {
   TSSatisfiesExpression,
 } from "oxc-parser";
 
-export type TypeScriptSyntaxErrorCode = "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX" | "ERR_INVALID_TYPESCRIPT_SYNTAX";
+export type TypeScriptSyntaxErrorCode =
+  | "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX"
+  | "ERR_INVALID_TYPESCRIPT_SYNTAX";
 
 /** TypeScript that does not parse, or that Node cannot run by stripping types. */
 export class TypeScriptSyntaxError extends Error {
@@ -46,27 +48,57 @@ export class TypeScriptSyntaxError extends Error {
 /** Node's messages for what strip mode refuses. */
 const UNSUPPORTED = {
   enum: "TypeScript enum is not supported in strip-only mode",
-  namespace: "TypeScript namespace declaration is not supported in strip-only mode",
+  namespace:
+    "TypeScript namespace declaration is not supported in strip-only mode",
   moduleKeyword: "`module` keyword is not supported. Use `namespace` instead.",
-  parameterProperty: "TypeScript parameter property is not supported in strip-only mode",
-  importEquals: "TypeScript import equals declaration is not supported in strip-only mode",
-  exportAssignment: "TypeScript export assignment is not supported in strip-only mode",
+  parameterProperty:
+    "TypeScript parameter property is not supported in strip-only mode",
+  importEquals:
+    "TypeScript import equals declaration is not supported in strip-only mode",
+  exportAssignment:
+    "TypeScript export assignment is not supported in strip-only mode",
   typeAssertion:
     "The angle-bracket syntax for type assertions, `<T>expr`, is not supported in type strip mode. Instead, use the 'as' syntax: `expr as T`.",
 };
 
 /** Class member modifiers that only exist in TypeScript. */
-const TYPESCRIPT_MODIFIERS = new Set(["public", "private", "protected", "readonly", "override", "declare", "abstract"]);
+const TYPESCRIPT_MODIFIERS = new Set([
+  "public",
+  "private",
+  "protected",
+  "readonly",
+  "override",
+  "declare",
+  "abstract",
+]);
 
 /** Fields that hold type syntax, blanked as a whole wherever they appear. */
-const TYPE_FIELDS = new Set(["typeAnnotation", "returnType", "typeParameters", "typeArguments", "superTypeArguments", "implements"]);
+const TYPE_FIELDS = new Set([
+  "typeAnnotation",
+  "returnType",
+  "typeParameters",
+  "typeArguments",
+  "superTypeArguments",
+  "implements",
+]);
 
 function isNode(value: unknown): value is Node {
-  return typeof value === "object" && value !== null && "type" in value && typeof value.type === "string" && "start" in value;
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "type" in value &&
+    typeof value.type === "string" &&
+    "start" in value
+  );
 }
 
 function isLineBreak(character: string | undefined): boolean {
-  return character === "\n" || character === "\r" || character === " " || character === " ";
+  return (
+    character === "\n" ||
+    character === "\r" ||
+    character === "\u2028" ||
+    character === "\u2029"
+  );
 }
 
 /**
@@ -78,7 +110,10 @@ function isLineBreak(character: string | undefined): boolean {
  * TypeScript that needs compiling (see the module comment).
  */
 export function stripTypes(code: string): string {
-  const parsed = parseSync("input.ts", code, { lang: "ts", sourceType: "module" });
+  const parsed = parseSync("input.ts", code, {
+    lang: "ts",
+    sourceType: "module",
+  });
   const firstError = parsed.errors[0];
   if (firstError !== undefined) {
     throw new TypeScriptSyntaxError(
@@ -91,9 +126,11 @@ export function stripTypes(code: string): string {
   // One entry per UTF-16 code unit, so offsets from the parser index it
   let output = code.split("");
   let inComment = new Uint8Array(code.length);
-  for (const comment of parsed.comments) inComment.fill(1, comment.start, comment.end);
+  for (const comment of parsed.comments)
+    inComment.fill(1, comment.start, comment.end);
 
-  const isTrivia = (index: number): boolean => inComment[index] === 1 || /\s/.test(output[index] ?? "");
+  const isTrivia = (index: number): boolean =>
+    inComment[index] === 1 || /\s/.test(output[index] ?? "");
 
   /** The first position at or after `from` that is not whitespace or a comment. */
   const skipTrivia = (from: number): number => {
@@ -110,7 +147,8 @@ export function stripTypes(code: string): string {
   };
 
   const hasLineBreak = (from: number, to: number): boolean => {
-    for (let index = from; index < to; index++) if (isLineBreak(code[index])) return true;
+    for (let index = from; index < to; index++)
+      if (isLineBreak(code[index])) return true;
     return false;
   };
 
@@ -123,7 +161,11 @@ export function stripTypes(code: string): string {
   };
 
   const unsupported = (message: string, start: number): TypeScriptSyntaxError =>
-    new TypeScriptSyntaxError("ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX", message, start);
+    new TypeScriptSyntaxError(
+      "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX",
+      message,
+      start,
+    );
 
   /** After a node: the position just past a `,` that follows it, or its end. */
   const throughComma = (end: number): number => {
@@ -149,7 +191,11 @@ export function stripTypes(code: string): string {
 
   /** A namespace with anything but types in it: Node cannot strip that. */
   const isInstantiated = (node: TSModuleDeclaration): boolean =>
-    node.body !== null && node.body.body.some((statement) => statement.type !== "EmptyStatement" && !isTypeOnlyStatement(statement));
+    node.body !== null &&
+    node.body.body.some(
+      (statement) =>
+        statement.type !== "EmptyStatement" && !isTypeOnlyStatement(statement),
+    );
 
   /** A statement that is all types: removed as a whole. */
   const isTypeOnlyStatement = (node: Node): boolean => {
@@ -163,16 +209,26 @@ export function stripTypes(code: string): string {
       case "TSEnumDeclaration":
         return node.declare === true;
       case "TSModuleDeclaration":
-        return node.declare || node.kind === "global" || (node.kind === "namespace" && !isInstantiated(node));
+        return (
+          node.declare ||
+          node.kind === "global" ||
+          (node.kind === "namespace" && !isInstantiated(node))
+        );
       case "ImportDeclaration":
       case "TSImportEqualsDeclaration":
         return node.importKind === "type";
       case "ExportNamedDeclaration":
-        return node.exportKind === "type" || (node.declaration !== null && isTypeOnlyStatement(node.declaration));
+        return (
+          node.exportKind === "type" ||
+          (node.declaration !== null && isTypeOnlyStatement(node.declaration))
+        );
       case "ExportAllDeclaration":
         return node.exportKind === "type";
       case "ExportDefaultDeclaration":
-        return node.declaration.type === "TSInterfaceDeclaration" || node.declaration.type === "TSDeclareFunction";
+        return (
+          node.declaration.type === "TSInterfaceDeclaration" ||
+          node.declaration.type === "TSDeclareFunction"
+        );
       default:
         return false;
     }
@@ -196,53 +252,71 @@ export function stripTypes(code: string): string {
   };
 
   /** `{ type A, B }`: a type-only specifier blanked, with the comma after it (a trailing one too). */
-  const removeTypeSpecifiers = (specifiers: (ImportDeclarationSpecifier | ExportSpecifier)[]): void => {
+  const removeTypeSpecifiers = (
+    specifiers: (ImportDeclarationSpecifier | ExportSpecifier)[],
+  ): void => {
     for (const specifier of specifiers) {
       const typeOnly =
-        (specifier.type === "ImportSpecifier" && specifier.importKind === "type") ||
-        (specifier.type === "ExportSpecifier" && specifier.exportKind === "type");
+        (specifier.type === "ImportSpecifier" &&
+          specifier.importKind === "type") ||
+        (specifier.type === "ExportSpecifier" &&
+          specifier.exportKind === "type");
       if (typeOnly) blank(specifier.start, throughComma(specifier.end));
     }
   };
 
   /** `x as T`, `x satisfies T`: the keyword and the type. */
-  const removeTypeOperator = (node: TSAsExpression | TSSatisfiesExpression): void => {
+  const removeTypeOperator = (
+    node: TSAsExpression | TSSatisfiesExpression,
+  ): void => {
     const keyword = skipTrivia(node.expression.end);
     blank(keyword, node.end);
     // TypeScript ended the statement after the type; JavaScript would go on
     // into a `(`, `[` or template on the next line
     const next = skipTrivia(node.end);
-    if ("([`".includes(code[next] ?? "_") && hasLineBreak(node.end, next)) output[keyword] = ";";
+    if ("([`".includes(code[next] ?? "_") && hasLineBreak(node.end, next))
+      output[keyword] = ";";
   };
 
   /** `abstract class`, `implements A, B`. */
   const stripClass = (node: Class): void => {
     if (node.abstract === true) {
       const keyword = skipTrivia(node.decorators.at(-1)?.end ?? node.start);
-      if (code.startsWith("abstract", keyword)) blank(keyword, keyword + "abstract".length);
+      if (code.startsWith("abstract", keyword))
+        blank(keyword, keyword + "abstract".length);
     }
     const first = node.implements?.[0];
     const last = node.implements?.at(-1);
     if (first !== undefined && last !== undefined) {
       const keywordEnd = skipTriviaBack(first.start) + 1;
       const keywordStart = keywordEnd - "implements".length;
-      if (code.slice(keywordStart, keywordEnd) === "implements") blank(keywordStart, last.end);
+      if (code.slice(keywordStart, keywordEnd) === "implements")
+        blank(keywordStart, last.end);
     }
   };
 
   /** `private readonly x?: T`, `override m?()`: TypeScript's modifiers and the `?` or `!` after the name. */
   const stripMember = (member: ClassElement): void => {
-    if (member.type !== "PropertyDefinition" && member.type !== "MethodDefinition" && member.type !== "AccessorProperty") return;
+    if (
+      member.type !== "PropertyDefinition" &&
+      member.type !== "MethodDefinition" &&
+      member.type !== "AccessorProperty"
+    )
+      return;
 
     // The words between the decorators and the name (or the `[` of a computed name)
-    const nameStart = member.computed ? skipTriviaBack(member.key.start) : member.key.start;
+    const nameStart = member.computed
+      ? skipTriviaBack(member.key.start)
+      : member.key.start;
     let position = member.decorators.at(-1)?.end ?? member.start;
     let firstRemoved: number | null = null;
     let afterRemoved = position;
     while (true) {
       position = skipTrivia(position);
       if (position >= nameStart) break;
-      const word = /^[A-Za-z_$][\w$]*/.exec(code.slice(position, nameStart))?.[0];
+      const word = /^[A-Za-z_$][\w$]*/.exec(
+        code.slice(position, nameStart),
+      )?.[0];
       if (word === undefined) break;
       if (TYPESCRIPT_MODIFIERS.has(word)) {
         blank(position, position + word.length);
@@ -252,26 +326,37 @@ export function stripTypes(code: string): string {
       position += word.length;
     }
     // `private [key]` without `private` could continue the member before it
-    if (firstRemoved !== null && "[*".includes(code[skipTrivia(afterRemoved)] ?? "_")) output[firstRemoved] = ";";
+    if (
+      firstRemoved !== null &&
+      "[*".includes(code[skipTrivia(afterRemoved)] ?? "_")
+    )
+      output[firstRemoved] = ";";
 
     const optional = "optional" in member && member.optional === true;
     const definite = "definite" in member && member.definite === true;
     if (optional || definite) {
       let marker = skipTrivia(member.key.end);
-      if (member.computed && code[marker] === "]") marker = skipTrivia(marker + 1);
-      if (code[marker] === "?" || code[marker] === "!") blank(marker, marker + 1);
+      if (member.computed && code[marker] === "]")
+        marker = skipTrivia(marker + 1);
+      if (code[marker] === "?" || code[marker] === "!")
+        blank(marker, marker + 1);
     }
   };
 
   /** `this: T` parameters and the `?` of optional parameters. */
   const stripParameters = (params: ParamPattern[]): void => {
     params.forEach((param, index) => {
-      if (param.type === "TSParameterProperty") throw unsupported(UNSUPPORTED.parameterProperty, param.start);
+      if (param.type === "TSParameterProperty")
+        throw unsupported(UNSUPPORTED.parameterProperty, param.start);
       if (index === 0 && param.type === "Identifier" && param.name === "this") {
         blank(param.start, throughComma(param.end));
         return;
       }
-      if (param.type === "Identifier" || param.type === "ObjectPattern" || param.type === "ArrayPattern") {
+      if (
+        param.type === "Identifier" ||
+        param.type === "ObjectPattern" ||
+        param.type === "ArrayPattern"
+      ) {
         const marker = skipTriviaBack(param.typeAnnotation?.start ?? param.end);
         if (code[marker] === "?") blank(marker, marker + 1);
       }
@@ -286,7 +371,8 @@ export function stripTypes(code: string): string {
   const keepArrowOnLine = (node: ArrowFunctionExpression): void => {
     if (node.returnType == null) return;
     const close = skipTriviaBack(node.returnType.start);
-    if (code[close] !== ")" || !hasLineBreak(close, node.returnType.end)) return;
+    if (code[close] !== ")" || !hasLineBreak(close, node.returnType.end))
+      return;
     output[close] = " ";
     output[node.returnType.end - 1] = ")";
   };
@@ -313,7 +399,12 @@ export function stripTypes(code: string): string {
       case "TSEnumDeclaration":
         throw unsupported(UNSUPPORTED.enum, node.start);
       case "TSModuleDeclaration":
-        throw unsupported(node.kind === "module" ? UNSUPPORTED.moduleKeyword : UNSUPPORTED.namespace, node.start);
+        throw unsupported(
+          node.kind === "module"
+            ? UNSUPPORTED.moduleKeyword
+            : UNSUPPORTED.namespace,
+          node.start,
+        );
       case "TSImportEqualsDeclaration":
         throw unsupported(UNSUPPORTED.importEquals, node.start);
       case "TSExportAssignment":
@@ -366,7 +457,9 @@ export function stripTypes(code: string): string {
 
       case "VariableDeclarator":
         if (node.definite === true) {
-          const marker = skipTriviaBack(node.id.typeAnnotation?.start ?? node.id.end);
+          const marker = skipTriviaBack(
+            node.id.typeAnnotation?.start ?? node.id.end,
+          );
           if (code[marker] === "!") blank(marker, marker + 1);
         }
         break;

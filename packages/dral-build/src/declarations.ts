@@ -1,21 +1,16 @@
 import { glob } from "glob";
 import type { PackageJson } from "package-json";
 import { dirname, join } from "node:path";
-import { access, copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { emitProjectDeclarations } from "#incubator/project-declarations.ts";
-import { declarationSpecifiers, rewriteDeclarationImports } from "./rewrite-imports.ts";
+import { exists } from "#incubator/exists.ts";
+import {
+  declarationSpecifiers,
+  rewriteDeclarationImports,
+} from "./rewrite-imports.ts";
 import { resolveSpecifier } from "./reach.ts";
 import type { MapSpecifier } from "./index.ts";
 import { declarationNameFor, isCodeFile } from "./output-names.ts";
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Generate the .d.ts files for the build output: tsc with the project's own
@@ -40,16 +35,16 @@ export async function generateDeclarations(
 ): Promise<void> {
   await emitProjectDeclarations(packageDir, outDir, discoveredFiles);
 
-  // tsc names a declaration after its source (hello.ts: hello.d.ts); the
-  // output names it after the compiled file, as TypeScript looks for it
-  // (hello.ts.js: hello.ts.d.ts). That includes files only imported for
-  // their types, which tsc writes declarations for too. A .d.ts the package
-  // has itself (a "types" entry, copied) keeps its name.
+  // tsc writes hello.d.ts for hello.ts; TypeScript looks for hello.ts.d.ts next to hello.ts.js.
+  // A .d.ts the package has itself keeps its name.
   const sourcesFor = new Map([
     [".d.ts", [".ts", ".tsx", ".js", ".jsx"]],
     [".d.mts", [".mts", ".mjs"]],
   ]);
-  for (const fromTsc of await glob("**/*.d.{ts,mts}", { cwd: outDir, posix: true })) {
+  for (const fromTsc of await glob("**/*.d.{ts,mts}", {
+    cwd: outDir,
+    posix: true,
+  })) {
     const extension = /\.d\.[mc]?ts$/.exec(fromTsc)?.[0];
     if (extension === undefined) continue;
     const stem = fromTsc.slice(0, -extension.length);
@@ -57,22 +52,35 @@ export async function generateDeclarations(
     for (const sourceExtension of sourcesFor.get(extension) ?? []) {
       if (!(await exists(join(packageDir, stem + sourceExtension)))) continue;
       const declaration = declarationNameFor(stem + sourceExtension);
-      if (declaration !== fromTsc) await rename(join(outDir, fromTsc), join(outDir, declaration));
+      if (declaration !== fromTsc)
+        await rename(join(outDir, fromTsc), join(outDir, declaration));
       break;
     }
   }
 
   let queue = await glob("**/*.d.{ts,mts,cts}", { cwd: outDir, posix: true });
   let seen = new Set(queue);
-  for (let dtsFile = queue.shift(); dtsFile !== undefined; dtsFile = queue.shift()) {
+  for (
+    let dtsFile = queue.shift();
+    dtsFile !== undefined;
+    dtsFile = queue.shift()
+  ) {
     const dtsPath = join(outDir, dtsFile);
     const content = await readFile(dtsPath, "utf-8");
-    await writeFile(dtsPath, rewriteDeclarationImports(content, dtsFile, mapSpecifier), "utf-8");
+    await writeFile(
+      dtsPath,
+      rewriteDeclarationImports(content, dtsFile, mapSpecifier),
+      "utf-8",
+    );
 
     // Followed as written, before the rewrite: a bare specifier is not a
     // file of this package, also when mapSpecifier made it a relative path
     for (const specifier of declarationSpecifiers(content, dtsFile)) {
-      for (const target of resolveSpecifier(specifier.value, dtsFile, packageJson)) {
+      for (const target of resolveSpecifier(
+        specifier.value,
+        dtsFile,
+        packageJson,
+      )) {
         if (target.startsWith("../")) continue;
 
         // A .d.ts as it is; code by its output's declaration (./x.ts:
@@ -91,7 +99,10 @@ export async function generateDeclarations(
         if (await exists(join(outDir, declaration))) continue;
         if (await exists(join(packageDir, declaration))) {
           await mkdir(dirname(join(outDir, declaration)), { recursive: true });
-          await copyFile(join(packageDir, declaration), join(outDir, declaration));
+          await copyFile(
+            join(packageDir, declaration),
+            join(outDir, declaration),
+          );
           queue.push(declaration);
           continue;
         }

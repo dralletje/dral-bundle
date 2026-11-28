@@ -257,3 +257,100 @@ export const workerUrl = new URL("./worker.ts", import.meta.url);
 "src/worker.ts" = """
 console.log("worker");
 """
+
+[[tests]]
+name = "fails on new URL when the module declares its own URL: a class"
+throws = 'src/index\.ts: declares a URL of its own \(line 1\).*new URL\("\./style\.css"'
+
+[tests.input]
+"package.json" = """
+{ "name": "new-url-shadowed-test", "version": "1.0.0", "type": "module", "main": "src/index.ts" }
+"""
+"src/index.ts" = """
+class URL {}
+export const styleUrl = new URL("./style.css", import.meta.url);
+"""
+"src/style.css" = """
+body { color: red; }
+"""
+
+[[tests]]
+name = "fails on new URL when the module declares its own URL: a destructured const"
+throws = 'src/index\.ts: declares a URL of its own \(line 2\)'
+
+[tests.input]
+"package.json" = """
+{ "name": "new-url-shadowed-test", "version": "1.0.0", "type": "module", "main": "src/index.ts" }
+"""
+"src/index.ts" = """
+export const styleUrl = new URL("./style.css", import.meta.url);
+const { URL } = globalThis;
+"""
+"src/style.css" = """
+body { color: red; }
+"""
+
+[[tests]]
+name = "fails on new URL when the module declares its own URL: a parameter in another function"
+throws = 'src/index\.ts: declares a URL of its own \(line 2\)'
+
+[tests.input]
+"package.json" = """
+{ "name": "new-url-shadowed-test", "version": "1.0.0", "type": "module", "main": "src/index.ts" }
+"""
+"src/index.ts" = """
+export const styleUrl = new URL("./style.css", import.meta.url);
+export function f(URL: unknown) {}
+"""
+"src/style.css" = """
+body { color: red; }
+"""
+
+[[tests]]
+name = "fails on new URL when the module declares its own URL: an import from another package"
+throws = 'src/index\.ts: declares a URL of its own \(line 1\)'
+
+[tests.input]
+"package.json" = """
+{ "name": "new-url-shadowed-test", "version": "1.0.0", "type": "module", "main": "src/index.ts" }
+"""
+"src/index.ts" = """
+import { URL } from "whatwg-url";
+export const styleUrl = new URL("./style.css", import.meta.url);
+"""
+"src/style.css" = """
+body { color: red; }
+"""
+
+[[tests]]
+name = "new URL is followed when URL is imported from node:url, which is the global one"
+
+[tests.input]
+"package.json" = """
+{ "name": "new-url-node-url-test", "version": "1.0.0", "type": "module", "main": "src/index.ts" }
+"""
+"src/index.ts" = """
+import { URL } from "node:url";
+export const styleUrl = new URL("./style.css", import.meta.url);
+"""
+"src/style.css" = """
+body { color: red; }
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "new-url-node-url-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/style.css" = """
+body { color: red; }
+"""
+"src/index.ts.js" = """
+import { URL } from "node:url";
+export const styleUrl = new URL("./style.css", import.meta.url);
+"""

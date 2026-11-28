@@ -1,9 +1,9 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
-import { build } from '../src/index.ts';
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { build } from "../src/index.ts";
 
 /**
  * A loader that puts a line in front of src/index.js and says so in an
@@ -30,42 +30,61 @@ registerHooks({
 `;
 
 describe("a loader's inline source map", () => {
-  it('is composed into the written map, whose sources point at the original file', async () => {
-    const packageDir = await mkdtemp(join(tmpdir(), 'dral-build-inline-map-'));
+  it("is composed into the written map, whose sources point at the original file", async () => {
+    const packageDir = await mkdtemp(join(tmpdir(), "dral-build-inline-map-"));
     const files = new Map([
-      ['package.json', JSON.stringify({ name: 'inline-map-test', version: '1.0.0', type: 'module', main: 'src/index.js' })],
-      ['node.config.json', JSON.stringify({ nodeOptions: { import: ['./loaders/prepend.mjs'] } })],
-      ['loaders/prepend.mjs', loader],
-      ['src/index.js', "import { b } from './b.ts';\nexport const a = b + 1;\n"],
-      ['src/b.ts', 'export const b: number = 1;\n'],
+      [
+        "package.json",
+        JSON.stringify({
+          name: "inline-map-test",
+          version: "1.0.0",
+          type: "module",
+          main: "src/index.js",
+        }),
+      ],
+      [
+        "node.config.json",
+        JSON.stringify({ nodeOptions: { import: ["./loaders/prepend.mjs"] } }),
+      ],
+      ["loaders/prepend.mjs", loader],
+      [
+        "src/index.js",
+        "import { b } from './b.ts';\nexport const a = b + 1;\n",
+      ],
+      ["src/b.ts", "export const b: number = 1;\n"],
     ]);
     for (const [path, content] of files) {
       await mkdir(dirname(join(packageDir, path)), { recursive: true });
       await writeFile(join(packageDir, path), content);
     }
 
-    const outDir = join(packageDir, '__out');
+    const outDir = join(packageDir, "__out");
     try {
       await build({ packageDir, outDir });
 
       assert.equal(
-        await readFile(join(outDir, 'src/index.js'), 'utf-8'),
+        await readFile(join(outDir, "src/index.js"), "utf-8"),
         "// added by the loader\nimport { b } from './b.ts.js';\nexport const a = b + 1;\n//# sourceMappingURL=index.js.map\n",
       );
 
-      const written = await readFile(join(outDir, 'src/index.js.map'), 'utf-8');
+      const written = await readFile(join(outDir, "src/index.js.map"), "utf-8");
       const map = JSON.parse(written);
       assert.equal(map.version, 3);
-      assert.equal(map.file, 'index.js');
+      assert.equal(map.file, "index.js");
       // The loader's file: URL, as a path from the output file
-      assert.deepEqual(map.sources, ['index.js']);
+      assert.deepEqual(map.sources, ["index.js"]);
       assert.deepEqual(map.names, []);
-      assert.deepEqual(map.sourcesContent, ["import { b } from './b.ts';\nexport const a = b + 1;\n"]);
+      assert.deepEqual(map.sourcesContent, [
+        "import { b } from './b.ts';\nexport const a = b + 1;\n",
+      ]);
       // Byte for byte, key order included: what the build writes today
       assert.equal(written, EXPECTED_COMPOSED_MAP);
 
       // Without a loader map, the edits' own map (key order version, file, sources, names, mappings, sourcesContent)
-      assert.equal(await readFile(join(outDir, 'src/b.ts.js.map'), 'utf-8'), EXPECTED_PLAIN_MAP);
+      assert.equal(
+        await readFile(join(outDir, "src/b.ts.js.map"), "utf-8"),
+        EXPECTED_PLAIN_MAP,
+      );
     } finally {
       await rm(packageDir, { recursive: true, force: true });
     }

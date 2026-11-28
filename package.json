@@ -2,7 +2,7 @@
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "typescript": "catalog:"
   },
   "devEngines": {
     "runtime": {

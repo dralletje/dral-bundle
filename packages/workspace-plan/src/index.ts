@@ -1,30 +1,31 @@
-import { readPackageJson } from 'package-json';
-import { findWorkspaceRoot, discoverWorkspaceMembers } from './workspace.ts';
-import type { WorkspaceMember } from './workspace.ts';
-import { resolveWorkspaceDeps } from './resolve-deps.ts';
-import { checkVersionConflicts, mergeExternalDeps } from './version-check.ts';
+import { readPackageJson } from "package-json";
+import { findWorkspaceRoot, readWorkspace } from "./workspace.ts";
+import type { WorkspaceMember } from "./workspace.ts";
+import { publishedDependencies, vendoredPackages } from "./resolve-deps.ts";
+import type { Lister } from "./resolve-deps.ts";
+import { mergeRanges } from "./version-check.ts";
 
-export type { WorkspaceMember } from './workspace.ts';
+export type { WorkspaceMember } from "./workspace.ts";
 
 /**
  * What publishing a package out of a pnpm workspace takes:
- * - standalone: no `workspace:` in its dependencies, peerDependencies or
- *   optionalDependencies; nothing to plan.
+ * - standalone: no `workspace:` or `catalog:` in its dependencies,
+ *   peerDependencies or optionalDependencies; nothing to plan.
  * - workspace: the private workspace packages it reaches (through
  *   `dependencies`, transitively), which go inside the published package,
  *   and the fields the published package.json gets instead of its own:
- *   - dependencies: every external dependency of the package and of the
- *     workspace packages it reaches, merged to the stricter range, plus
- *     public workspace packages as `^<version>`
- *   - peerDependencies, optionalDependencies: those of the package and its
- *     vendored packages, merged the same way; a workspace one must be public
- *     and becomes `^<version>`
+ *   - dependencies: those of the package and its vendored packages, merged
+ *     to the narrowest range, with public workspace packages as pnpm
+ *     publishes them (`workspace:*` the exact version, `workspace:^` as
+ *     `^<version>`) and `catalog:` resolved
+ *   - peerDependencies, optionalDependencies: the same; a workspace one
+ *     must be public
  *   - peerDependenciesMeta: `optional` for a peer every lister marks optional
  */
 export type WorkspacePlan =
-  | { kind: 'standalone' }
+  | { kind: "standalone" }
   | {
-      kind: 'workspace';
+      kind: "workspace";
       workspaceRoot: string;
       vendored: WorkspaceMember[];
       dependencies: Map<string, string>;
@@ -37,109 +38,85 @@ export type WorkspacePlan =
  * Plan the package in `packageDir`. Reads package.json files and
  * pnpm-workspace.yaml; writes nothing.
  *
- * Throws when the package has `workspace:` dependencies but no workspace,
- * is not a member of its workspace, depends on a workspace package that is
- * not there, reaches external dependencies with ranges that do not overlap,
- * depends on a public workspace package without a version, or has a private
- * workspace package as a peer or optional dependency.
+ * Throws when the package needs a workspace but has none, is not a member of
+ * its workspace, depends on a workspace package that is not there, lists a
+ * dependency with ranges no one range satisfies, depends on a public
+ * workspace package without a version, has a private workspace package as a
+ * peer or optional dependency, or uses a catalog entry that does not exist.
  */
-export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> {
+export async function planWorkspace(
+  packageDir: string,
+): Promise<WorkspacePlan> {
   const packageJson = await readPackageJson(packageDir);
 
-  const hasWorkspaceDeps = [
+  const needsWorkspace = [
     ...Object.values(packageJson.dependencies ?? {}),
     ...Object.values(packageJson.peerDependencies ?? {}),
     ...Object.values(packageJson.optionalDependencies ?? {}),
-  ].some((version) => version.startsWith('workspace:'));
-  if (!hasWorkspaceDeps) {
-    return { kind: 'standalone' };
+  ].some(
+    (spec) => spec.startsWith("workspace:") || spec.startsWith("catalog:"),
+  );
+  if (!needsWorkspace) {
+    return { kind: "standalone" };
   }
 
   const workspaceRoot = findWorkspaceRoot(packageDir);
   if (!workspaceRoot) {
     throw new Error(
-      `Package has workspace: dependencies but no pnpm-workspace.yaml was found ` +
-      `in any parent directory of ${packageDir}.`
+      `Package has workspace: or catalog: dependencies but no pnpm-workspace.yaml was found ` +
+        `in any parent directory of ${packageDir}.`,
     );
   }
 
-  const members = await discoverWorkspaceMembers(workspaceRoot);
-  if (packageJson.name === undefined || !members.has(packageJson.name)) {
+  const workspace = await readWorkspace(workspaceRoot);
+  if (
+    packageJson.name === undefined ||
+    !workspace.members.has(packageJson.name)
+  ) {
     throw new Error(
-      `Package "${packageJson.name}" has workspace: dependencies but is not listed as a member of the workspace at ${workspaceRoot}. Add it to pnpm-workspace.yaml.`
+      `Package "${packageJson.name}" has workspace: or catalog: dependencies but is not listed as a member of the workspace at ${workspaceRoot}. Add it to pnpm-workspace.yaml.`,
     );
   }
 
-  const workspaceDeps = resolveWorkspaceDeps(packageJson, members);
-  checkVersionConflicts(packageJson, workspaceDeps, 'dependencies');
+  const vendored = vendoredPackages(packageJson, workspace.members);
+  const inBundle: Lister[] = [
+    { name: packageJson.name, packageJson },
+    ...vendored,
+  ];
+  const plannedField = (
+    field: "dependencies" | "peerDependencies" | "optionalDependencies",
+  ) =>
+    mergeRanges(
+      inBundle.map((lister) => ({
+        name: lister.name,
+        ranges: publishedDependencies(lister, field, workspace),
+      })),
+      field,
+    );
 
-  let plannedDependencies = mergeExternalDeps(packageJson, workspaceDeps, 'dependencies');
-  let vendored: WorkspaceMember[] = [];
-  for (const dep of workspaceDeps) {
-    if (dep.packageJson.private === true) {
-      vendored.push(dep);
-      continue;
-    }
-    const version = dep.packageJson.version;
-    if (!version) {
-      throw new Error(`Workspace dependency "${dep.name}" has no version field`);
-    }
-    plannedDependencies.set(dep.name, `^${version}`);
-  }
-
-  // Peer and optional dependencies of what ends up in the bundle: the
-  // package and its vendored packages. A workspace one must be public (it is
-  // installed next to the bundle, not inside it) and becomes ^<version>.
-  const inBundle = [{ dir: packageDir, packageJson }, ...vendored];
-  let planned: Record<'peerDependencies' | 'optionalDependencies', Map<string, string>> = {
-    peerDependencies: new Map(),
-    optionalDependencies: new Map(),
-  };
-  for (const field of ['peerDependencies', 'optionalDependencies'] as const) {
-    checkVersionConflicts(packageJson, vendored, field);
-    planned[field] = mergeExternalDeps(packageJson, vendored, field);
-
-    for (const listedBy of inBundle) {
-      for (const [name, version] of Object.entries(listedBy.packageJson[field] ?? {})) {
-        if (!version.startsWith('workspace:')) continue;
-        const member = members.get(name);
-        if (!member) {
-          throw new Error(
-            `Workspace dependency "${name}" in ${field} of "${listedBy.packageJson.name}" not found in workspace members. ` +
-            `Available members: ${[...members.keys()].join(', ')}`
-          );
-        }
-        if (member.packageJson.private === true) {
-          throw new Error(
-            `"${listedBy.packageJson.name}" has private workspace package "${name}" in ${field}: ` +
-            `it would have to be installed next to the bundle, and a private package cannot be. Make "${name}" public, or move it to dependencies to bundle it`
-          );
-        }
-        if (!member.packageJson.version) {
-          throw new Error(`Workspace dependency "${name}" has no version field`);
-        }
-        planned[field].set(name, `^${member.packageJson.version}`);
-      }
-    }
-  }
-
-  // A peer is optional in the bundle only when everything that lists it says so
+  const peerDependencies = plannedField("peerDependencies");
   let peerDependenciesMeta = new Map<string, { optional: true }>();
-  for (const name of planned.peerDependencies.keys()) {
-    const listers = inBundle.filter((member) => Object.hasOwn(member.packageJson.peerDependencies ?? {}, name));
-    const allOptional = listers.every((member) => member.packageJson.peerDependenciesMeta?.[name]?.optional === true);
-    if (allOptional) {
+  for (const name of peerDependencies.keys()) {
+    const listers = inBundle.filter((lister) =>
+      Object.hasOwn(lister.packageJson.peerDependencies ?? {}, name),
+    );
+    if (
+      listers.every(
+        (lister) =>
+          lister.packageJson.peerDependenciesMeta?.[name]?.optional === true,
+      )
+    ) {
       peerDependenciesMeta.set(name, { optional: true });
     }
   }
 
   return {
-    kind: 'workspace',
+    kind: "workspace",
     workspaceRoot,
     vendored,
-    dependencies: plannedDependencies,
-    peerDependencies: planned.peerDependencies,
+    dependencies: plannedField("dependencies"),
+    peerDependencies,
     peerDependenciesMeta,
-    optionalDependencies: planned.optionalDependencies,
+    optionalDependencies: plannedField("optionalDependencies"),
   };
 }

@@ -16,11 +16,10 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@dral/tsconfig": "^1.9.0",
-    "@tsconfig/node24": "^24.0.4",
-    "@types/node": "^26.6.11",
-    "prettier": "^3.5.3",
-    "typescript": "^7.0.2",
-    "@tsconfig/node26": "^26.0.2"
+    "@dral/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "@tsconfig/node26": "catalog:"
   }
 }

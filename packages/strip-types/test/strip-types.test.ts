@@ -11,7 +11,12 @@ function node(code: string): string | { code: string; message: string } {
   try {
     return stripTypeScriptTypes(code, { mode: "strip" });
   } catch (error) {
-    if (!(error instanceof Error) || !("code" in error) || typeof error.code !== "string") throw error;
+    if (
+      !(error instanceof Error) ||
+      !("code" in error) ||
+      typeof error.code !== "string"
+    )
+      throw error;
     return { code: error.code, message: error.message };
   }
 }
@@ -119,8 +124,14 @@ const SAME_AS_NODE = [
 /** Where this module differs from Node on purpose: a `;` Node leaves out, so the code keeps its meaning, and plain spaces. */
 const SAFER_THAN_NODE: [code: string, expected: string][] = [
   // Node would join `x = 1` with `[k]() {}` into `x = 1[k]()`
-  ["class A { x = 1\ndeclare y: 1\n[k]() {} }", "class A { x = 1\n;           \n[k]() {} }"],
-  ["class A { x = 1\ndeclare y: 1\n*g() {} }", "class A { x = 1\n;           \n*g() {} }"],
+  [
+    "class A { x = 1\ndeclare y: 1\n[k]() {} }",
+    "class A { x = 1\n;           \n[k]() {} }",
+  ],
+  [
+    "class A { x = 1\ndeclare y: 1\n*g() {} }",
+    "class A { x = 1\n;           \n*g() {} }",
+  ],
   // Node would make `b (c)` a call
   ["let a = b\ninterface I {}  (c)", "let a = b\n;               (c)"],
   // Node writes other characters than spaces for some non-ASCII ones
@@ -141,24 +152,34 @@ describe("stripTypes", () => {
   }
 
   it("keeps every character's position", () => {
-    const code = "const greet = (name: string): string => `hi ${name as string}`;\nexport { greet };\n";
+    const code =
+      "const greet = (name: string): string => `hi ${name as string}`;\nexport { greet };\n";
     const stripped = stripTypes(code);
     assert.equal(stripped.length, code.length);
     assert.equal(stripped.indexOf("export"), code.indexOf("export"));
   });
 
   it("throws ERR_INVALID_TYPESCRIPT_SYNTAX for code that does not parse", () => {
-    assert.throws(() => stripTypes("let x: = 1"), { name: "TypeScriptSyntaxError", code: "ERR_INVALID_TYPESCRIPT_SYNTAX" });
+    assert.throws(() => stripTypes("let x: = 1"), {
+      name: "TypeScriptSyntaxError",
+      code: "ERR_INVALID_TYPESCRIPT_SYNTAX",
+    });
   });
 
   it("says where refused syntax starts", () => {
-    assert.throws(() => stripTypes("let x = 1;\nenum E { A }"), { code: "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX", start: 11 });
+    assert.throws(() => stripTypes("let x = 1;\nenum E { A }"), {
+      code: "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX",
+      start: 11,
+    });
   });
 });
 
 describe("stripTypes on this repository's TypeScript", () => {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
-  const files = globSync("**/*.{ts,mts}", { cwd: root, exclude: (path) => /(^|\/)(node_modules|\.git)(\/|$)/.test(path) });
+  const files = globSync("**/*.{ts,mts}", {
+    cwd: root,
+    exclude: (path) => /(^|\/)(node_modules|\.git)(\/|$)/.test(path),
+  });
   assert.ok(files.length > 100, `found only ${files.length} files`);
 
   for (const file of files) {
@@ -166,9 +187,15 @@ describe("stripTypes on this repository's TypeScript", () => {
       const code = readFileSync(join(root, file), "utf-8");
       const expected = node(code);
       const actual = ours(code);
-      if (typeof expected === "object" && expected.code === "ERR_INVALID_TYPESCRIPT_SYNTAX") {
+      if (
+        typeof expected === "object" &&
+        expected.code === "ERR_INVALID_TYPESCRIPT_SYNTAX"
+      ) {
         // Each parser words its syntax errors its own way
-        assert.equal(typeof actual === "object" ? actual.code : actual, expected.code);
+        assert.equal(
+          typeof actual === "object" ? actual.code : actual,
+          expected.code,
+        );
       } else {
         assert.deepEqual(actual, expected);
       }

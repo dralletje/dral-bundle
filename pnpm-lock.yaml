@@ -181,6 +181,39 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@dral/tsconfig':
+      specifier: ^1.9.0
+      version: 1.9.0
+    '@tsconfig/node26':
+      specifier: ^26.0.2
+      version: 26.0.2
+    '@types/node':
+      specifier: ^26.6.11
+      version: 26.6.11
+    esbuild:
+      specifier: ^0.28.2
+      version: 0.28.2
+    glob:
+      specifier: ^14.0.6
+      version: 14.0.6
+    magic-string:
+      specifier: ^0.30.21
+      version: 0.30.21
+    oxc-parser:
+      specifier: ^0.160.0
+      version: 0.160.0
+    prettier:
+      specifier: ^3.8.1
+      version: 3.8.1
+    typescript:
+      specifier: ^7.0.2
+      version: 7.0.2
+    valibot:
+      specifier: ^1.5.0
+      version: 1.5.0
+
 importers:
 
   .:
@@ -189,50 +222,68 @@ importers:
         specifier: runtime:^26
         version: runtime:26.13.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   package-template:
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
-      '@tsconfig/node24':
-        specifier: ^24.0.4
-        version: 24.0.4
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
       prettier:
-        specifier: ^3.5.3
+        specifier: 'catalog:'
         version: 3.8.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  packages/directory-snapshot:
+    devDependencies:
+      '@dral/tsconfig':
+        specifier: 'catalog:'
+        version: 1.9.0
+      '@tsconfig/node26':
+        specifier: 'catalog:'
+        version: 26.0.2
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
+      typescript:
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/dral-build:
     dependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@jridgewell/remapping':
         specifier: ^2.3.5
         version: 2.3.5
       glob:
-        specifier: ^14.0.6
+        specifier: 'catalog:'
         version: 14.0.6
       magic-string:
-        specifier: ^0.30.21
+        specifier: 'catalog:'
         version: 0.30.21
       node-hooks-worker:
         specifier: workspace:*
         version: link:../node-hooks-worker
       oxc-parser:
-        specifier: ^0.160.0
+        specifier: 'catalog:'
         version: 0.160.0
+      package-exports:
+        specifier: workspace:*
+        version: link:../package-exports
       package-json:
         specifier: workspace:*
         version: link:../package-json
@@ -243,26 +294,29 @@ importers:
         specifier: workspace:*
         version: link:../strip-types
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       valibot:
-        specifier: ^1.5.0
+        specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
     devDependencies:
       '@dral/toml-tests':
         specifier: ^5.2.0
         version: 5.2.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
+      directory-snapshot:
+        specifier: workspace:*
+        version: link:../directory-snapshot
       esbuild:
-        specifier: ^0.28.2
+        specifier: 'catalog:'
         version: 0.28.2
       prettier:
-        specifier: ^3.8.1
+        specifier: 'catalog:'
         version: 3.8.1
 
   packages/dral-bundle:
@@ -284,35 +338,41 @@ importers:
         version: link:../workspace-plan
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
+      directory-snapshot:
+        specifier: workspace:*
+        version: link:../directory-snapshot
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/jsx-transform:
     dependencies:
       magic-string:
-        specifier: ^0.30.21
+        specifier: 'catalog:'
         version: 0.30.21
       oxc-parser:
-        specifier: ^0.160.0
+        specifier: 'catalog:'
         version: 0.160.0
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
       '@types/react':
         specifier: ^19.0.0
@@ -321,8 +381,11 @@ importers:
         specifier: ^19.0.0
         version: 19.3.0(@types/react@19.3.3)
       esbuild:
-        specifier: ^0.28.2
+        specifier: 'catalog:'
         version: 0.28.2
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -330,26 +393,29 @@ importers:
         specifier: ^19.0.0
         version: 19.3.1(react@19.3.1)
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/node-hooks-worker:
     dependencies:
       valibot:
-        specifier: ^1.5.0
+        specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/package-exports:
@@ -359,78 +425,91 @@ importers:
         version: link:../package-json
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/package-json:
     dependencies:
       valibot:
-        specifier: ^1.5.0
+        specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
       prettier:
-        specifier: ^3.5.3
+        specifier: 'catalog:'
         version: 3.8.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/package-loaders:
+    dependencies:
+      package-json:
+        specifier: workspace:*
+        version: link:../package-json
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/strip-types:
     dependencies:
       oxc-parser:
-        specifier: ^0.160.0
+        specifier: 'catalog:'
         version: 0.160.0
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/workspace-plan:
     dependencies:
       glob:
-        specifier: ^14.0.6
+        specifier: 'catalog:'
         version: 14.0.6
       package-json:
         specifier: workspace:*
@@ -439,26 +518,29 @@ importers:
         specifier: ^7.7.2
         version: 7.7.4
       valibot:
-        specifier: ^1.5.0
+        specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
       yaml:
         specifier: ^2.7.1
         version: 2.8.2
     devDependencies:
       '@dral/tsconfig':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0
       '@tsconfig/node26':
-        specifier: ^26.0.2
+        specifier: 'catalog:'
         version: 26.0.2
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.11
       '@types/semver':
         specifier: ^7.7.0
         version: 7.7.1
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
 packages:
@@ -768,9 +850,6 @@ packages:
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
-
-  '@tsconfig/node24@24.0.4':
-    resolution: {integrity: sha512-2A933l5P5oCbv6qSxHs7ckKwobs8BDAe9SJ/Xr2Hy+nDlwmLE1GhFh/g/vXGRZWgxBg9nX/5piDtHR9Dkw/XuA==}
 
   '@tsconfig/node26@26.0.2':
     resolution: {integrity: sha512-RIBSoNGQxUQ8r4hSrEzS6TrUneoKaCuX6BjL4zF3wqttGq2w06zCea4d8P1gRvM/HZyDT1FQJ8trZSyy/63oMg==}
@@ -1300,8 +1379,6 @@ snapshots:
     optional: true
 
   '@oxc-project/types@0.160.0': {}
-
-  '@tsconfig/node24@24.0.4': {}
 
   '@tsconfig/node26@26.0.2': {}
 

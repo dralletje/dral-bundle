@@ -1,12 +1,17 @@
-import { readFile } from 'node:fs/promises';
-import { join, posix, relative, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startHooksWorker } from 'node-hooks-worker';
-import type { LoadAnswer } from 'node-hooks-worker';
-import { defaultFormat } from './output-names.ts';
+import { readFile } from "node:fs/promises";
+import { join, posix, relative, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { startHooksWorker } from "node-hooks-worker";
+import type { LoadAnswer } from "node-hooks-worker";
+import { defaultFormat } from "./output-names.ts";
 
 export type Loaded =
-  | { ok: true; format: string | undefined; source: string; fromLoader: boolean }
+  | {
+      ok: true;
+      format: string | undefined;
+      source: string;
+      fromLoader: boolean;
+    }
   | { ok: false; error: string; code?: string };
 
 /**
@@ -22,14 +27,21 @@ export interface Loading {
    * loader turns it into with these import attributes, or null when no
    * loader does.
    */
-  loaderModule(file: string, attributes: Map<string, string>): Promise<{ format: string; source: string } | null>;
+  loaderModule(
+    file: string,
+    attributes: Map<string, string>,
+  ): Promise<{ format: string; source: string } | null>;
   /**
    * A relative import as the loaders resolve it: the package file they point
    * it at instead of the one it names (null when they leave it alone), and
    * the import attributes Node keeps the module under, which a resolve hook
    * may change (only `type` matters to the build).
    */
-  resolve(specifier: string, fromFile: string, attributes: Map<string, string>): Promise<{ target: string | null; attributes: Map<string, string> }>;
+  resolve(
+    specifier: string,
+    fromFile: string,
+    attributes: Map<string, string>,
+  ): Promise<{ target: string | null; attributes: Map<string, string> }>;
   close(): Promise<void>;
   /** The same as close(), for `await using`. */
   [Symbol.asyncDispose](): Promise<void>;
@@ -45,10 +57,15 @@ export function plainLoading(packageDir: string): Loading {
         return {
           ok: false,
           error: `Unknown file extension "${posix.extname(file)}" for ${file}`,
-          code: 'ERR_UNKNOWN_FILE_EXTENSION',
+          code: "ERR_UNKNOWN_FILE_EXTENSION",
         };
       }
-      return { ok: true, format, source: await readFile(join(packageDir, file), 'utf-8'), fromLoader: false };
+      return {
+        ok: true,
+        format,
+        source: await readFile(join(packageDir, file), "utf-8"),
+        fromLoader: false,
+      };
     },
     async loaderModule() {
       return null;
@@ -65,37 +82,67 @@ function sameAnswer(a: LoadAnswer, b: LoadAnswer): boolean {
   return a.ok && b.ok && a.format === b.format && a.source === b.source;
 }
 
-const moduleFormats = new Set(['module', 'commonjs', 'module-typescript', 'commonjs-typescript']);
+const moduleFormats = new Set([
+  "module",
+  "commonjs",
+  "module-typescript",
+  "commonjs-typescript",
+]);
 
 /**
  * With loaders: two workers (see node-hooks-worker), one with the package's
  * loaders installed and one as plain Node, so the build can tell what the
  * loaders change.
  */
-export async function hooksLoading(packageDir: string, specifiers: string[]): Promise<Loading> {
+export async function hooksLoading(
+  packageDir: string,
+  specifiers: string[],
+): Promise<Loading> {
   let [hooked, plain] = await Promise.all([
-    startHooksWorker({ kind: 'import', specifiers, parentURL: pathToFileURL(packageDir + sep).href }),
-    startHooksWorker({ kind: 'none' }),
+    startHooksWorker({
+      kind: "import",
+      specifiers,
+      parentURL: pathToFileURL(packageDir + sep).href,
+    }),
+    startHooksWorker({ kind: "none" }),
   ]);
   const urlOf = (file: string) => pathToFileURL(join(packageDir, file)).href;
 
   return {
     hasLoaders: true,
     async load(file, attributes) {
-      // The worker takes import attributes as a plain object: a message
-      const answer = await hooked.load(urlOf(file), Object.fromEntries(attributes));
+      const url = urlOf(file);
+      const requested = Object.fromEntries(attributes);
+      const [answer, plainAnswer] = await Promise.all([
+        hooked.load(url, requested),
+        plain.load(url, requested),
+      ]);
       if (!answer.ok) return answer;
-      const onDisk = await readFile(join(packageDir, file), 'utf-8');
       // A null source (CommonJS under register()) means Node reads the file itself
-      const source = answer.source ?? onDisk;
-      return { ok: true, format: answer.format, source, fromLoader: source !== onDisk };
+      const source =
+        answer.source ?? (await readFile(join(packageDir, file), "utf-8"));
+      return {
+        ok: true,
+        format: answer.format,
+        source,
+        fromLoader: !sameAnswer(answer, plainAnswer),
+      };
     },
     async loaderModule(file, attributes) {
       const url = urlOf(file);
       const requested = Object.fromEntries(attributes);
-      const [hookedAnswer, plainAnswer] = await Promise.all([hooked.load(url, requested), plain.load(url, requested)]);
-      if (!hookedAnswer.ok || sameAnswer(hookedAnswer, plainAnswer)) return null;
-      if (hookedAnswer.format == null || !moduleFormats.has(hookedAnswer.format) || hookedAnswer.source == null) return null;
+      const [hookedAnswer, plainAnswer] = await Promise.all([
+        hooked.load(url, requested),
+        plain.load(url, requested),
+      ]);
+      if (!hookedAnswer.ok || sameAnswer(hookedAnswer, plainAnswer))
+        return null;
+      if (
+        hookedAnswer.format == null ||
+        !moduleFormats.has(hookedAnswer.format) ||
+        hookedAnswer.source == null
+      )
+        return null;
       return { format: hookedAnswer.format, source: hookedAnswer.source };
     },
     async resolve(specifier, fromFile, attributes) {
@@ -105,24 +152,38 @@ export async function hooksLoading(packageDir: string, specifiers: string[]): Pr
         hooked.resolve(specifier, parentURL, requested),
         plain.resolve(specifier, parentURL, requested),
       ]);
-      // Neither can resolve it: the build reports the missing file itself
+      // When neither can resolve it, the build reports the missing file itself
       if (!hookedAnswer.ok) {
         if (!plainAnswer.ok) return { target: null, attributes };
-        throw new Error(`${fromFile}: a loader fails to resolve "${specifier}": ${hookedAnswer.error}`);
+        throw new Error(
+          `${fromFile}: a loader fails to resolve "${specifier}": ${hookedAnswer.error}`,
+        );
       }
-      const resolvedAttributes = hookedAnswer.importAttributes === undefined ? attributes : new Map(Object.entries(hookedAnswer.importAttributes));
-      if (plainAnswer.ok && hookedAnswer.url === plainAnswer.url) return { target: null, attributes: resolvedAttributes };
+      const resolvedAttributes =
+        hookedAnswer.importAttributes === undefined
+          ? attributes
+          : new Map(Object.entries(hookedAnswer.importAttributes));
+      if (plainAnswer.ok && hookedAnswer.url === plainAnswer.url)
+        return { target: null, attributes: resolvedAttributes };
 
       const url = new URL(hookedAnswer.url);
-      if (url.protocol !== 'file:') {
-        throw new Error(`${fromFile}: a loader resolves "${specifier}" to ${url.href}, which is not a file: not supported yet`);
+      if (url.protocol !== "file:") {
+        throw new Error(
+          `${fromFile}: a loader resolves "${specifier}" to ${url.href}, which is not a file: not supported yet`,
+        );
       }
-      if (url.search !== '' || url.hash !== '') {
-        throw new Error(`${fromFile}: a loader resolves "${specifier}" to ${url.href}, with a query or fragment: not supported yet`);
+      if (url.search !== "" || url.hash !== "") {
+        throw new Error(
+          `${fromFile}: a loader resolves "${specifier}" to ${url.href}, with a query or fragment: not supported yet`,
+        );
       }
-      const target = relative(packageDir, fileURLToPath(url)).split(sep).join(posix.sep);
-      if (target.startsWith('../')) {
-        throw new Error(`${fromFile}: a loader resolves "${specifier}" to ${target}, which is outside the package`);
+      const target = relative(packageDir, fileURLToPath(url))
+        .split(sep)
+        .join(posix.sep);
+      if (target.startsWith("../")) {
+        throw new Error(
+          `${fromFile}: a loader resolves "${specifier}" to ${target}, which is outside the package`,
+        );
       }
       return { target, attributes: resolvedAttributes };
     },
@@ -130,7 +191,10 @@ export async function hooksLoading(packageDir: string, specifiers: string[]): Pr
       await Promise.all([hooked.close(), plain.close()]);
     },
     async [Symbol.asyncDispose]() {
-      await Promise.all([hooked[Symbol.asyncDispose](), plain[Symbol.asyncDispose]()]);
+      await Promise.all([
+        hooked[Symbol.asyncDispose](),
+        plain[Symbol.asyncDispose](),
+      ]);
     },
   };
 }

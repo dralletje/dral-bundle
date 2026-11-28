@@ -8,15 +8,18 @@
   },
   "scripts": {
     "test": "node --test 'test/**/*.test.ts'",
-    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json"
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
-    "valibot": "^1.5.0"
+    "valibot": "catalog:"
   },
   "devDependencies": {
-    "@dral/tsconfig": "^1.9.0",
-    "@tsconfig/node26": "^26.0.2",
-    "@types/node": "^26.6.11",
-    "typescript": "^7.0.2"
+    "@dral/tsconfig": "catalog:",
+    "@tsconfig/node26": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "prettier": "catalog:"
   }
 }

@@ -1,112 +1,57 @@
-import semver from 'semver';
-import type { PackageJson } from 'package-json';
-import type { WorkspaceMember } from './workspace.ts';
+import semver from "semver";
 
-export type DependencyField = 'dependencies' | 'peerDependencies' | 'optionalDependencies';
-
-/** The dependencies in one field of a package.json that are not `workspace:` ones. */
-function getExternalDeps(pkgJson: PackageJson, field: DependencyField): Map<string, string> {
-  let externalDeps = new Map<string, string>();
-  for (const [depName, depVersion] of Object.entries(pkgJson[field] ?? {})) {
-    if (!depVersion.startsWith('workspace:')) {
-      externalDeps.set(depName, depVersion);
-    }
-  }
-  return externalDeps;
-}
-
-/** Whether two semver ranges overlap; a range semver cannot parse overlaps nothing. */
-function areRangesCompatible(range1: string, range2: string): boolean {
+/** Two ranges as one: the same text, or the one that is a subset of the other; null when neither. */
+function narrowerRange(range1: string, range2: string): string | null {
+  if (range1 === range2) return range1;
   try {
-    return semver.intersects(range1, range2);
+    if (semver.subset(range1, range2)) return range1;
+    if (semver.subset(range2, range1)) return range2;
   } catch {
-    return false;
+    // A range semver cannot read only merges with the same text
   }
+  return null;
 }
 
 /**
- * The narrower of two compatible semver ranges: the one that is a subset of
- * the other, else (neither is, or semver cannot compare them) range1.
+ * The dependencies of several packages (`field` of each) as one map: for a
+ * dependency listed more than once, the range that is a subset of every
+ * other. Sorted by name, as npm writes them. Throws, listing who wants
+ * which range, when there is no such range: ranges that do not overlap,
+ * overlap only in part, or are not semver and differ.
  */
-function getStricterRange(range1: string, range2: string): string {
-  try {
-    if (semver.subset(range1, range2)) {
-      return range1;
-    }
-    if (semver.subset(range2, range1)) {
-      return range2;
-    }
-    return range1;
-  } catch {
-    return range1;
-  }
-}
-
-/**
- * Throw when an external dependency in `field` is listed by the target
- * package and/or workspace dependencies with ranges that do not all overlap,
- * listing which package wants which range.
- */
-export function checkVersionConflicts(
-  targetPkgJson: PackageJson,
-  workspaceDeps: WorkspaceMember[],
-  field: DependencyField,
-): void {
-  let depSources = new Map<string, Array<{ pkgName: string; version: string }>>();
-
-  const targetPkgName = targetPkgJson.name || 'target-package';
-  for (const [depName, depVersion] of getExternalDeps(targetPkgJson, field)) {
-    depSources.getOrInsert(depName, []).push({ pkgName: targetPkgName, version: depVersion });
-  }
-
-  for (const member of workspaceDeps) {
-    for (const [depName, depVersion] of getExternalDeps(member.packageJson, field)) {
-      depSources.getOrInsert(depName, []).push({ pkgName: member.name, version: depVersion });
-    }
-  }
-
-  // Every pair of ranges must overlap (a lone range trivially does)
-  const conflicts = [...depSources].filter(([, sources]) =>
-    sources.some((a, i) => sources.slice(i + 1).some((b) => !areRangesCompatible(a.version, b.version))),
-  );
-
-  if (conflicts.length > 0) {
-    let errorMessage = `Version conflicts detected in external ${field}:\n\n`;
-
-    for (const [depName, sources] of conflicts) {
-      errorMessage += `  ${depName}:\n`;
-      for (const { pkgName, version } of sources) {
-        errorMessage += `    - ${pkgName}: ${version}\n`;
-      }
-      errorMessage += '\n';
-    }
-
-    throw new Error(errorMessage.trim());
-  }
-}
-
-/**
- * Merge the external dependencies in `field` of the target package and
- * workspace dependencies into one map, folding each one's ranges into the
- * stricter one.
- */
-export function mergeExternalDeps(
-  targetPkgJson: PackageJson,
-  workspaceDeps: WorkspaceMember[],
-  field: DependencyField,
+export function mergeRanges(
+  listings: { name: string; ranges: Map<string, string> }[],
+  field: string,
 ): Map<string, string> {
-  let depVersions = new Map<string, string[]>();
-
-  for (const pkgJson of [targetPkgJson, ...workspaceDeps.map((member) => member.packageJson)]) {
-    for (const [depName, depVersion] of getExternalDeps(pkgJson, field)) {
-      depVersions.getOrInsert(depName, []).push(depVersion);
+  let sources = new Map<string, { name: string; range: string }[]>();
+  for (const listing of listings) {
+    for (const [dependency, range] of listing.ranges) {
+      sources.getOrInsert(dependency, []).push({ name: listing.name, range });
     }
   }
 
   let merged = new Map<string, string>();
-  for (const [depName, versions] of depVersions) {
-    merged.set(depName, versions.reduce((result, version) => getStricterRange(result, version)));
+  let conflicts: string[] = [];
+  for (const [dependency, listedBy] of sources) {
+    let range: string | null = listedBy[0]?.range ?? null;
+    for (const source of listedBy.slice(1)) {
+      if (range === null) break;
+      range = narrowerRange(range, source.range);
+    }
+    if (range === null) {
+      conflicts.push(
+        `  ${dependency}:\n${listedBy.map((source) => `    - ${source.name}: ${source.range}`).join("\n")}`,
+      );
+    } else {
+      merged.set(dependency, range);
+    }
   }
 
-  return merged;
+  if (conflicts.length > 0) {
+    throw new Error(
+      `Version conflicts detected in ${field}:\n\n${conflicts.join("\n\n")}\n\n` +
+        `The published package.json can list one range per dependency: one of the ranges must be within all the others.`,
+    );
+  }
+  return new Map([...merged].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }

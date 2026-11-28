@@ -1,6 +1,6 @@
 {
   "name": "@dral/build",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "main": "src/index.ts",
@@ -8,31 +8,33 @@
     "dral-build": "src/cli.ts"
   },
   "scripts": {
-    "test": "node --test tests/test.ts 'tests/*.test.ts'",
-    "typecheck": "tsc -p src/tsconfig.json && tsc -p tests/tsconfig.json"
+    "test": "node --test 'test/**/*.test.ts' test/test.ts",
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
-  "author": "",
   "license": "MIT",
   "dependencies": {
     "package-json": "workspace:*",
-    "valibot": "^1.5.0",
-    "@dral/tsconfig": "^1.9.0",
+    "@dral/tsconfig": "catalog:",
     "@jridgewell/remapping": "^2.3.5",
-    "glob": "^14.0.6",
-    "magic-string": "^0.30.21",
+    "glob": "catalog:",
+    "magic-string": "catalog:",
     "node-hooks-worker": "workspace:*",
-    "oxc-parser": "^0.160.0",
+    "oxc-parser": "catalog:",
     "package-loaders": "workspace:*",
     "strip-types": "workspace:*",
-    "typescript": "^7.0.2",
-    "valibot": "^1.5.0"
+    "typescript": "catalog:",
+    "valibot": "catalog:",
+    "package-exports": "workspace:*"
   },
   "devDependencies": {
     "@dral/toml-tests": "^5.2.0",
-    "@tsconfig/node26": "^26.0.2",
-    "@types/node": "^26.6.11",
-    "esbuild": "^0.28.2",
-    "prettier": "^3.8.1"
+    "@tsconfig/node26": "catalog:",
+    "@types/node": "catalog:",
+    "esbuild": "catalog:",
+    "prettier": "catalog:",
+    "directory-snapshot": "workspace:*"
   },
   "imports": {
     "#incubator/*": "./src/incubator/*"

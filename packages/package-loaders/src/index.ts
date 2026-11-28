@@ -1,7 +1,7 @@
-import { nodeConfigImports } from './node-config.ts';
-import { scriptLoaders } from './scripts.ts';
+import { nodeConfigImports } from "./node-config.ts";
+import { scriptLoaders } from "./scripts.ts";
 
-export { loaderFlagsIn } from './scripts.ts';
+export { loaderFlagsIn } from "./scripts.ts";
 
 /**
  * The `--import` loaders Node would apply to a package, in Node's order:
@@ -17,14 +17,17 @@ export { loaderFlagsIn } from './scripts.ts';
  * a script, and require / experimental-loader in node.config.json (not
  * supported yet). NODE_OPTIONS is not read; see loaderFlagsIn.
  */
-export async function packageImports(packageDir: string, packageJson: { scripts?: Record<string, string> }): Promise<string[]> {
+export async function packageImports(
+  packageDir: string,
+  packageJson: { scripts?: Record<string, string> },
+): Promise<string[]> {
   let imports = new Set<string>(await nodeConfigImports(packageDir));
 
   for (const [name, command] of Object.entries(packageJson.scripts ?? {})) {
     const loaders = scriptLoaders(command);
     if (loaders.other.length > 0) {
       throw new Error(
-        `package.json script "${name}" has ${loaders.other.join(', ')}: only --import loaders are supported yet`,
+        `package.json script "${name}" has ${loaders.other.join(", ")}: only --import loaders are supported yet`,
       );
     }
     for (const specifier of loaders.imports) imports.add(specifier);

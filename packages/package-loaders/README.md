@@ -3,10 +3,10 @@
 Which `--import` loaders Node would apply to a package's code, read from the package itself.
 
 ```ts
-import { packageImports, loaderFlagsIn } from "package-loaders"
+import { packageImports, loaderFlagsIn } from "package-loaders";
 
-await packageImports(packageDir, packageJson) // ["./loaders/text.mjs", "tsx"]
-loaderFlagsIn(process.env.NODE_OPTIONS ?? "")  // ["--import tsx"]
+await packageImports(packageDir, packageJson); // ["./loaders/text.mjs", "tsx"]
+loaderFlagsIn(process.env.NODE_OPTIONS ?? ""); // ["--import tsx"]
 ```
 
 `packageImports(packageDir, packageJson)` returns, in Node's order:

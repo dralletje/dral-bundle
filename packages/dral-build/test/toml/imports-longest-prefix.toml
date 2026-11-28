@@ -1,0 +1,40 @@
+[[tests]]
+name = "a #imports specifier goes through the pattern with the longest prefix, as in Node"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "imports-longest-prefix-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "imports": { "#lib/*": "./src/lib/*", "#lib/special/*": "./src/special/*" }
+}
+"""
+"src/index.ts" = """
+export { special } from '#lib/special/x.ts';
+"""
+"src/special/x.ts" = """
+export const special = 1;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "imports-longest-prefix-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts.js",
+  "imports": {
+    "#lib/*": "./src/lib/*",
+    "#lib/special/*": "./src/special/*"
+  },
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/index.ts.js" = """
+export { special } from '#lib/special/x.ts.js';
+"""
+"src/special/x.ts.js" = """
+export const special = 1;
+"""

@@ -6,26 +6,26 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "imports": {
-    "#custom-jsx/*": "./test/custom-jsx/*.js"
-  },
   "scripts": {
     "test": "node --test 'test/**/*.test.ts'",
-    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json"
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
-    "magic-string": "^0.30.21",
-    "oxc-parser": "^0.160.0"
+    "magic-string": "catalog:",
+    "oxc-parser": "catalog:"
   },
   "devDependencies": {
-    "@dral/tsconfig": "^1.9.0",
-    "@tsconfig/node26": "^26.0.2",
-    "@types/node": "^26.6.11",
+    "@dral/tsconfig": "catalog:",
+    "@tsconfig/node26": "catalog:",
+    "@types/node": "catalog:",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "esbuild": "^0.28.2",
+    "esbuild": "catalog:",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "catalog:",
+    "prettier": "catalog:"
   }
 }

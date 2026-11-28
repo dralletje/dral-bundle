@@ -19,35 +19,11 @@ export const exportsValueSchema: v.GenericSchema<ExportsValue> = v.lazy(() =>
   ]),
 );
 
-/**
- * package.json: the fields the workspace reads, typed; any other field is
- * kept as it is (a looseObject).
- */
-export type PackageJson = {
-  name?: string;
-  version?: string;
-  private?: boolean;
-  type?: string;
-  main?: string;
-  module?: string;
-  types?: string;
-  bin?: string | Record<string, string>;
-  exports?: ExportsValue;
-  imports?: Record<string, ExportsValue>;
-  files?: string[];
-  scripts?: Record<string, string>;
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-  peerDependencies?: Record<string, string>;
-  optionalDependencies?: Record<string, string>;
-  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
-  [key: string]: unknown;
-};
-
 const stringRecord = v.record(v.string(), v.string());
 
-export const packageJsonSchema: v.GenericSchema<unknown, PackageJson> = v.pipe(
-  // A looseObject accepts an array
+/** package.json: the fields the workspace reads; any other field is kept as it is. */
+export const packageJsonSchema = v.pipe(
+  // A looseObject alone accepts an array
   v.custom<unknown>(
     (input) => !Array.isArray(input),
     "Invalid type: Expected Object but received Array",
@@ -76,8 +52,23 @@ export const packageJsonSchema: v.GenericSchema<unknown, PackageJson> = v.pipe(
       ),
     ),
   }),
-  // A looseObject accepts an array
 );
+
+export type PackageJson = v.InferOutput<typeof packageJsonSchema>;
+
+/** A JSON object: not an array, not null. */
+export function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The JSON object in the file at `path`, as it is: its key order kept, no schema. */
+export async function readJsonObject(
+  path: string,
+): Promise<Record<string, unknown>> {
+  const json: unknown = JSON.parse(await readFile(path, "utf-8"));
+  if (!isJsonObject(json)) throw new Error(`${path}: not a JSON object`);
+  return json;
+}
 
 /** Whether `value` is a valid package.json (narrows without reordering its keys). */
 function isPackageJson(value: unknown): value is PackageJson {
@@ -107,9 +98,9 @@ export function parsePackageJson(text: string, path: string): PackageJson {
   if (issue === undefined) throw new Error(`${path}: invalid package.json`);
   const dotPath = v.getDotPath(issue);
   throw new Error(
-    dotPath === null ?
-      `${path}: ${issue.message}`
-    : `${path}: "${dotPath}" ${issue.message}`,
+    dotPath === null
+      ? `${path}: ${issue.message}`
+      : `${path}: "${dotPath}" ${issue.message}`,
   );
 }
 

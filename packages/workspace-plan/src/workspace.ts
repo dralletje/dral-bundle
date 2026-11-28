@@ -1,10 +1,10 @@
-import { readFileSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { parse } from 'yaml';
-import { glob } from 'glob';
-import * as v from 'valibot';
-import { readPackageJson } from 'package-json';
-import type { PackageJson } from 'package-json';
+import { readFileSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { parse } from "yaml";
+import { glob } from "glob";
+import * as v from "valibot";
+import { readPackageJson } from "package-json";
+import type { PackageJson } from "package-json";
 
 export interface WorkspaceMember {
   dir: string;
@@ -13,121 +13,121 @@ export interface WorkspaceMember {
   packageJson: PackageJson;
 }
 
-/** What is read of pnpm-workspace.yaml: the package globs. */
-const workspaceConfigSchema = v.looseObject({ packages: v.array(v.string()) });
+export interface Workspace {
+  members: Map<string, WorkspaceMember>;
+  /** Catalogs by name; the default catalog (`catalog:` or `catalogs.default`) is "default". */
+  catalogs: Map<string, Map<string, string>>;
+}
 
-/**
- * Walk up from startDir looking for pnpm-workspace.yaml
- * @param startDir - Directory to start searching from
- * @returns The directory containing pnpm-workspace.yaml, or null if not found
- */
+const packagesSchema = v.looseObject({ packages: v.array(v.string()) });
+
+const catalogSchema = v.record(v.string(), v.string());
+const catalogsSchema = v.looseObject({
+  catalog: v.optional(catalogSchema),
+  catalogs: v.optional(v.record(v.string(), catalogSchema)),
+});
+
+/** The closest folder at or above `startDir` with a pnpm-workspace.yaml, or null. */
 export function findWorkspaceRoot(startDir: string): string | null {
   let currentDir = startDir;
-
-  while (true) {
-    const workspaceYamlPath = join(currentDir, 'pnpm-workspace.yaml');
-
-    if (existsSync(workspaceYamlPath)) {
-      return currentDir;
-    }
-
+  while (!existsSync(join(currentDir, "pnpm-workspace.yaml"))) {
     const parentDir = dirname(currentDir);
-
-    // Check if we've reached the filesystem root
-    if (parentDir === currentDir) {
-      return null;
-    }
-
+    if (parentDir === currentDir) return null;
     currentDir = parentDir;
   }
+  return currentDir;
 }
 
 /**
- * Discover all workspace members by reading pnpm-workspace.yaml
- * and globbing for package directories. Patterns starting with `!` exclude
- * what they match, and nothing under node_modules is a member, as in pnpm.
- * @param workspaceRoot - The workspace root directory
- * @returns Map from package name to WorkspaceMember
+ * The members and catalogs of the workspace at `workspaceRoot`, from its
+ * pnpm-workspace.yaml. Patterns starting with `!` exclude what they match,
+ * and nothing under node_modules is a member, as in pnpm. A matched folder
+ * without a package.json is not a member; an invalid package.json, or two
+ * members with the same name, throw.
  */
-export async function discoverWorkspaceMembers(
-  workspaceRoot: string
-): Promise<Map<string, WorkspaceMember>> {
-  const workspaceYamlPath = join(workspaceRoot, 'pnpm-workspace.yaml');
+export async function readWorkspace(workspaceRoot: string): Promise<Workspace> {
+  const workspaceYamlPath = join(workspaceRoot, "pnpm-workspace.yaml");
 
   let workspaceConfig: unknown;
   try {
-    const yamlContent = readFileSync(workspaceYamlPath, 'utf-8');
-    workspaceConfig = parse(yamlContent);
+    workspaceConfig = parse(readFileSync(workspaceYamlPath, "utf-8"));
   } catch (error) {
     throw new Error(
       `Failed to read or parse pnpm-workspace.yaml at ${workspaceYamlPath}: ${
         error instanceof Error ? error.message : String(error)
       }`,
-      { cause: error }
+      { cause: error },
     );
   }
 
-  const config = v.safeParse(workspaceConfigSchema, workspaceConfig);
-  if (!config.success) {
+  const packages = v.safeParse(packagesSchema, workspaceConfig);
+  if (!packages.success) {
     throw new Error(
       `Invalid pnpm-workspace.yaml format at ${workspaceYamlPath}. ` +
-      `Expected 'packages' field with array of glob patterns.`
+        `Expected 'packages' field with array of glob patterns.`,
+    );
+  }
+  const catalogConfig = v.safeParse(catalogsSchema, workspaceConfig);
+  if (!catalogConfig.success) {
+    throw new Error(
+      `Invalid catalogs in pnpm-workspace.yaml at ${workspaceYamlPath}: ${v.summarize(catalogConfig.issues)}`,
+    );
+  }
+
+  let catalogs = new Map<string, Map<string, string>>();
+  for (const [name, catalog] of Object.entries(
+    catalogConfig.output.catalogs ?? {},
+  )) {
+    catalogs.set(name, new Map(Object.entries(catalog)));
+  }
+  if (catalogConfig.output.catalog !== undefined) {
+    if (catalogs.has("default")) {
+      throw new Error(
+        `${workspaceYamlPath} has both "catalog" and "catalogs.default": use one`,
+      );
+    }
+    catalogs.set(
+      "default",
+      new Map(Object.entries(catalogConfig.output.catalog)),
     );
   }
 
   let includes: string[] = [];
   let excludes: string[] = [];
-  for (const pattern of config.output.packages) {
-    if (pattern.startsWith('!')) {
+  for (const pattern of packages.output.packages) {
+    if (pattern.startsWith("!")) {
       excludes.push(pattern.slice(1));
     } else {
       includes.push(pattern);
     }
   }
-  // glob's ignore pattern `dir` drops only dir itself, `dir/**` drops dir and
-  // everything under it: an excluded directory takes its subdirectories along.
+  // glob's ignore pattern `dir` drops only dir itself; `dir/**` also drops what is under it
   const ignore = [
-    '**/node_modules/**',
-    ...excludes.flatMap((pattern) => (pattern.endsWith('/**') ? [pattern] : [pattern, `${pattern}/**`])),
+    "**/node_modules/**",
+    ...excludes.flatMap((pattern) =>
+      pattern.endsWith("/**") ? [pattern] : [pattern, `${pattern}/**`],
+    ),
   ];
 
   let members = new Map<string, WorkspaceMember>();
-  try {
-    const matchedDirs = await glob(includes, {
-      cwd: workspaceRoot,
-      absolute: false,
-      ignore,
-    });
+  for (const relativeDir of await glob(includes, {
+    cwd: workspaceRoot,
+    ignore,
+  })) {
+    const dir = join(workspaceRoot, relativeDir);
+    if (!existsSync(join(dir, "package.json"))) continue;
 
-    for (const relativeDir of matchedDirs) {
-      const absoluteDir = join(workspaceRoot, relativeDir);
+    const packageJson = await readPackageJson(dir);
+    if (!packageJson.name) continue;
 
-      try {
-        const packageJson = await readPackageJson(absoluteDir);
-
-        // A package without a name is not a member
-        if (!packageJson.name) {
-          continue;
-        }
-
-        members.set(packageJson.name, {
-          dir: absoluteDir,
-          name: packageJson.name,
-          packageJson,
-        });
-      } catch {
-        // Skip directories without valid package.json
-        continue;
-      }
+    const earlier = members.get(packageJson.name);
+    if (earlier !== undefined) {
+      throw new Error(
+        `Two workspace members are named "${packageJson.name}": ${earlier.dir} and ${dir}`,
+      );
     }
-  } catch (error) {
-    throw new Error(
-      `Failed to glob pattern "${includes.join('", "')}" in workspace root ${workspaceRoot}: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-      { cause: error }
-    );
+    members.set(packageJson.name, { dir, name: packageJson.name, packageJson });
   }
 
-  return members;
+  return { members, catalogs };
 }

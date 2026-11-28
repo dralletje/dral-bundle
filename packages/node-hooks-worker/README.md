@@ -3,18 +3,18 @@
 Ask Node, with a given set of module customization hooks installed, how it would resolve a specifier or load a URL, without running any module.
 
 ```ts
-import { startHooksWorker } from "node-hooks-worker"
+import { startHooksWorker } from "node-hooks-worker";
 
 // What `node --import ./register.mjs` would do, from packageDir
 let worker = await startHooksWorker({
   kind: "import",
   specifiers: ["./register.mjs"],
   parentURL: pathToFileURL(packageDir + "/").href,
-})
+});
 
-await worker.resolve("virtual:env", parentURL, {}) // { ok: true, url: "virtual:env" }
-await worker.load("file:///…/app.ts", {})          // { ok: true, format: "module-typescript", source: "…" }
-await worker.close()
+await worker.resolve("virtual:env", parentURL, {}); // { ok: true, url: "virtual:env" }
+await worker.load("file:///…/app.ts", {}); // { ok: true, format: "module-typescript", source: "…" }
+await worker.close();
 ```
 
 Setups:

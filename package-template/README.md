@@ -23,6 +23,7 @@ rm packages/my-package/README.md  # this file is not part of the template
 ```
 
 Then edit `packages/my-package/package.json`:
+
 - Change `"name"` to your package name
 - Adjust `"private"` if the package should be publishable
 
@@ -31,7 +32,7 @@ Then edit `packages/my-package/package.json`:
 ```
 my-package/
 ├── package.json          # dependencies, scripts, imports
-├── .prettierrc           # per-package prettier config
+├── .prettierrc           # per-package prettier config (defaults)
 ├── src/
 │   ├── tsconfig.json     # TypeScript config for src/
 │   ├── index.ts          # package entry point
@@ -69,6 +70,8 @@ This runs `tsc` against both configs in sequence.
 
 Node, pnpm and TypeScript versions are set once, at the repo root: `packageManager` pins pnpm, `devEngines.runtime` makes pnpm install Node 26 and use it for every script, and `typescript` is a root devDependency. Packages list `typescript` too, so they still typecheck when extracted.
 
+Versions of dependencies more than one package uses live in the `catalog` in `pnpm-workspace.yaml`; packages depend on them as `"catalog:"`, so they move together. A published package's `catalog:` dependencies are written out as their ranges by `@dral/bundle`.
+
 ## Incubator (`src/incubator/`)
 
 The `src/incubator/` directory is for standalone modules that could eventually become their own package but haven't matured or earned that yet. They live here to avoid premature package extraction.
@@ -76,7 +79,7 @@ The `src/incubator/` directory is for standalone modules that could eventually b
 Import them using the `#incubator/*` subpath import:
 
 ```ts
-import { something } from "#incubator/my-module.ts"
+import { something } from "#incubator/my-module.ts";
 ```
 
 This uses Node's [subpath imports](https://nodejs.org/api/packages.html#subpath-imports) via the `"imports"` field in `package.json`:
@@ -93,7 +96,7 @@ When a module in `incubator/` is stable and reused across packages, extract it i
 
 ## Prettier
 
-Each package has its own `.prettierrc`. This keeps formatting self-contained — a package can be moved or extracted without losing its formatting config.
+Each package has its own `.prettierrc` (Prettier's defaults: `{}`), and a `.prettierignore` when it has test data that must stay byte for byte as it is. This keeps formatting self-contained — a package can be moved or extracted without losing its formatting config.
 
 ```sh
 pnpm format          # format all files
@@ -102,9 +105,9 @@ pnpm format:check    # check without writing
 
 ## Scripts
 
-| Script         | Description                          |
-|----------------|--------------------------------------|
-| `typecheck`    | Run `tsc` on src and test            |
-| `test`         | Run the tests with `node --test`     |
-| `format`       | Format all files with Prettier       |
-| `format:check` | Check formatting without writing     |
+| Script         | Description                      |
+| -------------- | -------------------------------- |
+| `typecheck`    | Run `tsc` on src and test        |
+| `test`         | Run the tests with `node --test` |
+| `format`       | Format all files with Prettier   |
+| `format:check` | Check formatting without writing |

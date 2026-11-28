@@ -1,4 +1,4 @@
-import type { ExportsValue } from 'package-json';
+import type { ExportsValue } from "package-json";
 
 /**
  * The file a package subpath points at through the package's own
@@ -20,7 +20,7 @@ export function resolvePackageExport(
 ): string | null {
   const exports = packageJson.exports;
   if (exports === undefined || exports === null) {
-    if (subpath === '.') {
+    if (subpath === ".") {
       return packageJson.main ?? null;
     }
     return subpath;
@@ -29,42 +29,59 @@ export function resolvePackageExport(
   // "exports": "./x" or a conditions object stands for { ".": … }
   const subpaths = subpathMapOf(exports);
   if (subpaths === null) {
-    return subpath === '.' ? resolveTarget(exports, '', conditions) : null;
+    return subpath === "." ? resolveTarget(exports, "", conditions) : null;
   }
 
-  if (subpaths.has(subpath) && !subpath.includes('*')) {
-    return resolveTarget(subpaths.get(subpath), '', conditions);
-  }
+  const matched = matchSubpath(subpaths.keys(), subpath);
+  if (matched === null) return null;
+  return resolveTarget(subpaths.get(matched.key), matched.match, conditions);
+}
 
-  // Patterns: the key with the longest part before its "*" wins
+/**
+ * The key of an "exports" subpath map or an "imports" map that `subpath`
+ * ("./x" or "#x") goes through, as Node picks it: the key itself, else the
+ * `*` pattern with the longest part before its `*`. `match` is what the `*`
+ * stands for ("" for an exact key); null when no key matches.
+ */
+export function matchSubpath(
+  keys: Iterable<string>,
+  subpath: string,
+): { key: string; match: string } | null {
   let bestKey: string | null = null;
-  let bestMatch = '';
-  for (const key of subpaths.keys()) {
-    const star = key.indexOf('*');
-    if (star === -1 || key.indexOf('*', star + 1) !== -1) continue;
+  let bestMatch = "";
+  for (const key of keys) {
+    if (key === subpath && !subpath.includes("*")) return { key, match: "" };
+    const star = key.indexOf("*");
+    if (star === -1 || key.indexOf("*", star + 1) !== -1) continue;
     const prefix = key.slice(0, star);
     const suffix = key.slice(star + 1);
     if (!subpath.startsWith(prefix) || subpath === prefix) continue;
-    if (suffix !== '' && (!subpath.endsWith(suffix) || subpath.length < key.length)) continue;
+    if (
+      suffix !== "" &&
+      (!subpath.endsWith(suffix) || subpath.length < key.length)
+    )
+      continue;
     if (bestKey === null || comparePatternKeys(bestKey, key) > 0) {
       bestKey = key;
       bestMatch = subpath.slice(prefix.length, subpath.length - suffix.length);
     }
   }
-  if (bestKey === null) return null;
-  return resolveTarget(subpaths.get(bestKey), bestMatch, conditions);
+  return bestKey === null ? null : { key: bestKey, match: bestMatch };
 }
 
 /** `exports` as a map of subpaths ({ ".": …, "./x": … }), or null when it is a target or conditions. */
 function subpathMapOf(exports: ExportsValue): Map<string, ExportsValue> | null {
-  if (typeof exports === 'string' || exports === null || Array.isArray(exports)) return null;
-  return Object.keys(exports).some((key) => key.startsWith('.')) ? new Map(Object.entries(exports)) : null;
+  if (typeof exports === "string" || exports === null || Array.isArray(exports))
+    return null;
+  return Object.keys(exports).some((key) => key.startsWith("."))
+    ? new Map(Object.entries(exports))
+    : null;
 }
 
 /** Node's PATTERN_KEY_COMPARE: positive when `b` should win over `a`. */
 function comparePatternKeys(a: string, b: string): number {
-  const aBase = a.indexOf('*');
-  const bBase = b.indexOf('*');
+  const aBase = a.indexOf("*");
+  const bBase = b.indexOf("*");
   if (aBase < bBase) return 1;
   if (bBase < aBase) return -1;
   if (a.length < b.length) return 1;
@@ -77,9 +94,13 @@ function comparePatternKeys(a: string, b: string): number {
  * resolves), a conditions object (the first key, in order, that applies and
  * resolves), or null (not exported).
  */
-function resolveTarget(target: ExportsValue | undefined, match: string, conditions: string[]): string | null {
-  if (typeof target === 'string') {
-    return target.replaceAll('*', match);
+function resolveTarget(
+  target: ExportsValue | undefined,
+  match: string,
+  conditions: string[],
+): string | null {
+  if (typeof target === "string") {
+    return target.replaceAll("*", match);
   }
   if (Array.isArray(target)) {
     for (const item of target) {
@@ -90,7 +111,7 @@ function resolveTarget(target: ExportsValue | undefined, match: string, conditio
   }
   if (target !== null && target !== undefined) {
     for (const [condition, value] of Object.entries(target)) {
-      if (condition !== 'default' && !conditions.includes(condition)) continue;
+      if (condition !== "default" && !conditions.includes(condition)) continue;
       const resolved = resolveTarget(value, match, conditions);
       if (resolved !== null) return resolved;
     }
