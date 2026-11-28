@@ -33,9 +33,9 @@ Output files keep the source's full name: `hello.ts` becomes `hello.ts.js` with 
 - Files that are not code (`.json`, `.css`, …) are copied as they are
 - A `new URL` passed straight to `new Worker`/`new SharedWorker` is compiled like an import; any other `new URL` gets the file as it is, so one pointing at code fails
 - A computed path (`` import(`./locales/${name}.js`) ``) is left alone and not followed
-- Source maps with the source embedded, pointing nowhere outside the output
-- Shebangs and `"use client"` are kept; `bin` files become executable
-- `package.json` paths rewritten, `devDependencies`, `scripts` and `files` dropped
+- Source maps with the source embedded, pointing nowhere outside the output, linked from each `.js` with a `sourceMappingURL` comment
+- Shebangs and `"use client"` are kept; `bin` files get `#!/usr/bin/env node` when they have no shebang, and become executable
+- `package.json` paths rewritten, `types` conditions added to `exports` (and `types` from `main`), `devDependencies`, `scripts` and `files` dropped. `imports` is kept, so `#` imports stay `#` imports
 
 A failed build leaves no output folder.
 
@@ -56,4 +56,5 @@ Loader flags in `NODE_OPTIONS` fail the build: they belong to whoever runs it, n
 ## Not supported yet
 
 - A loader resolving to a URL with a query or fragment, or to something that is not a file
+- A query or fragment on an import of a file a loader makes a module of
 - `require()` (not followed)
