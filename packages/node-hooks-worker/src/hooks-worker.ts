@@ -20,28 +20,28 @@
  *   or Node would answer a repeat from its module cache.
  */
 
+import * as v from "valibot"
 import { registerHooks } from "node:module"
 import { parentPort, workerData } from "node:worker_threads"
+import {
+  HooksRequestSchema,
+  HooksSetupSchema,
+  IdentifiedSchema,
+  type HooksRequest,
+  type LoadAnswer,
+  type ResolveAnswer,
+} from "./messages.ts"
 
-export type HooksSetup =
-  /**
-   * `--import` specifiers, in Node's order, resolved as Node resolves them:
-   * from `parentURL` (the working directory, ending in "/"). A path
-   * ("./register.ts") or a package name ("tsx") alike.
-   */
-  | { kind: "import"; specifiers: string[]; parentURL: string }
-  | { kind: "none" }
+if (parentPort === null) {
+  throw new Error("hooks-worker.ts must run as a worker thread (see startHooksWorker)")
+}
+const port = parentPort
 
-export type HooksRequest =
-  | { id: number; type: "resolve"; specifier: string; parentURL?: string; attributes: Record<string, string> }
-  | { id: number; type: "load"; url: string; attributes: Record<string, string> }
-
-export type HooksResponse =
-  | { id: number; ok: true; url?: string; importAttributes?: Record<string, string>; format?: string; source?: string | null }
-  | { id: number; ok: false; error: string; code?: string }
-
-const port = parentPort!
-const setup = workerData as HooksSetup
+const parsedSetup = v.safeParse(HooksSetupSchema, workerData)
+if (!parsedSetup.success) {
+  throw new Error(`Invalid hooks setup: ${v.summarize(parsedSetup.issues)}`)
+}
+const setup = parsedSetup.output
 
 if (setup.kind === "import") {
   // Resolve each specifier from parentURL, through whatever hooks the
@@ -78,9 +78,11 @@ const resolvedAttributes = new Map<string, Record<string, string> | undefined>()
 function sourceToString(source: unknown): string | null {
   if (source == null) return null
   if (typeof source === "string") return source
-  if (source instanceof ArrayBuffer) return Buffer.from(source).toString("utf-8")
+  // ignoreBOM: keep a leading BOM in the text, as Buffer did
+  const decoder = new TextDecoder("utf-8", { ignoreBOM: true })
+  if (source instanceof ArrayBuffer) return decoder.decode(source)
   if (ArrayBuffer.isView(source)) {
-    return Buffer.from(source.buffer, source.byteOffset, source.byteLength).toString("utf-8")
+    return decoder.decode(new Uint8Array(source.buffer, source.byteOffset, source.byteLength))
   }
   return String(source)
 }
@@ -131,23 +133,36 @@ registerHooks({
   },
 })
 
-port.on("message", async (request: HooksRequest) => {
+port.on("message", async (message: unknown) => {
+  const parsed = v.safeParse(HooksRequestSchema, message)
+  if (!parsed.success) {
+    const identified = v.safeParse(IdentifiedSchema, message)
+    if (identified.success) {
+      port.postMessage({ id: identified.output.id, ok: false, error: `Invalid hooks request: ${v.summarize(parsed.issues)}` })
+    }
+    return
+  }
+  const request = parsed.output
   const key = String(request.id)
   requests.set(key, request)
   try {
     if (request.type === "resolve") {
       const url = import.meta.resolve(`hooked-resolve:${key}`)
-      const importAttributes = resolvedAttributes.get(key)
-      port.postMessage({ id: request.id, ok: true, url, importAttributes } satisfies HooksResponse)
+      const answer: ResolveAnswer = { ok: true, url, importAttributes: resolvedAttributes.get(key) ?? {} }
+      port.postMessage({ id: request.id, ...answer })
     } else {
       await import(`hooked-load:${key}`)
       const result = loaded.get(key)
-      port.postMessage({ id: request.id, ok: true, format: result?.format, source: result?.source ?? null } satisfies HooksResponse)
+      const answer: LoadAnswer = { ok: true, source: result?.source ?? null }
+      if (result?.format !== undefined) answer.format = result.format
+      port.postMessage({ id: request.id, ...answer })
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     const code = typeof error === "object" && error != null && "code" in error ? String(error.code) : undefined
-    port.postMessage({ id: request.id, ok: false, error: message, code } satisfies HooksResponse)
+    const answer: ResolveAnswer | LoadAnswer = { ok: false, error: message }
+    if (code !== undefined) answer.code = code
+    port.postMessage({ id: request.id, ...answer })
   } finally {
     requests.delete(key)
     loaded.delete(key)

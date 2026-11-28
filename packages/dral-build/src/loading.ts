@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join, posix, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startHooksWorker } from 'node-hooks-worker';
-import type { HooksAnswer } from 'node-hooks-worker';
+import type { LoadAnswer } from 'node-hooks-worker';
 import { defaultFormat } from './output-names.ts';
 
 export type Loaded =
@@ -58,8 +58,8 @@ export function plainLoading(packageDir: string): Loading {
   };
 }
 
-function sameAnswer(a: HooksAnswer, b: HooksAnswer): boolean {
-  return a.ok && b.ok && a.url === b.url && a.format === b.format && a.source === b.source;
+function sameAnswer(a: LoadAnswer, b: LoadAnswer): boolean {
+  return a.ok && b.ok && a.format === b.format && a.source === b.source;
 }
 
 const moduleFormats = new Set(['module', 'commonjs', 'module-typescript', 'commonjs-typescript']);
@@ -107,7 +107,7 @@ export async function hooksLoading(packageDir: string, specifiers: string[]): Pr
       const resolvedAttributes = hookedAnswer.importAttributes ?? attributes;
       if (plainAnswer.ok && hookedAnswer.url === plainAnswer.url) return { target: null, attributes: resolvedAttributes };
 
-      const url = new URL(hookedAnswer.url!);
+      const url = new URL(hookedAnswer.url);
       if (url.protocol !== 'file:') {
         throw new Error(`${fromFile}: a loader resolves "${specifier}" to ${url.href}, which is not a file: not supported yet`);
       }

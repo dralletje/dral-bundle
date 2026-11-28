@@ -3,22 +3,35 @@
  * and ask it to resolve and load.
  */
 
+import * as v from "valibot"
 import { Worker } from "node:worker_threads"
-import type { HooksRequest, HooksResponse, HooksSetup } from "./hooks-worker.ts"
+import {
+  LoadAnswerSchema,
+  ResolveAnswerSchema,
+  WorkerMessageSchema,
+  type HooksSetup,
+  type LoadAnswer,
+  type ResolveAnswer,
+} from "./messages.ts"
 
 type Request =
   | { type: "resolve"; specifier: string; parentURL?: string; attributes: Record<string, string> }
   | { type: "load"; url: string; attributes: Record<string, string> }
 
-export type HooksAnswer =
-  | { ok: true; url?: string; importAttributes?: Record<string, string>; format?: string; source?: string | null }
-  | { ok: false; error: string; code?: string }
-
 export interface HooksWorker {
-  resolve(specifier: string, parentURL: string | undefined, attributes: Record<string, string>): Promise<HooksAnswer>
-  load(url: string, attributes: Record<string, string>): Promise<HooksAnswer>
+  resolve(specifier: string, parentURL: string | undefined, attributes: Record<string, string>): Promise<ResolveAnswer>
+  load(url: string, attributes: Record<string, string>): Promise<LoadAnswer>
   close(): Promise<void>
 }
+
+/** A request waiting for its answer. */
+interface Pending {
+  /** Checks and delivers what the worker sent; false when it is not a valid answer. */
+  accept(message: unknown): boolean
+  fail(error: Error): void
+}
+
+const failedAnswer = (error: string) => ({ ok: false, error }) as const
 
 export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> {
   // new URL straight inside new Worker: dral-build sees it as code and
@@ -29,27 +42,34 @@ export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> 
     execArgv: [],
   })
 
-  const pending = new Map<number, (answer: HooksAnswer) => void>()
+  const pending = new Map<number, Pending>()
   let nextId = 0
   let failure: Error | null = null
 
   const failAll = (error: Error) => {
     failure = error
-    for (const settle of pending.values()) settle({ ok: false, error: error.message })
+    for (const request of pending.values()) request.fail(error)
     pending.clear()
   }
 
   await new Promise<void>((resolve, reject) => {
-    worker.on("message", (message: HooksResponse | { ready: true }) => {
-      if ("ready" in message) {
+    worker.on("message", (message: unknown) => {
+      const parsed = v.safeParse(WorkerMessageSchema, message)
+      if (!parsed.success) {
+        failAll(new Error(`Invalid message from the hooks worker: ${v.summarize(parsed.issues)}`))
+        return
+      }
+      if ("ready" in parsed.output) {
         resolve()
         return
       }
-      const settle = pending.get(message.id)
-      pending.delete(message.id)
+      const request = pending.get(parsed.output.id)
+      if (request === undefined) return
+      pending.delete(parsed.output.id)
       if (pending.size === 0) worker.unref()
-      const { id: _id, ...answer } = message
-      settle?.(answer)
+      if (!request.accept(message)) {
+        failAll(new Error(`Invalid answer from the hooks worker to request ${parsed.output.id}`))
+      }
     })
     worker.on("error", (thrown: unknown) => {
       const error = thrown instanceof Error ? thrown : new Error(String(thrown))
@@ -67,19 +87,27 @@ export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> 
   // keeps the process alive while a request waits for its answer
   worker.unref()
 
-  const ask = (request: Request): Promise<HooksAnswer> => {
-    if (failure) return Promise.resolve({ ok: false, error: failure.message })
+  const ask = <Answer>(request: Request, schema: v.GenericSchema<unknown, Answer>, failed: (error: string) => Answer): Promise<Answer> => {
+    if (failure) return Promise.resolve(failed(failure.message))
     const id = nextId++
     return new Promise((settle) => {
       if (pending.size === 0) worker.ref()
-      pending.set(id, settle)
-      worker.postMessage({ id, ...request } satisfies HooksRequest)
+      pending.set(id, {
+        accept(message) {
+          const answer = v.safeParse(schema, message)
+          if (answer.success) settle(answer.output)
+          return answer.success
+        },
+        fail: (error) => settle(failed(error.message)),
+      })
+      worker.postMessage({ id, ...request })
     })
   }
 
   return {
-    resolve: (specifier, parentURL, attributes) => ask({ type: "resolve", specifier, parentURL, attributes }),
-    load: (url, attributes) => ask({ type: "load", url, attributes }),
+    resolve: (specifier, parentURL, attributes) =>
+      ask({ type: "resolve", specifier, parentURL, attributes }, ResolveAnswerSchema, failedAnswer),
+    load: (url, attributes) => ask({ type: "load", url, attributes }, LoadAnswerSchema, failedAnswer),
     close: async () => {
       await worker.terminate()
     },
