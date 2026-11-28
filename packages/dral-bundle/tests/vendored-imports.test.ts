@@ -49,6 +49,11 @@ describe('vendored imports resolve in the output', () => {
     assert.equal(result, 'HELLO MID');
   });
 
+  test('a vendored package imported from two places is one module', async () => {
+    const { result } = await load('src/shared.ts.js');
+    assert.equal(result, 'true');
+  });
+
   test('a vendored package\'s own "#internal" import', async () => {
     const { result } = await load('src/own-imports.ts.js');
     assert.equal(result, 'from #internal');
