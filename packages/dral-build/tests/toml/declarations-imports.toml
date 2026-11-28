@@ -2,7 +2,7 @@
 declarations = true
 
 [[tests]]
-name = "declarations point every relative .ts/.tsx module specifier at .js, and leave #imports and strings alone"
+name = "declarations point every relative .ts/.mts module specifier at its output (.js, .mjs), and leave #imports and strings alone"
 
 [tests.input]
 "package.json" = """
@@ -22,7 +22,7 @@ import type { Shape } from '#shape';
 import { makePoint } from './point.ts';
 
 export * from './point.ts';
-export { Badge } from './badge.tsx';
+export { Badge } from './badge.mts';
 export type Hand = import('./shape.ts').Shape;
 
 export const origin = makePoint();
@@ -54,9 +54,9 @@ export interface Shape {
   size: number;
 }
 """
-"src/badge.tsx" = """
-export function Badge() {
-  return <span />;
+"src/badge.mts" = """
+export function Badge(): string {
+  return "badge";
 }
 """
 
@@ -66,75 +66,77 @@ export function Badge() {
   "name": "declaration-imports-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/index.ts.js",
   "imports": {
-    "#shape": "./src/shape.js"
+    "#shape": "./src/shape.ts.js"
   },
-  "types": "src/index.d.ts"
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-import { makePoint } from "./point.js";
-export * from "./point.js";
-import { Badge } from "./badge.js";
-var origin = makePoint();
-var lazy = () => import("./point.js");
-var label = "from './not-a-path.ts'";
-function area(shape) {
-  return shape.size;
-}
-export {
-  Badge,
-  area,
-  label,
-  lazy,
-  origin
-};
+"src/badge.mts.d.ts" = """
+export declare function Badge(): string;
 """
-"src/index.d.ts" = """
+"src/badge.mts.js" = """
+export function Badge()         {
+  return "badge";
+}
+"""
+"src/index.ts.d.ts" = """
 import type { Shape } from '#shape';
-export * from './point.js';
-export { Badge } from './badge.js';
-export type Hand = import('./shape.js').Shape;
-export declare const origin: import("./point.js").Point;
-export declare const lazy: () => Promise<typeof import("./point.js")>;
+export * from './point.ts.js';
+export { Badge } from './badge.mts.js';
+export type Hand = import('./shape.ts.js').Shape;
+export declare const origin: import("./point.ts.js").Point;
+export declare const lazy: () => Promise<typeof import("./point.ts.js")>;
 export declare const label = "from './not-a-path.ts'";
 export declare function area(shape: Shape): number;
-declare module './point.js' {
+declare module './point.ts.js' {
     interface Point {
         tag?: string;
     }
 }
 """
-"src/point.js" = """
-function makePoint() {
-  return { x: 0, y: 0 };
+"src/index.ts.js" = """
+                                    
+import { makePoint } from './point.ts.js';
+
+export * from './point.ts.js';
+export { Badge } from './badge.mts.js';
+                                              
+
+export const origin = makePoint();
+export const lazy = () => import('./point.ts.js');
+export const label = "from './not-a-path.ts'";
+
+export function area(shape       )         {
+  return shape.size;
 }
-export {
-  makePoint
-};
+
+                             
+                   
+                 
+   
+ 
 """
-"src/point.d.ts" = """
+"src/point.ts.d.ts" = """
 export interface Point {
     x: number;
     y: number;
 }
 export declare function makePoint(): Point;
 """
-"src/shape.d.ts" = """
+"src/point.ts.js" = """
+                        
+            
+            
+ 
+
+export function makePoint()        {
+  return { x: 0, y: 0 };
+}
+"""
+"src/shape.ts.d.ts" = """
 export interface Shape {
     size: number;
 }
-"""
-"src/badge.js" = """
-import { jsx } from "react/jsx-runtime";
-function Badge() {
-  return /* @__PURE__ */ jsx("span", {});
-}
-export {
-  Badge
-};
-"""
-"src/badge.d.ts" = """
-export declare function Badge(): any;
 """

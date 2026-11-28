@@ -31,23 +31,18 @@ export default value;
   "name": "default-export-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-import value from "./data.js";
-function get() {
+"src/data.ts.js" = """
+const value = 'default-value';
+export default value;
+"""
+"src/index.ts.js" = """
+import value from './data.ts.js';
+
+export function get()         {
   return value;
 }
-export {
-  get
-};
-"""
-"src/data.js" = """
-var value = "default-value";
-var data_default = value;
-export {
-  data_default as default
-};
 """

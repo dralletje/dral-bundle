@@ -1,0 +1,1 @@
+{"version":3,"file":"greeting.txt.text.js","sources":["greeting.txt"],"names":[],"mappings":"AAAA,MAAM,CAAC,OAAO,CAAC,CAAC,KAAK,CAAC,IAAI,CAAC,CAAC,CAAC,IAAI,CAAC,IAAI,CAAC,CAAC;","sourcesContent":["export default \"Hello from a text file!\";\n"]}

@@ -1,1 +1,0 @@
-{"version":3,"sources":["index.ts"],"sourcesContent":["import { greet } from 'helper-lib';\n\nexport function main() {\n  return greet('world');\n}\n"],"mappings":";AAAA,SAAS,aAAa;AAEf,SAAS,OAAO;AACrB,SAAO,MAAM,OAAO;AACtB;","names":[]}

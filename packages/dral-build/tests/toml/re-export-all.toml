@@ -32,22 +32,19 @@ export function trim(s: string): string {
   "name": "re-export-all-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-export * from "./utils.js";
+"src/index.ts.js" = """
+export * from './utils.ts.js';
 """
-"src/utils.js" = """
-function format(s) {
+"src/utils.ts.js" = """
+export function format(s        )         {
   return s.toUpperCase();
 }
-function trim(s) {
+
+export function trim(s        )         {
   return s.trim();
 }
-export {
-  format,
-  trim
-};
 """

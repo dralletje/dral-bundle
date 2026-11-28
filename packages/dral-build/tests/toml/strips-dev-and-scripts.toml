@@ -36,18 +36,15 @@ export function id(x: string): string {
   "name": "strip-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/index.ts.js",
   "dependencies": {
     "lodash": "^4.0.0"
   },
-  "types": "src/index.d.ts"
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-function id(x) {
+"src/index.ts.js" = """
+export function id(x        )         {
   return x;
 }
-export {
-  id
-};
 """

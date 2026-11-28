@@ -1,0 +1,1 @@
+{"version":3,"file":"lazy.ts.js","sources":["lazy.ts"],"names":[],"mappings":"AAAA,MAAM,CAAC,OAAO,CAAC,QAAQ,CAAC,IAAI,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC;AACvC,CAAC,CAAC,MAAM,CAAC,CAAC,MAAM,CAAC,MAAM,CAAC;AACxB;","sourcesContent":["export default function lazy(): string {\n  return 'loaded lazily';\n}\n"]}

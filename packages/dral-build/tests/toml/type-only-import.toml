@@ -35,15 +35,16 @@ export interface Config {
   "name": "type-only-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-function create() {
-  return { name: "test", debug: false };
+"src/index.ts.js" = """
+                                         
+
+                                         
+
+export function create()         {
+  return { name: 'test', debug: false };
 }
-export {
-  create
-};
 """

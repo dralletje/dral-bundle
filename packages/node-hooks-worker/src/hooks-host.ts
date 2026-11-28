@@ -11,7 +11,7 @@ type Request =
   | { type: "load"; url: string; attributes: Record<string, string> }
 
 export type HooksAnswer =
-  | { ok: true; url?: string; format?: string; source?: string | null }
+  | { ok: true; url?: string; importAttributes?: Record<string, string>; format?: string; source?: string | null }
   | { ok: false; error: string; code?: string }
 
 export interface HooksWorker {

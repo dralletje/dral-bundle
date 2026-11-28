@@ -2,9 +2,9 @@
   "name": "jsx-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/index.tsx.js",
   "dependencies": {
     "react": "^19.0.0"
   },
-  "types": "src/index.d.ts"
+  "types": "src/index.tsx.d.ts"
 }

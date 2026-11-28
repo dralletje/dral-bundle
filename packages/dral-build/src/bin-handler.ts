@@ -1,5 +1,6 @@
 import { readFile, writeFile, chmod } from 'node:fs/promises';
 import { join } from 'node:path';
+import { outputNameFor } from './output-names.ts';
 
 /**
  * Handle bin files: ensure shebang and set executable permissions
@@ -19,7 +20,7 @@ export async function handleBinFiles(packageJson: any, outDir: string): Promise<
   for (const binPath of binPaths) {
     // The bin path in the original package.json may have .ts/.tsx extension,
     // but the compiled file in outDir will have .js extension
-    const compiledBinPath = binPath.replace(/\.tsx?$/, '.js');
+    const compiledBinPath = outputNameFor(binPath);
     const fullPath = join(outDir, compiledBinPath);
     
     try {

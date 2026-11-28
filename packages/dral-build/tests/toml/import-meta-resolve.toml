@@ -1,0 +1,119 @@
+[[tests]]
+name = "import.meta.resolve of a TypeScript file compiles it and points at its .js"
+
+[tests.input]
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "strict": true } }
+"""
+"package.json" = """
+{
+  "name": "import-meta-resolve-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "imports": { "#helper": "./src/helper.ts" }
+}
+"""
+"src/index.ts" = """
+export const plugin = import.meta.resolve("./plugin.ts");
+export const view = import.meta.resolve(`./view.mts`);
+export const helper = import.meta.resolve("#helper");
+export const fs = import.meta.resolve("node:fs");
+"""
+"src/plugin.ts" = """
+import { shared } from "./shared.ts";
+export const name: string = "plugin " + shared;
+"""
+"src/shared.ts" = """
+export const shared: string = "shared";
+"""
+"src/view.mts" = """
+export const View: string = "view";
+"""
+"src/helper.ts" = """
+export const helper: string = "helper";
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "import-meta-resolve-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts.js",
+  "imports": {
+    "#helper": "./src/helper.ts.js"
+  },
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/helper.ts.js" = """
+export const helper         = "helper";
+"""
+"src/index.ts.js" = """
+export const plugin = import.meta.resolve("./plugin.ts.js");
+export const view = import.meta.resolve(`./view.mts.js`);
+export const helper = import.meta.resolve("#helper");
+export const fs = import.meta.resolve("node:fs");
+"""
+"src/plugin.ts.js" = """
+import { shared } from "./shared.ts.js";
+export const name         = "plugin " + shared;
+"""
+"src/shared.ts.js" = """
+export const shared         = "shared";
+"""
+"src/view.mts.js" = """
+export const View         = "view";
+"""
+
+[[tests]]
+name = "import.meta.resolve of a file that does not exist fails the build"
+throws = "src/index\\.ts.*import\\.meta\\.resolve.*\\./missing\\.ts.*does not exist"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "import-meta-resolve-missing-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const missing = import.meta.resolve("./missing.ts");
+"""
+
+[[tests]]
+name = "import.meta.resolve of a computed path is left as it is"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "import-meta-resolve-computed-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export function locale(name: string) {
+  return import.meta.resolve(`./locales/${name}.ts`);
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "import-meta-resolve-computed-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/index.ts.js" = """
+export function locale(name        ) {
+  return import.meta.resolve(`./locales/${name}.ts`);
+}
+"""

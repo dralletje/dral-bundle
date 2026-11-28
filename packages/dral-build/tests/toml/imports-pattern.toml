@@ -1,0 +1,64 @@
+[options]
+declarations = true
+
+[[tests]]
+name = "a #imports pattern import with a .ts extension points at the .js, in the code and the declarations"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "imports-pattern-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "imports": { "#incubator/*": "./src/incubator/*" }
+}
+"""
+"tsconfig.json" = """
+{ "compilerOptions": { "module": "nodenext", "allowImportingTsExtensions": true, "rewriteRelativeImportExtensions": false, "strict": true, "skipLibCheck": true } }
+"""
+"src/index.ts" = """
+import { helper } from '#incubator/helper.ts';
+export { helper };
+export type { Helped } from '#incubator/helper.ts';
+"""
+"src/incubator/helper.ts" = """
+export type Helped = string;
+export function helper(): Helped {
+  return 'helped';
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "imports-pattern-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts.js",
+  "imports": {
+    "#incubator/*": "./src/incubator/*"
+  },
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/incubator/helper.ts.d.ts" = """
+export type Helped = string;
+export declare function helper(): Helped;
+"""
+"src/incubator/helper.ts.js" = """
+                            
+export function helper()         {
+  return 'helped';
+}
+"""
+"src/index.ts.d.ts" = """
+import { helper } from '#incubator/helper.ts.js';
+export { helper };
+export type { Helped } from '#incubator/helper.ts.js';
+"""
+"src/index.ts.js" = """
+import { helper } from '#incubator/helper.ts.js';
+export { helper };
+                                                   
+"""

@@ -21,6 +21,7 @@ describe('mapSpecifier', () => {
         "import { local } from '#local';",
         "import { sibling } from './sibling.ts';",
         "export type { Shape } from 'other-package/sub';",
+        "export const where = import.meta.resolve('other-package/sub');",
         'export const all = [other, local, sibling];',
         '',
       ].join('\n'),
@@ -44,18 +45,20 @@ describe('mapSpecifier', () => {
         },
       });
 
-      const code = await readFile(join(outDir, 'src/index.js'), 'utf-8');
+      const code = await readFile(join(outDir, 'src/index.ts.js'), 'utf-8');
       assert.match(code, /from "\.\/elsewhere\.js"/);
-      assert.match(code, /from "#local"/);
-      assert.match(code, /from "\.\/sibling\.js"/);
+      assert.match(code, /from ["']#local["']/);
+      assert.match(code, /from ["']\.\/sibling\.ts\.js["']/);
+      assert.match(code, /import\.meta\.resolve\("\.\/elsewhere\.js"\)/);
 
-      const declarations = await readFile(join(outDir, 'src/index.d.ts'), 'utf-8');
+      const declarations = await readFile(join(outDir, 'src/index.ts.d.ts'), 'utf-8');
       assert.match(declarations, /export type \{ Shape \} from '\.\/elsewhere\.js';/);
 
-      // Only bare specifiers are asked about; the .d.ts reports its own path
+      // Only bare specifiers are asked about (the import, then the
+      // import.meta.resolve); the .d.ts reports its own path
       assert.deepEqual(
         calls.toSorted(),
-        [['other-package/sub', 'src/index.d.ts'], ['other-package/sub', 'src/index.ts']],
+        [['other-package/sub', 'src/index.ts'], ['other-package/sub', 'src/index.ts'], ['other-package/sub', 'src/index.ts.d.ts']],
       );
     } finally {
       await rm(packageDir, { recursive: true, force: true });

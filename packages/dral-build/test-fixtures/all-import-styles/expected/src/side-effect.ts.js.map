@@ -1,0 +1,1 @@
+{"version":3,"file":"side-effect.ts.js","sources":["side-effect.ts"],"names":[],"mappings":"AAAA,CAAC,CAAC,CAAC,IAAI,CAAC,IAAI,CAAC,GAAG,CAAC,CAAC,CAAC,IAAI,CAAC;AACxB,UAAU,CAAC,aAAa,CAAC,CAAC,CAAC,IAAI;","sourcesContent":["// This file has a side effect\nglobalThis.__initialized = true;\n"]}

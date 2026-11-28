@@ -35,29 +35,27 @@ export function helper(): string {
   "name": "reach-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-import { helper } from "./utils.js";
-function main() {
+"README.md" = """
+# Reach Test
+"""
+"LICENSE" = """
+MIT
+"""
+"src/index.ts.js" = """
+import { helper } from './utils.ts.js';
+export function main()         {
   return helper();
 }
-export {
-  main
-};
 """
-"src/utils.js" = """
-function helper() {
-  return "hello from utils";
+"src/utils.ts.js" = """
+export function helper()         {
+  return 'hello from utils';
 }
-export {
-  helper
-};
 """
-"README.md" = "# Reach Test\n"
-"LICENSE" = "MIT\n"
 
 [[tests]]
 name = "files lists extra files, copied as they are; the output drops files"
@@ -91,22 +89,23 @@ export const name: string = data.name;
   "name": "files-extras-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
-"""
-"src/index.js" = """
-import data from "./data.json" with { type: "json" };
-var name = data.name;
-export {
-  name
-};
 """
 "src/data.json" = """
 { "name": "data" }
 """
-"assets/logo.svg" = "<svg></svg>\n"
-"assets/fonts/a.woff2" = "font\n"
+"assets/logo.svg" = """
+<svg></svg>
+"""
+"assets/fonts/a.woff2" = """
+font
+"""
+"src/index.ts.js" = """
+import data from './data.json' with { type: 'json' };
+export const name         = data.name;
+"""
 
 [[tests]]
 name = "fails when files lists a file the build compiles"
@@ -163,8 +162,7 @@ throws = '"main" points at src/index\.ts, which does not exist'
 """
 
 [[tests]]
-name = "fails on an import() with a computed path (esbuild would bundle the matches)"
-throws = 'src/index\.js: import\(`\./locales/\$\{name\}\.js`\) imports a computed path'
+name = "leaves an import() with a computed path as it is (the build cannot know what it loads)"
 
 [tests.input]
 "package.json" = """
@@ -180,9 +178,22 @@ export const load = (name) => import(`./locales/${name}.js`);
 """
 "src/locales/en.js" = "export default 'hello';\n"
 
+[tests.output]
+"package.json" = """
+{
+  "name": "computed-import-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
+}
+"""
+"src/index.js" = """
+export const load = (name) => import(`./locales/${name}.js`);
+"""
+
 [[tests]]
-name = "fails on an import() of './' + a computed name too"
-throws = "src/index\\.js: import\\('\\./locales/' \\+ name\\) imports a computed path"
+name = "leaves an import() of './' + a computed name as it is too"
 
 [tests.input]
 "package.json" = """
@@ -191,6 +202,20 @@ throws = "src/index\\.js: import\\('\\./locales/' \\+ name\\) imports a computed
   "version": "1.0.0",
   "type": "module",
   "main": "src/index.js"
+}
+"""
+"src/index.js" = """
+export const load = (name) => import('./locales/' + name);
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "computed-concat-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts"
 }
 """
 "src/index.js" = """
@@ -224,10 +249,7 @@ export const load = (url) => import(url);
 }
 """
 "src/index.js" = """
-var load = (url) => import(url);
-export {
-  load
-};
+export const load = (url) => import(url);
 """
 
 [[tests]]
@@ -259,21 +281,15 @@ name = "exports patterns reach every file they match"
   "type": "module",
   "exports": {
     "./icons/*": {
-      "types": "./src/icons/*.d.ts",
-      "default": "./src/icons/*.js"
+      "types": "./src/icons/*.ts.d.ts",
+      "default": "./src/icons/*.ts.js"
     }
   }
 }
 """
-"src/icons/a.js" = """
-var a = "a";
-export {
-  a
-};
+"src/icons/a.ts.js" = """
+export const a         = 'a';
 """
-"src/icons/nested/b.js" = """
-var b = "b";
-export {
-  b
-};
+"src/icons/nested/b.ts.js" = """
+export const b         = 'b';
 """

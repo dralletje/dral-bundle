@@ -30,27 +30,27 @@ describe('vendored imports resolve in the output', () => {
   });
 
   test('the root of a vendored package', async () => {
-    const { result } = await load('src/root.js');
+    const { result } = await load('src/root.ts.js');
     assert.equal(result, 'lib');
   });
 
   test('a subpath export of a vendored package ("lib/greet")', async () => {
-    const { result } = await load('src/subpath.js');
+    const { result } = await load('src/subpath.ts.js');
     assert.equal(result, 'hello app');
   });
 
   test('declarations point at the vendored package too', async () => {
-    const declarations = await readFile(join(outputDir, 'src/subpath.d.ts'), 'utf-8');
-    assert.match(declarations, /export type \{ Greeting \} from '\.\.\/vendor\/lib\/src\/greet\.js';/);
+    const declarations = await readFile(join(outputDir, 'src/subpath.ts.d.ts'), 'utf-8');
+    assert.match(declarations, /export type \{ Greeting \} from '\.\.\/vendor\/lib\/src\/greet\.ts\.js';/);
   });
 
   test('a subpath export, imported by another vendored package', async () => {
-    const { result } = await load('src/vendored-subpath.js');
+    const { result } = await load('src/vendored-subpath.ts.js');
     assert.equal(result, 'HELLO MID');
   });
 
   test('a vendored package\'s own "#internal" import', async () => {
-    const { result } = await load('src/own-imports.js');
+    const { result } = await load('src/own-imports.ts.js');
     assert.equal(result, 'from #internal');
   });
 

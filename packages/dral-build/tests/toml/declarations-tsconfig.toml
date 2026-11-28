@@ -28,20 +28,17 @@ export function echo(value?: string) {
   "name": "nearest-tsconfig-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-function echo(value) {
+"src/index.ts.d.ts" = """
+export declare function echo(value?: string): string;
+"""
+"src/index.ts.js" = """
+export function echo(value         ) {
   return value;
 }
-export {
-  echo
-};
-"""
-"src/index.d.ts" = """
-export declare function echo(value?: string): string;
 """
 
 [[tests]]
@@ -69,18 +66,15 @@ export const count: number = "not a number";
   "name": "type-error-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-var count = "not a number";
-export {
-  count
-};
-"""
-"src/index.d.ts" = """
+"src/index.ts.d.ts" = """
 export declare const count: number;
+"""
+"src/index.ts.js" = """
+export const count         = "not a number";
 """
 
 [[tests]]
@@ -111,32 +105,25 @@ export function double(value: number) {
   "name": "no-tsconfig-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-import { double } from "./math.js";
-var answer = 42;
-export {
-  answer,
-  double
-};
-"""
-"src/index.d.ts" = """
-export { double } from './math.js';
+"src/index.ts.d.ts" = """
+export { double } from './math.ts.js';
 export declare const answer = 42;
 """
-"src/math.js" = """
-function double(value) {
+"src/index.ts.js" = """
+export { double } from './math.ts.js';
+export const answer = 42;
+"""
+"src/math.ts.d.ts" = """
+export declare function double(value: number): number;
+"""
+"src/math.ts.js" = """
+export function double(value        ) {
   return value * 2;
 }
-export {
-  double
-};
-"""
-"src/math.d.ts" = """
-export declare function double(value: number): number;
 """
 
 [[tests]]

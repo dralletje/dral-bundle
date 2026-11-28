@@ -37,7 +37,7 @@ export type HooksRequest =
   | { id: number; type: "load"; url: string; attributes: Record<string, string> }
 
 export type HooksResponse =
-  | { id: number; ok: true; url?: string; format?: string; source?: string | null }
+  | { id: number; ok: true; url?: string; importAttributes?: Record<string, string>; format?: string; source?: string | null }
   | { id: number; ok: false; error: string; code?: string }
 
 const port = parentPort!
@@ -71,6 +71,9 @@ if (setup.kind === "import") {
 const REQUEST_PARAMETER = "node-hooks-worker"
 const requests = new Map<string, HooksRequest>()
 const loaded = new Map<string, { format?: string; source: string | null }>()
+// The import attributes a resolve chain answered with: Node keeps the module
+// under these, not the ones the import was written with
+const resolvedAttributes = new Map<string, Record<string, string> | undefined>()
 
 function sourceToString(source: unknown): string | null {
   if (source == null) return null
@@ -87,14 +90,18 @@ registerHooks({
     if (specifier.startsWith("hooked-resolve:")) {
       const request = requests.get(specifier.slice("hooked-resolve:".length))
       if (request?.type !== "resolve") throw new Error(`Unknown request ${specifier}`)
-      return {
-        ...nextResolve(request.specifier, {
-          ...context,
-          parentURL: request.parentURL,
-          importAttributes: request.attributes,
-        }),
-        shortCircuit: true,
+      const result = nextResolve(request.specifier, {
+        ...context,
+        parentURL: request.parentURL,
+        importAttributes: request.attributes,
+      })
+      // Only the attributes that are set (Node types their values as string | undefined)
+      const attributes: Record<string, string> = {}
+      for (const [key, value] of Object.entries(result.importAttributes ?? request.attributes)) {
+        if (typeof value === "string") attributes[key] = value
       }
+      resolvedAttributes.set(specifier.slice("hooked-resolve:".length), attributes)
+      return { ...result, shortCircuit: true }
     }
     if (specifier.startsWith("hooked-load:")) {
       const id = specifier.slice("hooked-load:".length)
@@ -130,7 +137,8 @@ port.on("message", async (request: HooksRequest) => {
   try {
     if (request.type === "resolve") {
       const url = import.meta.resolve(`hooked-resolve:${key}`)
-      port.postMessage({ id: request.id, ok: true, url } satisfies HooksResponse)
+      const importAttributes = resolvedAttributes.get(key)
+      port.postMessage({ id: request.id, ok: true, url, importAttributes } satisfies HooksResponse)
     } else {
       await import(`hooked-load:${key}`)
       const result = loaded.get(key)
@@ -143,6 +151,7 @@ port.on("message", async (request: HooksRequest) => {
   } finally {
     requests.delete(key)
     loaded.delete(key)
+    resolvedAttributes.delete(key)
   }
 })
 

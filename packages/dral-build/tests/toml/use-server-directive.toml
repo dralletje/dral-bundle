@@ -27,17 +27,14 @@ export async function fetchData(id: string): Promise<{ id: string; name: string 
   "name": "use-server-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
+"src/index.ts.js" = """
 "use server";
 
-async function fetchData(id) {
+export async function fetchData(id        )                                        {
   return { id, name: `Item ${id}` };
 }
-export {
-  fetchData
-};
 """

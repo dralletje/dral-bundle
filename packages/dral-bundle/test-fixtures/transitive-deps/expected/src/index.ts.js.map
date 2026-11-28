@@ -1,0 +1,1 @@
+{"version":3,"file":"index.ts.js","sources":["index.ts"],"names":[],"mappings":"AAAA,MAAM,CAAC,CAAC,CAAC,OAAO,CAAC,CAAC,CAAC,IAAI,CAAC,sCAAY;;AAEpC,MAAM,CAAC,QAAQ,CAAC,GAAG,CAAC,CAAC,CAAC;AACtB,CAAC,CAAC,MAAM,CAAC,OAAO,CAAC,CAAC,IAAI,CAAC,CAAC;AACxB;","sourcesContent":["import { process } from 'middleware';\n\nexport function run() {\n  return process('data');\n}\n"]}

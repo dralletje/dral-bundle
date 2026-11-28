@@ -31,24 +31,21 @@ export function greet(name: string): string {
   "name": "simple-lib",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/index.ts.js",
   "exports": {
     ".": {
-      "types": "./src/index.d.ts",
-      "default": "./src/index.js"
+      "types": "./src/index.ts.d.ts",
+      "default": "./src/index.ts.js"
     }
   },
-  "types": "src/index.d.ts"
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-function greet(name) {
+"src/index.ts.d.ts" = """
+export declare function greet(name: string): string;
+"""
+"src/index.ts.js" = """
+export function greet(name        )         {
   return `Hello, ${name}!`;
 }
-export {
-  greet
-};
-"""
-"src/index.d.ts" = """
-export declare function greet(name: string): string;
 """

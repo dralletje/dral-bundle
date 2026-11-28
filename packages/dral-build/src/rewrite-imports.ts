@@ -1,5 +1,6 @@
 import { parseSync, Visitor } from 'oxc-parser';
 import type { MapSpecifier } from './index.ts';
+import { outputNameFor } from './output-names.ts';
 
 /**
  * Every place a declaration file names a module, found in its syntax tree,
@@ -50,9 +51,10 @@ export function declarationSpecifiers(code: string, file: string): { value: stri
  * build writes for it, as the compiled JavaScript already does (tsc keeps
  * `.ts` in declarations, rewriteRelativeImportExtensions or not).
  *
- * Bare specifiers (packages), #imports (rewritten in package.json instead)
- * and .d.ts specifiers stay as they are, and so do comments and string types,
- * except that a bare specifier goes through `mapSpecifier` (see index.ts).
+ * Relative and #imports specifiers get the output's extension (a "#x/*"
+ * pattern keeps the specifier's own). Bare specifiers (packages) and .d.ts
+ * specifiers stay as they are, and so do comments and string types, except
+ * that a bare specifier goes through `mapSpecifier` (see index.ts).
  */
 export function rewriteDeclarationImports(code: string, file: string, mapSpecifier: MapSpecifier): string {
   const specifiers = declarationSpecifiers(code, file);
@@ -61,11 +63,11 @@ export function rewriteDeclarationImports(code: string, file: string, mapSpecifi
   for (const specifier of specifiers.toSorted((a, b) => b.start - a.start)) {
     let rewritten: string | undefined;
     const isRelative = specifier.value.startsWith('./') || specifier.value.startsWith('../');
-    if (isRelative) {
-      if (!/\.tsx?$/.test(specifier.value) || /\.d\.tsx?$/.test(specifier.value)) continue;
-      rewritten = specifier.value.replace(/\.tsx?$/, '.js');
-    } else if (specifier.value.startsWith('#')) {
-      continue;
+    if (isRelative || specifier.value.startsWith('#')) {
+      // As the JavaScript is written: ./x.ts to ./x.js, ./x.mts to ./x.mjs,
+      // #incubator/x.ts to #incubator/x.js (a pattern keeps the extension)
+      rewritten = outputNameFor(specifier.value);
+      if (rewritten === specifier.value) continue;
     } else {
       rewritten = mapSpecifier(specifier.value, file);
       if (rewritten === undefined) continue;

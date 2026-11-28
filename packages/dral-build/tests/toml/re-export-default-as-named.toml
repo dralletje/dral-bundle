@@ -27,20 +27,14 @@ export default value;
   "name": "re-export-default-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-import { default as default2 } from "./data.js";
-export {
-  default2 as value
-};
+"src/data.ts.js" = """
+const value = 'default-value';
+export default value;
 """
-"src/data.js" = """
-var value = "default-value";
-var data_default = value;
-export {
-  data_default as default
-};
+"src/index.ts.js" = """
+export { default as value } from './data.ts.js';
 """

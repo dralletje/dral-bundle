@@ -31,20 +31,18 @@ export async function hashFile(dir: string, name: string): Promise<string> {
   "name": "node-builtins-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/index.ts.js",
   "dependencies": {},
-  "types": "src/index.d.ts"
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { createHash } from "node:crypto";
-async function hashFile(dir, name) {
-  const content = await readFile(join(dir, name), "utf-8");
-  return createHash("sha256").update(content).digest("hex");
+"src/index.ts.js" = """
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+
+export async function hashFile(dir        , name        )                  {
+  const content = await readFile(join(dir, name), 'utf-8');
+  return createHash('sha256').update(content).digest('hex');
 }
-export {
-  hashFile
-};
 """

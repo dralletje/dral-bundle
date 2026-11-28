@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import { resolvePackageExport } from 'package-exports';
+import { outputNameFor } from '@dral/build';
 import type { MapSpecifier } from '@dral/build';
 import type { WorkspaceMember } from 'workspace-plan';
 
@@ -17,7 +18,7 @@ function splitSpecifier(specifier: string): { name: string; subpath: string } {
  * for the bundled package itself, "vendor/<name>" for a vendored one): an
  * import of a vendored package becomes a relative path to the file it
  * resolves to in `vendor/<name>/`, through that package's own "exports"
- * (or "main"), as dral-build compiles it (.ts/.tsx/.jsx to .js).
+ * (or "main"), named as dral-build writes it (src/greet.ts: src/greet.ts.js).
  *
  * Only "exports" or "main" count: dral-build ships what those reach, so a
  * deep import into a package without "exports" fails here rather than in
@@ -42,7 +43,7 @@ export function vendoredImports(outputFolder: string, vendored: WorkspaceMember[
       throw new Error(`${fromFile}: imports "${specifier}", which "${name}" does not export`);
     }
 
-    const compiled = posix.normalize(target).replace(/\.(tsx?|jsx)$/, '.js');
+    const compiled = outputNameFor(posix.normalize(target));
     const targetInOutput = posix.join('vendor', name, compiled);
     const importerInOutput = posix.join(outputFolder, posix.dirname(fromFile));
     const relative = posix.relative(importerInOutput, targetInOutput);

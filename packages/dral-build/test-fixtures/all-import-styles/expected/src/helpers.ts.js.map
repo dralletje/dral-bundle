@@ -1,0 +1,1 @@
+{"version":3,"file":"helpers.ts.js","sources":["helpers.ts"],"names":[],"mappings":"AAAA,MAAM,CAAC,QAAQ,CAAC,MAAM,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC,CAAC;AACjC,CAAC,CAAC,MAAM,CAAC,CAAC,MAAM,CAAC;AACjB;","sourcesContent":["export function helper(): string {\n  return 'helped';\n}\n"]}

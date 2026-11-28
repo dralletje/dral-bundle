@@ -1,1 +1,0 @@
-{"version":3,"sources":["index.ts"],"sourcesContent":["export function transform(input: string) {\n  return input.toUpperCase();\n}\n"],"mappings":";AAAO,SAAS,UAAU,OAAe;AACvC,SAAO,MAAM,YAAY;AAC3B;","names":[]}

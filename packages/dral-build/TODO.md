@@ -9,30 +9,39 @@ the loop in `src/index.ts`).
 - **Entry points:** `main`, `module`, `types`, `bin`, `exports` (all
   conditions; `*` patterns expanded to the files they match). A missing
   target, a folder or a path outside the package fails the build.
-- **References:** relative and `#` imports (static, dynamic, re-exports, as
-  esbuild resolves them; `#` through the `imports` field) and
-  `new URL("./literal", import.meta.url)`. Type-only imports are not followed
-  for JavaScript; tsc still writes their `.d.ts`.
+- **References:** relative and `#` imports (static, dynamic, re-exports;
+  `#` through the `imports` field), `import.meta.resolve("./literal")` and
+  `new URL("./literal", import.meta.url)`, found in one oxc-parser pass.
+  Type-only imports are stripped, so not followed for JavaScript; tsc still
+  writes their `.d.ts`.
 - **`files` lists extras:** copied as they are. Listing a file the build
   compiles fails the build; a file copied either way (an imported `.json`)
   may be listed.
 - The output `package.json` drops `files`. README, LICENSE/LICENCE and
   CHANGELOG at the package root are always copied.
-- A file only a loader inlined (`.txt` through an `--import` loader) is not
-  copied, nor are the loader files themselves.
+- A file a loader turns into a module (`.txt` through an `--import` loader)
+  is written as its own module (`greeting.txt.text.js`); the loader files
+  themselves are not copied.
 
 ## Done: loaders through Node's own hooks
 
-`--import` loaders apply through node-hooks-to-esbuild, which now has
-Node run the hooks in a worker (`register()` and `registerHooks()` alike)
-and compares with plain Node to see what they changed. The collect-registers
-package that used to find `register()` calls is removed.
+`--import` loaders apply through node-hooks-worker directly: Node runs the
+hooks in a worker (`register()` and `registerHooks()` alike), and a second,
+plain worker shows what they changed. node-hooks-to-esbuild (the esbuild
+plugin wrapper) and collect-registers are removed.
+
+## Done: type stripping only, ESM only
+
+esbuild is gone from compilation: files get Node's own type stripping and
+nothing else (JSX, lowering, decorators come from loaders). Output files
+keep the source's full name (`hello.ts.js`). CommonJS (`.cjs`, `.cts`, a
+CommonJS loader answer) fails the build.
 
 ## Done: declarations for JavaScript
 
 Reached JavaScript files get inferred `.d.ts` files (tsc with `allowJs`;
-JSDoc carried over). `.mjs`/`.cjs` get `.d.mts`/`.d.cts`. Any file without
-a tsconfig (TypeScript or JavaScript) uses `@dral/tsconfig/modern`.
+JSDoc carried over). `.mjs` gets `.d.mts`. Any file without a tsconfig
+(TypeScript or JavaScript) uses `@dral/tsconfig/modern`.
 
 ## Deliberately left out
 
@@ -44,8 +53,8 @@ a tsconfig (TypeScript or JavaScript) uses `@dral/tsconfig/modern`.
   transform `node_modules`".
   - Detecting it: for a bare import, also load the resolved file through
     the hooked and the plain worker and fail if they differ (entry file
-    only), or run a throwaway esbuild bundle of the dependency through the
-    hooks plugin and fail if any file comes back changed (all its files).
+    only), or load every file of the dependency through both workers and
+    fail if any comes back changed (all its files).
   - Fixing it: inline the hooked dependency (duplicates it; breaks
     once-only packages such as React), or vendor it like dral-bundle does
     for workspace dependencies (compile it with the same hooks into
@@ -57,11 +66,9 @@ a tsconfig (TypeScript or JavaScript) uses `@dral/tsconfig/modern`.
 
 Each of these is an error (or unsupported) for now; decide when one comes up.
 
-- **Imports with a computed path:** one inside the package
-  (`` import(`./locales/${lang}.json`) ``, `import('./x/' + name)`) fails the
-  build. esbuild would otherwise bundle every match into the importing file.
-  One computed from the start (`import(url)`) is allowed (decided): it names
-  no package file, like `fs.readFile(path)`.
+- **Imports with a computed path** (decided): left as they are and not
+  followed, inside the package or not. The files they might load ship only
+  if something else reaches them or `files` lists them.
 - **Processed assets:** `new URL` to a `.css` (or other processed) file gets
   the file as it is. Processing it and handing back its URL is not supported.
 - **Other APIs that load code from a URL**, beyond `new Worker` /
@@ -69,7 +76,7 @@ Each of these is an error (or unsupported) for now; decide when one comes up.
   build. Candidates:
   - Node: `module.register(new URL(…))`, and its two-argument form
     `register("./hooks.ts", import.meta.url)`, which is not a `new URL` and
-    is not seen at all yet. `import.meta.resolve("./x.ts")`.
+    is not seen at all yet. (`import.meta.resolve("./x.ts")` is done.)
     `child_process.fork(path)`, `cluster.setupPrimary({ exec })`.
   - Browser: `navigator.serviceWorker.register(url)`, worklet `addModule(url)`
     (audio, paint), `importScripts(url)` in classic workers, `script.src`.

@@ -26,17 +26,14 @@ console.log("worker");
   "name": "new-url-code-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-var worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-export {
-  worker
-};
+"src/index.ts.js" = """
+export const worker = new Worker(new URL("./worker.ts.js", import.meta.url), { type: "module" });
 """
-"src/worker.js" = """
+"src/worker.ts.js" = """
 console.log("worker");
 """
 
@@ -68,18 +65,15 @@ body { color: red; }
   "name": "new-url-asset-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
-"""
-"src/index.js" = """
-var styleUrl = new URL("./style.css", import.meta.url);
-export {
-  styleUrl
-};
 """
 "src/style.css" = """
 body { color: red; }
+"""
+"src/index.ts.js" = """
+export const styleUrl = new URL("./style.css", import.meta.url);
 """
 
 [[tests]]
@@ -107,15 +101,12 @@ export const here = new URL(".", import.meta.url);
   "name": "new-url-folder-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-var here = new URL(".", import.meta.url);
-export {
-  here
-};
+"src/index.ts.js" = """
+export const here = new URL(".", import.meta.url);
 """
 
 [[tests]]
@@ -164,17 +155,16 @@ export const dataUrl = new URL("../data.txt", import.meta.url);
   "name": "new-url-followed-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-var dataUrl = new URL("../data.txt", import.meta.url);
-export {
-  dataUrl
-};
+"data.txt" = """
+some data
 """
-"data.txt" = "some data\n"
+"src/index.ts.js" = """
+export const dataUrl = new URL("../data.txt", import.meta.url);
+"""
 
 [[tests]]
 name = "fails when a new URL target is outside the package"
@@ -214,12 +204,12 @@ name = "new SharedWorker and worker_threads.Worker count as workers too"
 "src/index.js" = """
 import * as threads from "node:worker_threads";
 export const shared = () => new SharedWorker(new URL("./shared.ts", import.meta.url));
-export const thread = () => new threads.Worker(new URL("./thread.tsx", import.meta.url));
+export const thread = () => new threads.Worker(new URL("./thread.mts", import.meta.url));
 """
 "src/shared.ts" = """
 console.log("shared");
 """
-"src/thread.tsx" = """
+"src/thread.mts" = """
 console.log("thread");
 """
 
@@ -235,17 +225,13 @@ console.log("thread");
 """
 "src/index.js" = """
 import * as threads from "node:worker_threads";
-var shared = () => new SharedWorker(new URL("./shared.js", import.meta.url));
-var thread = () => new threads.Worker(new URL("./thread.js", import.meta.url));
-export {
-  shared,
-  thread
-};
+export const shared = () => new SharedWorker(new URL("./shared.ts.js", import.meta.url));
+export const thread = () => new threads.Worker(new URL("./thread.mts.js", import.meta.url));
 """
-"src/shared.js" = """
+"src/shared.ts.js" = """
 console.log("shared");
 """
-"src/thread.js" = """
+"src/thread.mts.js" = """
 console.log("thread");
 """
 

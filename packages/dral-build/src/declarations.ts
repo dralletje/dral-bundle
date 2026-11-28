@@ -1,10 +1,11 @@
 import { glob } from "glob";
 import { dirname, join } from "node:path";
-import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { emitProjectDeclarations } from "#incubator/project-declarations.ts";
 import { declarationSpecifiers, rewriteDeclarationImports } from "./rewrite-imports.ts";
 import { resolveSpecifier } from "./reach.ts";
 import type { MapSpecifier } from "./index.ts";
+import { declarationNameFor, isCodeFile } from "./output-names.ts";
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -22,10 +23,10 @@ async function exists(path: string): Promise<boolean> {
  *
  * Then ship the hand-written .d.ts files the declarations reach. tsc writes
  * a .d.ts for every source file, but never copies a hand-written one, and
- * the JavaScript does not reach one imported only for its types (esbuild
- * drops type imports). So every relative and #imports specifier in the
+ * the JavaScript does not reach one imported only for its types (stripping
+ * blanks type imports out). So every relative and #imports specifier in the
  * declarations is followed: to the .d.ts itself, or for `./x.js` to
- * `./x.d.ts` (.mjs to .d.mts, .cjs to .d.cts). One already in the output is
+ * `./x.d.ts` (.mjs to .d.mts). One already in the output is
  * fine, one in the package is copied (and followed in turn), and one that
  * is nowhere fails the build: the published types would point at nothing.
  */
@@ -38,7 +39,28 @@ export async function generateDeclarations(
 ): Promise<void> {
   await emitProjectDeclarations(packageDir, outDir, discoveredFiles);
 
-  const queue = await glob("**/*.d.ts", { cwd: outDir, posix: true });
+  // tsc names a declaration after its source (hello.ts: hello.d.ts); the
+  // output names it after the compiled file, as TypeScript looks for it
+  // (hello.ts.js: hello.ts.d.ts). That includes files only imported for
+  // their types, which tsc writes declarations for too. A .d.ts the package
+  // has itself (a "types" entry, copied) keeps its name.
+  const sourcesFor: Record<string, string[]> = {
+    ".d.ts": [".ts", ".tsx", ".js", ".jsx"],
+    ".d.mts": [".mts", ".mjs"],
+  };
+  for (const fromTsc of await glob("**/*.d.{ts,mts}", { cwd: outDir, posix: true })) {
+    const extension = fromTsc.match(/\.d\.[mc]?ts$/)![0];
+    const stem = fromTsc.slice(0, -extension.length);
+    if (await exists(join(packageDir, fromTsc))) continue;
+    for (const sourceExtension of sourcesFor[extension]!) {
+      if (!(await exists(join(packageDir, stem + sourceExtension)))) continue;
+      const declaration = declarationNameFor(stem + sourceExtension);
+      if (declaration !== fromTsc) await rename(join(outDir, fromTsc), join(outDir, declaration));
+      break;
+    }
+  }
+
+  const queue = await glob("**/*.d.{ts,mts,cts}", { cwd: outDir, posix: true });
   const seen = new Set(queue);
   while (queue.length > 0) {
     const dtsFile = queue.shift()!;
@@ -52,17 +74,13 @@ export async function generateDeclarations(
       for (const target of resolveSpecifier(specifier.value, dtsFile, packageJson)) {
         if (target.startsWith("../")) continue;
 
+        // A .d.ts as it is; code by its output's declaration (./x.ts:
+        // x.ts.d.ts), and ./x.js meaning a hand-written x.d.ts beside it
         let declaration: string;
         if (/\.d\.[mc]?ts$/.test(target)) {
           declaration = target;
-        } else if (/\.tsx?$/.test(target)) {
-          declaration = target.replace(/\.tsx?$/, ".d.ts");
-        } else if (target.endsWith(".js")) {
-          declaration = target.replace(/\.js$/, ".d.ts");
-        } else if (target.endsWith(".mjs")) {
-          declaration = target.replace(/\.mjs$/, ".d.mts");
-        } else if (target.endsWith(".cjs")) {
-          declaration = target.replace(/\.cjs$/, ".d.cts");
+        } else if (isCodeFile(target)) {
+          declaration = declarationNameFor(target);
         } else {
           continue;
         }

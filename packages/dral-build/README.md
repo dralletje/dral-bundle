@@ -1,44 +1,59 @@
 # @dral/build
 
-Zero-config TypeScript/TSX compiler for distribution. Strips types, rewrites import paths, generates `.d.ts` files, and produces a ready-to-publish `out/` directory.
+Compiles a TypeScript package for publishing by writing what Node itself would run: types stripped (with Node's own type stripping), the package's own loaders applied, nothing else. Import paths are rewritten, `.d.ts` files generated, and `package.json` updated, into a ready-to-publish `out/`.
 
-## CLI usage
+## Usage
 
 ```bash
-dral-build                       # compile current directory to ./out
+dral-build                       # compile the current directory to ./out
 dral-build path/to/package       # compile a specific package
 dral-build --out dist            # custom output directory
 ```
 
-## Programmatic API
-
-```typescript
+```ts
 import { build } from '@dral/build';
 
-await build({
-  packageDir: '/path/to/package',
-  outDir: '/path/to/output',
-});
+await build({ packageDir: '/path/to/package', outDir: '/path/to/output' });
 ```
 
-`mapSpecifier(specifier, fromFile)` (optional) points imports outside the package somewhere else in the output: return the specifier to write, or `undefined` to leave it. It is asked about bare specifiers only (not relative or `#` ones), in the JavaScript and in the declarations; `fromFile` is the importing file's path in the package. A mapped import is not followed. dral-bundle uses it to point imports of vendored packages at `vendor/`.
+`mapSpecifier(specifier, fromFile)` (optional) points bare imports elsewhere: return the specifier to write, or `undefined` to leave it. A mapped import is not followed. dral-bundle uses it to point imports of vendored packages at `vendor/`.
 
-## What it handles
+## What your code must look like
 
-- Strips TypeScript types via esbuild (file-by-file, no bundling)
-- Rewrites `.ts`/`.tsx` import paths to `.js`, in the JavaScript (through esbuild) and in the declarations (through oxc-parser's syntax tree: imports, exports, `import()` types and `declare module` augmentations)
-- Writes source maps with the source embedded; `sources` names it as if it sat next to its compiled file (`cli.ts` for `cli.js`), so nothing points outside the output
-- Generates `.d.ts` declaration files via `tsc` (the package's own `typescript` when it resolves one, otherwise the one dral-build depends on), using each file's nearest `tsconfig.json`, or `@dral/tsconfig/modern` for a file without one. JavaScript gets inferred declarations, JSDoc included. Type errors are warnings; a tsconfig that cannot be loaded fails the build
-- Ships the hand-written `.d.ts` files the declarations reach (through relative imports, `./x.js` meaning `./x.d.ts`, and `#imports`), following them into each other; a declaration import that points at no declarations in the package fails the build
-- Rewrites `package.json` fields (`main`, `bin`, `exports`, `imports`, `module`, `types`) for output
-- Preserves `"use client"` / `"use server"` directives
-- Preserves shebangs and sets executable permissions on `bin` files
-- Ships what the package uses: starts at `main`, `module`, `types`, `bin` and `exports`, and follows imports (relative and `#`) and `new URL` references. Nothing else is compiled or copied, except README, LICENSE and CHANGELOG
-- `files` in `package.json` lists extra files, copied as they are; listing a file the build compiles fails the build. The output `package.json` has no `files`
-- An `import()` of a computed path inside the package (`` `./locales/${name}.js` ``) fails the build
-- Copies non-compilable files it reaches (`.json`, `.css`, etc.) as-is
-- Follows `new URL("./file", import.meta.url)`; the file must be part of the build. Passed straight to `new Worker(…)` or `new SharedWorker(…)`, a `.ts`/`.tsx`/`.jsx` target is pointed at its compiled `.js`. Anywhere else the URL gets the file as it is, so a `.css` file is not processed, and a target the build compiles (`.ts`, `.js`, …) fails the build
-- Applies the package's `--import` loaders during compilation (`register()` and `registerHooks()` alike), as `node --config-file` would: `nodeOptions.import` from `node.config.json` at the package root first (for a library or component with no command line to put a flag on), then the `--import` flags in package.json scripts. Each is a path or a package name, resolved from the package folder
-- Fails when `NODE_OPTIONS` has `--import`, `--require`, `--loader` or `--experimental-loader`: those belong to whoever runs the build, not to the package
-- ESM-only (requires `"type": "module"`)
-- A failed build removes the output folder rather than leave half of one
+- **Types only, as Node strips them.** `enum`, `namespace` with values, parameter properties, `import x = require()`, `export =` and `<T>x` casts fail the build with Node's error. Decorators and `accessor` fields are left as they are, so they fail when run
+- **`import type` for type-only names**, as in Node: otherwise the output imports a binding that does not exist
+- **JSX, decorators or an older syntax target come from a loader** (see Loaders). `@dral/bundle/jsx-loader` handles JSX
+- **ESM only:** `"type": "module"`; `.cjs`/`.cts` files fail the build
+
+Output files keep the source's full name: `hello.ts` becomes `hello.ts.js` with `hello.ts.d.ts` next to it, `view.tsx` becomes `view.tsx.js`. Imports are rewritten to match (`./x.ts` to `./x.ts.js`, `#utils/x.ts` to `#utils/x.ts.js`), in the code and the declarations. `.js` and `.mjs` keep their names.
+
+## What ships
+
+- What `main`, `module`, `types`, `bin` and `exports` reach, following imports, `import.meta.resolve` and `new URL(…, import.meta.url)`. Plus README, LICENSE and CHANGELOG, and what `files` lists (copied as is; listing a file the build compiles fails)
+- Files that are not code (`.json`, `.css`, …) are copied as they are
+- A `new URL` passed straight to `new Worker`/`new SharedWorker` is compiled like an import; any other `new URL` gets the file as it is, so one pointing at code fails
+- A computed path (`` import(`./locales/${name}.js`) ``) is left alone and not followed
+- Source maps with the source embedded, pointing nowhere outside the output
+- Shebangs and `"use client"` are kept; `bin` files become executable
+- `package.json` paths rewritten, `devDependencies`, `scripts` and `files` dropped
+
+A failed build leaves no output folder.
+
+## Loaders
+
+The package's `--import` loaders apply as Node applies them: `nodeOptions.import` in `node.config.json` first, then `--import` flags in package.json scripts. Every file is loaded through them.
+
+A file Node cannot run as it is (a `.txt`, a `.yaml`) that a loader turns into a module is written once as its own module, named by file and `type` attribute: `data.yaml.js`, or `data.yaml.text.js` for `with { type: "text" }`. Imports point at it, without their attributes.
+
+Loader flags in `NODE_OPTIONS` fail the build: they belong to whoever runs it, not to the package.
+
+## Declarations
+
+- `tsc` per file's nearest `tsconfig.json` (or `@dral/tsconfig/modern`), with the package's own `typescript` if it has one. JavaScript gets inferred declarations
+- Type errors are warnings; a tsconfig that cannot be loaded fails the build
+- Hand-written `.d.ts` files the declarations import are shipped too; an import pointing at no declarations fails
+
+## Not supported yet
+
+- A loader resolving to a URL with a query or fragment, or to something that is not a file
+- `require()` (not followed)

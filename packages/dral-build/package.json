@@ -24,18 +24,20 @@
   "license": "MIT",
   "dependencies": {
     "@dral/tsconfig": "^1.8.0",
-    "esbuild": "^0.28.2",
     "glob": "^14.0.6",
-    "node-hooks-to-esbuild": "workspace:*",
     "oxc-parser": "^0.160.0",
     "package-loaders": "workspace:*",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "node-hooks-worker": "workspace:*",
+    "magic-string": "^0.30.21",
+    "@jridgewell/remapping": "^2.3.5"
   },
   "devDependencies": {
     "@dral/toml-tests": "^5.2.0",
     "@tsconfig/node26": "^26.0.2",
     "@types/node": "^26.6.11",
-    "prettier": "^3.8.1"
+    "prettier": "^3.8.1",
+    "esbuild": "^0.28.2"
   },
   "imports": {
     "#incubator/*": "./src/incubator/*"

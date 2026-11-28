@@ -1,24 +1,21 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { outputNameFor, declarationNameFor, isCodeFile } from './output-names.ts';
 
 /**
- * Rewrite a path from .ts/.tsx to .js. A .d.ts is shipped as it is.
+ * A source path as the file the build writes for it (hello.ts to
+ * hello.ts.js, …). A .d.ts is shipped as it is.
  */
 function rewritePath(path: string): string {
-  if (/\.d\.[mc]?tsx?$/.test(path)) return path;
-  return path.replace(/\.tsx?$/, '.js');
+  return outputNameFor(path);
 }
 
 /**
- * The declaration file the build writes for a source path (.ts/.tsx/.js/.jsx
- * to .d.ts, .mjs to .d.mts, .cjs to .d.cts). A .d.ts stays as it is.
+ * The declaration file the build writes for a source path (hello.ts:
+ * hello.ts.d.ts, x.mjs: x.d.mts). A .d.ts stays as it is.
  */
 function rewritePathToDts(path: string): string {
-  if (/\.d\.[mc]?ts$/.test(path)) return path;
-  return path
-    .replace(/\.mjs$/, '.d.mts')
-    .replace(/\.cjs$/, '.d.cts')
-    .replace(/\.(tsx?|jsx?)$/, '.d.ts');
+  return declarationNameFor(path);
 }
 
 /**
@@ -26,7 +23,7 @@ function rewritePathToDts(path: string): string {
  * a "types" condition. A .json or .css export is left without one.
  */
 function isTypeScriptSource(path: string): boolean {
-  return /\.(tsx?|jsx?|mjs|cjs)$/.test(path) && !/\.d\.[mc]?ts$/.test(path);
+  return isCodeFile(path);
 }
 
 /**

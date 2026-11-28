@@ -30,17 +30,17 @@ globalThis.__initialized = true;
   "name": "side-effect-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-import "./setup.js";
-function run() {
+"src/index.ts.js" = """
+import './setup.ts.js';
+
+export function run()          {
   return true;
 }
-export {
-  run
-};
 """
-"src/setup.js" = "globalThis.__initialized = true;\n"
+"src/setup.ts.js" = """
+globalThis.__initialized = true;
+"""

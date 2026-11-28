@@ -1,0 +1,1 @@
+{"version":3,"file":"defaults.ts.js","sources":["defaults.ts"],"names":[],"mappings":"AAAA,KAAK,CAAC,KAAK,CAAC,CAAC,CAAC,CAAC,OAAO,CAAC,KAAK,CAAC;AAC7B,MAAM,CAAC,OAAO,CAAC,KAAK;","sourcesContent":["const value = 'default-value';\nexport default value;\n"]}

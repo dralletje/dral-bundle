@@ -1,1 +1,0 @@
-{"version":3,"sources":["index.ts"],"sourcesContent":["import { join } from 'node:path';\n\nexport function getPath(a: string, b: string) {\n  return join(a, b);\n}\n"],"mappings":";AAAA,SAAS,YAAY;AAEd,SAAS,QAAQ,GAAW,GAAW;AAC5C,SAAO,KAAK,GAAG,CAAC;AAClB;","names":[]}

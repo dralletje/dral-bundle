@@ -47,48 +47,36 @@ export default function beta(): string {
   "name": "dynamic-imports-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/index.ts.js",
   "dependencies": {},
-  "types": "src/index.d.ts"
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-import { version } from "./version.js";
-async function loadPlugin(name) {
-  if (name === "alpha") {
-    const mod = await import("./plugins/alpha.js");
+"src/index.ts.js" = """
+export async function loadPlugin(name        ) {
+  if (name === 'alpha') {
+    const mod = await import('./plugins/alpha.ts.js');
     return mod.default;
   }
-  if (name === "beta") {
-    const mod = await import("./plugins/beta.js");
+  if (name === 'beta') {
+    const mod = await import('./plugins/beta.ts.js');
     return mod.default;
   }
   throw new Error(`Unknown plugin: ${name}`);
 }
-export {
-  loadPlugin,
-  version
-};
+
+export { version } from './version.ts.js';
 """
-"src/plugins/alpha.js" = """
-function alpha() {
-  return "alpha plugin";
+"src/plugins/alpha.ts.js" = """
+export default function alpha()         {
+  return 'alpha plugin';
 }
-export {
-  alpha as default
-};
 """
-"src/plugins/beta.js" = """
-function beta() {
-  return "beta plugin";
+"src/plugins/beta.ts.js" = """
+export default function beta()         {
+  return 'beta plugin';
 }
-export {
-  beta as default
-};
 """
-"src/version.js" = """
-var version = "1.0.0";
-export {
-  version
-};
+"src/version.ts.js" = """
+export const version = '1.0.0';
 """

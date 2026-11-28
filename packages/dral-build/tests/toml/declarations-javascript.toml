@@ -36,14 +36,15 @@ export const count = 3;
 }
 """
 "src/index.js" = """
-function greet(name) {
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+export function greet(name) {
   return `hi ${name}`;
 }
-var count = 3;
-export {
-  count,
-  greet
-};
+
+export const count = 3;
 """
 "src/index.d.ts" = """
 /**
@@ -95,19 +96,13 @@ export const extra = "extra";
 }
 """
 "src/index.mjs" = """
-var answer = 42;
-export {
-  answer
-};
+export const answer = 42;
 """
 "src/index.d.mts" = """
 export declare const answer = 42;
 """
 "src/extra.js" = """
-var extra = "extra";
-export {
-  extra
-};
+export const extra = "extra";
 """
 "src/extra.d.ts" = """
 export declare const extra = "extra";
@@ -145,12 +140,9 @@ export function twice(value = 1) {
 }
 """
 "src/index.js" = """
-function twice(value = 1) {
+export function twice(value = 1) {
   return value * 2;
 }
-export {
-  twice
-};
 """
 "src/index.d.ts" = """
 export declare function twice(value?: number): number;

@@ -23,15 +23,12 @@ export const answer: number = 42;
   "name": "tsconfig-in-src-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-var answer = 42;
-export {
-  answer
-};
+"src/index.ts.js" = """
+export const answer         = 42;
 """
 
 [[tests]]
@@ -62,15 +59,12 @@ export const answer: number = 42;
   "name": "tsconfig-at-root-test",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
-  "types": "src/index.d.ts"
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
 }
 """
-"src/index.js" = """
-var answer = 42;
-export {
-  answer
-};
+"src/index.ts.js" = """
+export const answer         = 42;
 """
 
 [[tests]]

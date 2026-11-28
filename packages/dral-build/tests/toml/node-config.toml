@@ -49,14 +49,11 @@ export const message = greeting;
 }
 """
 "src/index.js" = """
-var greeting_default = "hello from config";
-
-// src/index.js
-var message = greeting_default;
-export {
-  message
-};
+import greeting from './greeting.txt.js';
+export const message = greeting;
 """
+"src/greeting.txt.js" = """
+export default "hello from config";"""
 
 [[tests]]
 name = "node.config.json and --import in scripts both apply, as in node --config-file"
@@ -111,10 +108,7 @@ export const where = ['CONFIG_MARKER', 'CLI_MARKER'];
 }
 """
 "src/index.js" = """
-var where = ["from node.config.json", "from the command line"];
-export {
-  where
-};
+export const where = ['from node.config.json', 'from the command line'];
 """
 
 [[tests]]
@@ -187,14 +181,11 @@ export const message = greeting;
 }
 """
 "src/index.js" = """
-var greeting_default = "hello from a package";
-
-// src/index.js
-var message = greeting_default;
-export {
-  message
-};
+import greeting from './greeting.txt.js';
+export const message = greeting;
 """
+"src/greeting.txt.js" = """
+export default "hello from a package";"""
 
 [[tests]]
 name = "fails on --require in a package.json script"

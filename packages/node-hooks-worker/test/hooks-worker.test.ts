@@ -59,7 +59,7 @@ describe("startHooksWorker", () => {
     let loaded = await worker.load("virtual:answer", {})
     await worker.close()
 
-    assert.deepEqual(resolved, { ok: true, url: "virtual:answer" })
+    assert.deepEqual(resolved, { ok: true, url: "virtual:answer", importAttributes: {} })
     assert.ok(loaded.ok)
     assert.equal(loaded.source, "export default 42")
   })

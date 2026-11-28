@@ -1,0 +1,191 @@
+[[tests]]
+name = "types become spaces: everything else keeps its line and column"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "strip-only-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+import type { Options } from './options.ts';
+
+export function add(a: number, b: number): number {
+  return a + b;
+}
+
+export const settings = { verbose: true } satisfies Options;
+"""
+"src/options.ts" = """
+export interface Options {
+  verbose: boolean;
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "strip-only-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/index.ts.js" = """
+                                            
+
+export function add(a        , b        )         {
+  return a + b;
+}
+
+export const settings = { verbose: true }                  ;
+"""
+
+[[tests]]
+name = "a .tsx file without a loader fails, as it does in Node"
+throws = "src/view\\.tsx: Unknown file extension.*ERR_UNKNOWN_FILE_EXTENSION.*a loader can"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "tsx-without-loader-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/view.tsx"
+}
+"""
+"src/view.tsx" = """
+export const View = () => <div />;
+"""
+
+[[tests]]
+name = "an enum fails: Node only strips types"
+throws = "src/index\\.ts: TypeScript enum is not supported in strip-only mode.*ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX.*a loader can compile this"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "enum-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export enum Color { Red, Green }
+"""
+
+[[tests]]
+name = "a decorator is left as it is (Node cannot run it: that takes a loader)"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "decorator-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+function logged(value: unknown, context: unknown) {}
+
+export class Service {
+  @logged
+  run() {}
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "decorator-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/index.ts.js" = """
+function logged(value         , context         ) {}
+
+export class Service {
+  @logged
+  run() {}
+}
+"""
+
+[[tests]]
+name = "an accessor field is left as it is (Node cannot run it: that takes a loader)"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "accessor-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export class Box {
+  accessor value = 1;
+}
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "name": "accessor-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts.js",
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/index.ts.js" = """
+export class Box {
+  accessor value = 1;
+}
+"""
+
+[[tests]]
+name = "a .cts file fails: CommonJS is not supported"
+throws = "src/legacy\\.cts: CommonJS is not supported"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "cts-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}
+"""
+"src/index.ts" = """
+export const legacy = import.meta.resolve("./legacy.cts");
+"""
+"src/legacy.cts" = """
+module.exports = { legacy: true as boolean };
+"""
+
+[[tests]]
+name = "a .cjs file fails: CommonJS is not supported"
+throws = "src/legacy\\.cjs: CommonJS is not supported"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "cjs-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/legacy.cjs"
+}
+"""
+"src/legacy.cjs" = """
+module.exports = { legacy: true };
+"""

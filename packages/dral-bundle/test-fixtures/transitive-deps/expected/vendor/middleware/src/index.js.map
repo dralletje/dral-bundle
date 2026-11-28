@@ -1,1 +1,0 @@
-{"version":3,"sources":["index.ts"],"sourcesContent":["import { transform } from 'core';\n\nexport function process(input: string) {\n  return transform(input);\n}\n"],"mappings":";AAAA,SAAS,iBAAiB;AAEnB,SAAS,QAAQ,OAAe;AACrC,SAAO,UAAU,KAAK;AACxB;","names":[]}

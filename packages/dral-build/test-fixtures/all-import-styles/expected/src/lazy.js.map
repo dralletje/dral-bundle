@@ -1,1 +1,0 @@
-{"version":3,"sources":["lazy.ts"],"sourcesContent":["export default function lazy(): string {\n  return 'loaded lazily';\n}\n"],"mappings":";AAAe,SAAR,OAAgC;AACrC,SAAO;AACT;","names":[]}
