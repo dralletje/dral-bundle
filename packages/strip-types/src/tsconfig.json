@@ -1,0 +1,3 @@
+{
+  "extends": ["@dral/tsconfig/modern", "@dral/tsconfig/reasonable"]
+}

@@ -1,4 +1,3 @@
-import { stripTypeScriptTypes } from 'node:module';
 import { mkdir, stat, writeFile, copyFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,20 +5,11 @@ import { parseSync, Visitor } from 'oxc-parser';
 import type { Node } from 'oxc-parser';
 import MagicString from 'magic-string';
 import remapping from '@jridgewell/remapping';
+import { stripTypes, TypeScriptSyntaxError } from 'strip-types';
 import { resolveSpecifier, checkReachedFile } from './reach.ts';
 import { outputNameFor, isCodeFile, isCommonJsFile } from './output-names.ts';
 import type { Loading } from './loading.ts';
 import type { MapSpecifier } from './index.ts';
-
-// stripTypeScriptTypes is experimental on Node 24 and 26 and says so once per
-// process. Strip mode is what Node itself runs .ts files with; silence only
-// that one warning.
-const emitWarning = process.emitWarning;
-process.emitWarning = function (warning: string | Error, ...rest: any[]) {
-  const text = typeof warning === 'string' ? warning : warning?.message;
-  if (typeof text === 'string' && text.includes('stripTypeScriptTypes is an experimental feature')) return;
-  return (emitWarning as any).call(process, warning, ...rest);
-} as typeof process.emitWarning;
 
 /**
  * Something the build writes to the output:
@@ -170,12 +160,11 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
   let code = original;
   if (typescript) {
     try {
-      // Types become spaces: every other character keeps its line and column
-      code = stripTypeScriptTypes(original, { mode: 'strip' });
+      // Types become spaces, as Node strips them: every other character keeps its line and column
+      code = stripTypes(original);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const errorCode = typeof error === 'object' && error !== null && 'code' in error ? ` (${String(error.code)})` : '';
-      throw new Error(`${item.path}: ${message}${errorCode}. Node only strips types: a loader can compile this`);
+      if (!(error instanceof TypeScriptSyntaxError)) throw error;
+      throw new Error(`${item.path}: ${error.message} (${error.code}). Node only strips types: a loader can compile this`);
     }
   }
 

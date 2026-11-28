@@ -21,7 +21,8 @@
     "typescript": "^7.0.2",
     "node-hooks-worker": "workspace:*",
     "magic-string": "^0.30.21",
-    "@jridgewell/remapping": "^2.3.5"
+    "@jridgewell/remapping": "^2.3.5",
+    "strip-types": "workspace:*"
   },
   "devDependencies": {
     "@dral/toml-tests": "^5.2.0",

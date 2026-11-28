@@ -2,7 +2,7 @@
 
 ## Project overview
 
-`@dral/build` compiles a TypeScript package for publishing by writing what Node itself would run: each file with its types stripped (Node's own `module.stripTypeScriptTypes`, strip mode), through the package's own `--import` loaders when it has any. Nothing else is transformed: no JSX, no syntax lowering, no decorators; a package that needs those brings a loader. It rewrites import paths to the output names, generates `.d.ts` files with tsc, and rewrites `package.json` for publishing. The CLI command is `dral-build`; output goes to `out/` by default. ESM only: CommonJS is refused.
+`@dral/build` compiles a TypeScript package for publishing by writing what Node itself would run: each file with its types stripped as Node's strip mode does (the `strip-types` workspace package, tested against Node's own `module.stripTypeScriptTypes`), through the package's own `--import` loaders when it has any. Nothing else is transformed: no JSX, no syntax lowering, no decorators; a package that needs those brings a loader. It rewrites import paths to the output names, generates `.d.ts` files with tsc, and rewrites `package.json` for publishing. The CLI command is `dral-build`; output goes to `out/` by default. ESM only: CommonJS is refused.
 
 The README lists the behaviour in detail; this file is about the code.
 
@@ -75,7 +75,7 @@ Each fixture has `input/` (source package), `expected/` (known-good output), and
 
 ## Key design decisions
 
-- **What Node would run.** The only built-in transform is type stripping, Node's own. What its stripping refuses (enum, namespace with values, parameter properties, ...) fails the build with Node's error; what strips fine but Node cannot run (decorators, accessor) is left as it is. Everything else is a loader's job.
+- **What Node would run.** The only built-in transform is type stripping, as Node does it (strip-types, not Node's experimental `stripTypeScriptTypes`). What its stripping refuses (enum, namespace with values, parameter properties, ...) fails the build with Node's error; what strips fine but Node cannot run (decorators, accessor) is left as it is. Everything else is a loader's job.
 - **File by file, one parse.** Each source file becomes one output file. One oxc-parser pass finds every reference; magic-string edits only the specifiers, so positions and the source map stay exact.
 - **Output names keep the source's full name** (`hello.ts.js`), and declarations follow (`hello.ts.d.ts`). dral-bundle uses the exported `outputNameFor` for its vendor paths.
 - **Loader modules, not inlining.** A file a loader turns into a module is written once, named by file and `type` (the `type` the loaders' resolve answers with, as Node keeps modules), and every import points at it without attributes.
@@ -126,6 +126,7 @@ node src/cli.ts <path>     # run the CLI
 
 - **node-hooks-worker** -- runs the package's loader hooks in a worker, answers resolve and load
 - **package-loaders** -- which `--import` loaders Node would apply to the package
+- **strip-types** -- strips TypeScript types the way Node's strip mode does, with Node's errors
 - **oxc-parser** -- finds references in code and declarations
 - **magic-string**, **@jridgewell/remapping** -- edits by position, source maps
 - **typescript** -- `.d.ts` generation via `tsc`
