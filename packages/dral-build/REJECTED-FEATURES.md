@@ -54,6 +54,10 @@ Compare build output against a known-good snapshot.
 Resolve `@/utils` style imports from `tsconfig.json` paths.
 **Rejected:** Use `package.json` `imports` field instead (Node-native).
 
+### Rewrite `#` imports to relative paths
+Resolve `#utils` through `imports` at build time and write `./utils.ts.js`, so consumers need no `imports` support.
+**Rejected:** The output keeps `#` imports (with the output extension) and the `imports` field. Node, TypeScript and the bundlers people use handle `imports`; a conditional mapping (`{ "node": …, "browser": … }`) has no single relative path anyway, and a computed `import()` of a `#` path needs `imports` regardless.
+
 ### Circular import detection
 Warn on circular imports.
 **Rejected:** People can have circular dependencies if they want. Node will warn them.

@@ -60,6 +60,6 @@ These fixtures have only `input/` (no `expected/`). The tests assert that `bundl
 - **Modular architecture**: Each concern (workspace discovery, dep resolution, version checking, vendoring) is in its own module with clear interfaces.
 - **Graceful fallback**: When no `workspace:` dependencies exist, `bundle()` delegates directly to `@dral/build` with no extra work.
 - **Only `dependencies` are walked**: `devDependencies` are ignored during transitive resolution since vendored packages are runtime dependencies.
-- **Only private packages are vendored**: Non-private workspace deps are kept as regular dependencies with `^<version>` specifiers.
+- **Only private packages are vendored**: Non-private workspace deps are kept as regular dependencies with `^<version>` specifiers. They are trusted to be on a registry: nothing checks that the version is published, on purpose.
 - **`#workspace/` import aliases**: Vendored imports use Node.js subpath imports (`#workspace/<name>`) mapped in the output `package.json`'s `imports` field, avoiding fragile relative paths.
 - **Semver-aware merging**: When multiple packages depend on the same external package with compatible ranges, the stricter range is used. Incompatible ranges cause a hard error.

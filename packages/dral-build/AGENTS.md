@@ -80,6 +80,8 @@ Each fixture has `input/` (source package), `expected/` (known-good output), and
 - **Output names keep the source's full name** (`hello.ts.js`), and declarations follow (`hello.ts.d.ts`). dral-bundle uses the exported `outputNameFor` for its vendor paths.
 - **Loader modules, not inlining.** A file a loader turns into a module is written once, named by file and `type` (the `type` the loaders' resolve answers with, as Node keeps modules), and every import points at it without attributes.
 - **ESM only.** CommonJS sources and CommonJS loader answers fail the build; `require()` is not followed.
+- **Loader flags in `NODE_OPTIONS` fail the build.** `--import`, `--require` and `--loader` there belong to whoever runs the build, not to the package, and putting a package's transforms in `NODE_OPTIONS` is an easy mistake. Refusing them now keeps it possible to allow them later without breaking anyone; keep the refusal.
+- **`#` imports stay `#` imports.** Only their extension changes, and the output `package.json` keeps `imports` (see REJECTED-FEATURES.md).
 - **Computed paths are left alone.** An `import()` or `import.meta.resolve` of a computed path is not followed or changed.
 - **Declarations use the project's tsconfig.** See below.
 
