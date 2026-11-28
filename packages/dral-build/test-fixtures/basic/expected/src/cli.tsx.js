@@ -13,3 +13,4 @@ const result = calculate(1, 2);
 const greeting = greet("World");
 console.log(`Result: ${result}`);
 console.log(`Greeting: ${greeting.message}`);
+//# sourceMappingURL=cli.tsx.js.map

@@ -34,3 +34,4 @@ export async function loadLazy()               {
 export function main()         {
   return `${helper()} ${defaults} ${utils.format('test')}`;
 }
+//# sourceMappingURL=index.ts.js.map

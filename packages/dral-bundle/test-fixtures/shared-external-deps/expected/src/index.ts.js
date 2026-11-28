@@ -4,3 +4,4 @@ import lodash from 'lodash';
 export function run() {
   return lodash.merge({}, helper());
 }
+//# sourceMappingURL=index.ts.js.map

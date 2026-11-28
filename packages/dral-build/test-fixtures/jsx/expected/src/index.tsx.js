@@ -5,3 +5,4 @@ function Button({ label, onClick }) {
 export {
   Button
 };
+//# sourceMappingURL=index.tsx.js.map

@@ -53,7 +53,8 @@ import greeting from './greeting.txt.js';
 export const message = greeting;
 """
 "src/greeting.txt.js" = """
-export default "hello from config";"""
+export default "hello from config";
+"""
 
 [[tests]]
 name = "node.config.json and --import in scripts both apply, as in node --config-file"
@@ -185,7 +186,8 @@ import greeting from './greeting.txt.js';
 export const message = greeting;
 """
 "src/greeting.txt.js" = """
-export default "hello from a package";"""
+export default "hello from a package";
+"""
 
 [[tests]]
 name = "fails on --require in a package.json script"

@@ -5,3 +5,4 @@ export function format(s        )         {
 export function trim(s        )         {
   return s.trim();
 }
+//# sourceMappingURL=utils.ts.js.map

@@ -22,7 +22,17 @@ async function readDirRecursive(dir: string, baseDir: string, declarations: bool
       if (entry.name.endsWith('.map')) continue;
       if (!declarations && entry.name.endsWith('.d.ts')) continue;
       const relative = fullPath.slice(baseDir.length + 1);
-      result[relative] = await readFile(fullPath, 'utf-8');
+      let content = await readFile(fullPath, 'utf-8');
+      // Source maps are left out of the comparison, the comment that links
+      // one too: checked here instead, for every .js that has a map
+      if (entries.some((sibling) => sibling.name === `${entry.name}.map`)) {
+        const comment = `//# sourceMappingURL=${encodeURIComponent(entry.name)}.map\n`;
+        if (!content.endsWith(`\n${comment}`)) {
+          throw new Error(`${relative}: does not end with ${JSON.stringify(comment)}`);
+        }
+        content = content.slice(0, -comment.length);
+      }
+      result[relative] = content;
     }
   }
 

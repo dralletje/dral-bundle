@@ -9,3 +9,4 @@ export function greet(name        )           {
     name,
   };
 }
+//# sourceMappingURL=greeting.ts.js.map

@@ -7,3 +7,4 @@ export function calculate(a        , b        )         {
 
 export { greet };
                                               
+//# sourceMappingURL=index.ts.js.map

@@ -359,7 +359,11 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
     }
   }
 
-  const finalCode = s.toString();
+  // The map sits next to the file; without this comment browsers and Node
+  // (--enable-source-maps) never look for it. After the last line, so every
+  // mapping above stays as it is.
+  const edited = s.toString();
+  const finalCode = `${edited.endsWith('\n') ? edited : `${edited}\n`}//# sourceMappingURL=${encodeURIComponent(posix.basename(output))}.map\n`;
   await writeFile(join(outDir, output), finalCode, 'utf-8');
 
   // Stripping kept every position, so the edits' map is the map from the source
