@@ -1,4 +1,4 @@
-import { readFile, rm, mkdir, copyFile } from 'node:fs/promises';
+import { rm, mkdir, copyFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { extraFiles } from './discover.ts';
 import { entryPoints, checkReachedFile } from './reach.ts';
@@ -12,6 +12,7 @@ import { rewritePackageJson } from './rewrite-package-json.ts';
 import { handleBinFiles } from './bin-handler.ts';
 import { generateDeclarations } from './declarations.ts';
 import { packageImports, loaderFlagsIn } from 'package-loaders';
+import { readPackageJson } from 'package-json';
 
 /**
  * Where an import outside the package should point in the output instead of
@@ -70,9 +71,7 @@ export async function build(options: BuildOptions): Promise<BuildSummary> {
 /** Everything build() does once outDir is empty. */
 async function compilePackage(packageDir: string, outDir: string, mapSpecifier: MapSpecifier): Promise<BuildSummary> {
   // Read the target package's package.json
-  const packageJsonPath = join(packageDir, 'package.json');
-  const packageJsonContent = await readFile(packageJsonPath, 'utf-8');
-  const packageJson = JSON.parse(packageJsonContent);
+  const packageJson = await readPackageJson(packageDir);
   
   // Validate that the package is ESM
   if (packageJson.type !== 'module') {
@@ -108,7 +107,10 @@ async function compilePackage(packageDir: string, outDir: string, mapSpecifier: 
       }
       for (const [output, item] of wave) written.set(output, item);
       const references = await Promise.all([...wave.values()].map((item) => compileItem(item, context)));
-      next = references.flat().filter((item) => !written.has(outputOf(item)) || written.get(outputOf(item))!.path !== item.path || written.get(outputOf(item))!.kind !== item.kind);
+      next = references.flat().filter((item) => {
+        const earlier = written.get(outputOf(item));
+        return earlier === undefined || earlier.path !== item.path || earlier.kind !== item.kind;
+      });
     }
   } finally {
     await loading.close();

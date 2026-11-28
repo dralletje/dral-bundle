@@ -1,3 +1,4 @@
+import type { PackageJson } from 'package-json';
 import type { WorkspaceMember } from './workspace.ts';
 
 /**
@@ -16,7 +17,7 @@ import type { WorkspaceMember } from './workspace.ts';
  * @throws Error if a workspace dependency is referenced but not found in members
  */
 export function resolveWorkspaceDeps(
-  targetPkgJson: any,
+  targetPkgJson: PackageJson,
   members: Map<string, WorkspaceMember>
 ): WorkspaceMember[] {
   const visited = new Set<string>();
@@ -25,13 +26,13 @@ export function resolveWorkspaceDeps(
   /**
    * Recursively walk dependencies and collect workspace members
    */
-  function walkDeps(pkgJson: any, depth: number = 0): void {
+  function walkDeps(pkgJson: PackageJson, depth: number = 0): void {
     // Get dependencies (not devDependencies)
-    const dependencies = pkgJson.dependencies || {};
+    const dependencies = pkgJson.dependencies ?? {};
 
     for (const [depName, depVersion] of Object.entries(dependencies)) {
       // Check if this is a workspace dependency
-      if (typeof depVersion === 'string' && depVersion.startsWith('workspace:')) {
+      if (depVersion.startsWith('workspace:')) {
         // Skip if already visited (deduplication)
         if (visited.has(depName)) {
           continue;

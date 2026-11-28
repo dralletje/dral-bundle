@@ -1,5 +1,6 @@
 import { glob } from 'glob';
 import { basename, relative } from 'node:path';
+import type { PackageJson } from 'package-json';
 
 /**
  * Extra files copied as they are, next to what the entry points reach:
@@ -10,8 +11,8 @@ import { basename, relative } from 'node:path';
  * folder or glob are left out (they configure the build); naming one
  * exactly in "files" keeps it.
  */
-export async function extraFiles(packageDir: string, outDir: string, packageJson: any): Promise<string[]> {
-  const listed: string[] = Array.isArray(packageJson.files) ? packageJson.files : [];
+export async function extraFiles(packageDir: string, outDir: string, packageJson: PackageJson): Promise<string[]> {
+  const listed = packageJson.files ?? [];
   const exact = new Set(listed);
   const patterns = listed.map((pattern) =>
     pattern.includes('*') || pattern.includes('?') || pattern.includes('[') ? pattern : `{${pattern},${pattern}/**}`,

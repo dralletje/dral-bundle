@@ -1,4 +1,5 @@
 import { glob } from "glob";
+import type { PackageJson } from "package-json";
 import { dirname, join } from "node:path";
 import { access, copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { emitProjectDeclarations } from "#incubator/project-declarations.ts";
@@ -34,7 +35,7 @@ export async function generateDeclarations(
   packageDir: string,
   outDir: string,
   discoveredFiles: string[],
-  packageJson: any,
+  packageJson: PackageJson,
   mapSpecifier: MapSpecifier,
 ): Promise<void> {
   await emitProjectDeclarations(packageDir, outDir, discoveredFiles);
@@ -49,10 +50,11 @@ export async function generateDeclarations(
     ".d.mts": [".mts", ".mjs"],
   };
   for (const fromTsc of await glob("**/*.d.{ts,mts}", { cwd: outDir, posix: true })) {
-    const extension = fromTsc.match(/\.d\.[mc]?ts$/)![0];
+    const extension = /\.d\.[mc]?ts$/.exec(fromTsc)?.[0];
+    if (extension === undefined) continue;
     const stem = fromTsc.slice(0, -extension.length);
     if (await exists(join(packageDir, fromTsc))) continue;
-    for (const sourceExtension of sourcesFor[extension]!) {
+    for (const sourceExtension of sourcesFor[extension] ?? []) {
       if (!(await exists(join(packageDir, stem + sourceExtension)))) continue;
       const declaration = declarationNameFor(stem + sourceExtension);
       if (declaration !== fromTsc) await rename(join(outDir, fromTsc), join(outDir, declaration));
@@ -62,8 +64,7 @@ export async function generateDeclarations(
 
   const queue = await glob("**/*.d.{ts,mts,cts}", { cwd: outDir, posix: true });
   const seen = new Set(queue);
-  while (queue.length > 0) {
-    const dtsFile = queue.shift()!;
+  for (let dtsFile = queue.shift(); dtsFile !== undefined; dtsFile = queue.shift()) {
     const dtsPath = join(outDir, dtsFile);
     const content = await readFile(dtsPath, "utf-8");
     await writeFile(dtsPath, rewriteDeclarationImports(content, dtsFile, mapSpecifier), "utf-8");

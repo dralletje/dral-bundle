@@ -1,3 +1,5 @@
+import type { ExportsValue } from 'package-json';
+
 /**
  * The file a package subpath points at through the package's own
  * package.json, as Node's ESM resolver finds it (PACKAGE_EXPORTS_RESOLVE),
@@ -11,30 +13,33 @@
  * Without "exports": "." is "main" (or null without one), and any other
  * subpath is the file at that path, as Node allows.
  */
-export function resolvePackageExport(packageJson: any, subpath: string, conditions: string[]): string | null {
+export function resolvePackageExport(
+  packageJson: { exports?: ExportsValue; main?: string },
+  subpath: string,
+  conditions: string[],
+): string | null {
   const exports = packageJson.exports;
   if (exports === undefined || exports === null) {
     if (subpath === '.') {
-      return typeof packageJson.main === 'string' ? packageJson.main : null;
+      return packageJson.main ?? null;
     }
     return subpath;
   }
 
   // "exports": "./x" or a conditions object stands for { ".": … }
-  const isSubpathMap =
-    typeof exports === 'object' && !Array.isArray(exports) && Object.keys(exports).some((key) => key.startsWith('.'));
-  if (!isSubpathMap) {
+  const subpaths = subpathMapOf(exports);
+  if (subpaths === null) {
     return subpath === '.' ? resolveTarget(exports, '', conditions) : null;
   }
 
-  if (Object.hasOwn(exports, subpath) && !subpath.includes('*')) {
-    return resolveTarget(exports[subpath], '', conditions);
+  if (Object.hasOwn(subpaths, subpath) && !subpath.includes('*')) {
+    return resolveTarget(subpaths[subpath], '', conditions);
   }
 
   // Patterns: the key with the longest part before its "*" wins
   let bestKey: string | null = null;
   let bestMatch = '';
-  for (const key of Object.keys(exports)) {
+  for (const key of Object.keys(subpaths)) {
     const star = key.indexOf('*');
     if (star === -1 || key.indexOf('*', star + 1) !== -1) continue;
     const prefix = key.slice(0, star);
@@ -47,7 +52,13 @@ export function resolvePackageExport(packageJson: any, subpath: string, conditio
     }
   }
   if (bestKey === null) return null;
-  return resolveTarget(exports[bestKey], bestMatch, conditions);
+  return resolveTarget(subpaths[bestKey], bestMatch, conditions);
+}
+
+/** `exports` as a map of subpaths ({ ".": …, "./x": … }), or null when it is a target or conditions. */
+function subpathMapOf(exports: ExportsValue): Record<string, ExportsValue> | null {
+  if (typeof exports === 'string' || exports === null || Array.isArray(exports)) return null;
+  return Object.keys(exports).some((key) => key.startsWith('.')) ? exports : null;
 }
 
 /** Node's PATTERN_KEY_COMPARE: positive when `b` should win over `a`. */
@@ -66,7 +77,7 @@ function comparePatternKeys(a: string, b: string): number {
  * resolves), a conditions object (the first key, in order, that applies and
  * resolves), or null (not exported).
  */
-function resolveTarget(target: unknown, match: string, conditions: string[]): string | null {
+function resolveTarget(target: ExportsValue | undefined, match: string, conditions: string[]): string | null {
   if (typeof target === 'string') {
     return target.replaceAll('*', match);
   }
@@ -77,7 +88,7 @@ function resolveTarget(target: unknown, match: string, conditions: string[]): st
     }
     return null;
   }
-  if (typeof target === 'object' && target !== null) {
+  if (target !== null && target !== undefined) {
     for (const [condition, value] of Object.entries(target)) {
       if (condition !== 'default' && !conditions.includes(condition)) continue;
       const resolved = resolveTarget(value, match, conditions);

@@ -1,0 +1,93 @@
+[[tests]]
+name = "a bin that is not a string or an object of strings fails, naming the field"
+throws = "package\\.json: \"bin\""
+
+[tests.input]
+"package.json" = """
+{
+  "name": "bad-bin-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": 5
+}
+"""
+"src/index.ts" = """
+export const a = 1;
+"""
+
+[[tests]]
+name = "files that is not a list fails, naming the field"
+throws = "package\\.json: \"files\""
+
+[tests.input]
+"package.json" = """
+{
+  "name": "bad-files-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "files": "assets"
+}
+"""
+"src/index.ts" = """
+export const a = 1;
+"""
+
+[[tests]]
+name = "a dependency range that is not a string fails, naming the field"
+throws = "package\\.json: \"dependencies"
+
+[tests.input]
+"package.json" = """
+{
+  "name": "bad-dependencies-test",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": { "leftpad": 1 }
+}
+"""
+"src/index.ts" = """
+export const a = 1;
+"""
+
+[[tests]]
+name = "unknown fields are kept, in the source's order, around the rewritten ones"
+
+[tests.input]
+"package.json" = """
+{
+  "license": "MIT",
+  "name": "key-order-test",
+  "customField": { "nested": [1, true, null] },
+  "main": "src/index.ts",
+  "version": "1.0.0",
+  "type": "module"
+}
+"""
+"src/index.ts" = """
+export const a = 1;
+"""
+
+[tests.output]
+"package.json" = """
+{
+  "license": "MIT",
+  "name": "key-order-test",
+  "customField": {
+    "nested": [
+      1,
+      true,
+      null
+    ]
+  },
+  "main": "src/index.ts.js",
+  "version": "1.0.0",
+  "type": "module",
+  "types": "src/index.ts.d.ts"
+}
+"""
+"src/index.ts.js" = """
+export const a = 1;
+"""

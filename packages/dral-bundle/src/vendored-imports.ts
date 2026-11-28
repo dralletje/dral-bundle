@@ -25,7 +25,7 @@ function splitSpecifier(specifier: string): { name: string; subpath: string } {
  * the published package.
  */
 export function vendoredImports(outputFolder: string, vendored: WorkspaceMember[]): MapSpecifier {
-  const byName = new Map(vendored.map((member) => [member.packageJson.name as string, member]));
+  const byName = new Map(vendored.map((member) => [member.name, member]));
 
   return (specifier, fromFile) => {
     if (specifier.startsWith('node:')) return undefined;

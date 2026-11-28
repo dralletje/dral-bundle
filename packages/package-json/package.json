@@ -1,0 +1,25 @@
+{
+  "name": "package-json",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p src/tsconfig.json && tsc -p test/tsconfig.json",
+    "test": "node --test 'test/**/*.test.ts'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "valibot": "^1.5.0"
+  },
+  "devDependencies": {
+    "@dral/tsconfig": "^1.9.0",
+    "@tsconfig/node26": "^26.0.2",
+    "@types/node": "^26.6.11",
+    "prettier": "^3.5.3",
+    "typescript": "^7.0.2"
+  }
+}

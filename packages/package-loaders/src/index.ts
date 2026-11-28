@@ -17,21 +17,17 @@ export { loaderFlagsIn } from './scripts.ts';
  * a script, and require / experimental-loader in node.config.json (not
  * supported yet). NODE_OPTIONS is not read; see loaderFlagsIn.
  */
-export async function packageImports(packageDir: string, packageJson: any): Promise<string[]> {
+export async function packageImports(packageDir: string, packageJson: { scripts?: Record<string, string> }): Promise<string[]> {
   const imports = new Set<string>(await nodeConfigImports(packageDir));
 
-  const scripts = packageJson.scripts;
-  if (scripts && typeof scripts === 'object') {
-    for (const [name, command] of Object.entries(scripts)) {
-      if (typeof command !== 'string') continue;
-      const loaders = scriptLoaders(command);
-      if (loaders.other.length > 0) {
-        throw new Error(
-          `package.json script "${name}" has ${loaders.other.join(', ')}: only --import loaders are supported yet`,
-        );
-      }
-      for (const specifier of loaders.imports) imports.add(specifier);
+  for (const [name, command] of Object.entries(packageJson.scripts ?? {})) {
+    const loaders = scriptLoaders(command);
+    if (loaders.other.length > 0) {
+      throw new Error(
+        `package.json script "${name}" has ${loaders.other.join(', ')}: only --import loaders are supported yet`,
+      );
     }
+    for (const specifier of loaders.imports) imports.add(specifier);
   }
 
   return [...imports];

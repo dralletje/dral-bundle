@@ -34,6 +34,7 @@
     "typecheck": "tsc -p src/tsconfig.json && tsc -p tests/tsconfig.json"
   },
   "dependencies": {
+    "package-json": "workspace:*",
     "@dral/build": "workspace:*",
     "package-exports": "workspace:*",
     "workspace-plan": "workspace:*",

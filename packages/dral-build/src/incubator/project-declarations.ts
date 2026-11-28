@@ -12,21 +12,28 @@
  */
 
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { basename, dirname, join, relative } from "node:path";
 import { access, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import * as v from "valibot";
 
 const execFileAsync = promisify(execFile);
+
+/** The part of a package.json that says where the tsc of a package is. */
+const binSchema = v.looseObject({
+  bin: v.optional(v.union([v.string(), v.record(v.string(), v.string())])),
+});
 
 /** The tsc script of the typescript package whose package.json is at this URL. */
 async function tscOf(packageJsonUrl: string): Promise<string> {
   const packageJsonPath = fileURLToPath(packageJsonUrl);
-  const packageJson = JSON.parse(await readFile(packageJsonPath, "utf-8"));
-  const bin = typeof packageJson.bin === "string" ? packageJson.bin : packageJson.bin?.tsc;
-  if (typeof bin !== "string") {
+  const parsed: unknown = JSON.parse(await readFile(packageJsonPath, "utf-8"));
+  const result = v.safeParse(binSchema, parsed);
+  const field = result.success ? result.output.bin : undefined;
+  const bin = typeof field === "string" ? field : field?.tsc;
+  if (bin === undefined) {
     throw new Error(`${packageJsonPath} has no tsc in "bin"`);
   }
   return join(dirname(packageJsonPath), bin);
@@ -91,13 +98,14 @@ interface Diagnostic {
 function parseDiagnostics(output: string): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   for (const line of output.split("\n")) {
-    const located = line.match(/^(?<file>.+?)\(\d+,\d+\): (?:error|warning) TS\d+: /);
-    if (located) {
-      diagnostics.push({ file: located.groups!.file!, text: line });
+    const file = line.match(/^(?<file>.+?)\(\d+,\d+\): (?:error|warning) TS\d+: /)?.groups?.file;
+    const last = diagnostics.at(-1);
+    if (file !== undefined) {
+      diagnostics.push({ file, text: line });
     } else if (/^(?:error|warning) TS\d+: /.test(line)) {
       diagnostics.push({ file: null, text: line });
-    } else if (line.trim() !== "" && diagnostics.length > 0) {
-      diagnostics.at(-1)!.text += `\n${line}`;
+    } else if (line.trim() !== "" && last !== undefined) {
+      last.text += `\n${line}`;
     }
   }
   return diagnostics;
@@ -147,7 +155,7 @@ async function emitDeclarationsFor(
   files: string[],
 ): Promise<void> {
   const configDir = tsconfig === null ? packageDir : dirname(tsconfig);
-  const generated = join(configDir, `tsconfig.dral-build-${randomUUID()}.json`);
+  const generated = join(configDir, `tsconfig.dral-build-${crypto.randomUUID()}.json`);
   const config = {
     extends: tsconfig === null ? defaultTsconfig() : `./${basename(tsconfig)}`,
     files: files.map((file) => relative(configDir, join(packageDir, file))),

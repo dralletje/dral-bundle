@@ -10,6 +10,7 @@ import remapping from '@jridgewell/remapping';
 import { stripTypes, TypeScriptSyntaxError } from 'strip-types';
 import { resolveSpecifier, checkReachedFile } from './reach.ts';
 import { outputNameFor, isCodeFile, isCommonJsFile } from './output-names.ts';
+import type { PackageJson } from 'package-json';
 import type { Loading } from './loading.ts';
 import type { MapSpecifier } from './index.ts';
 
@@ -35,7 +36,7 @@ export function outputOf(item: Item): string {
 export interface CompileContext {
   packageDir: string;
   outDir: string;
-  packageJson: any;
+  packageJson: PackageJson;
   loading: Loading;
   mapSpecifier: MapSpecifier;
 }
