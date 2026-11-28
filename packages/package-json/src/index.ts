@@ -98,6 +98,7 @@ export function parsePackageJson(text: string, path: string): PackageJson {
   } catch (error) {
     throw new Error(
       `${path}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
     );
   }
   // Return the parsed JSON itself: the schema's output reorders the keys

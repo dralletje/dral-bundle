@@ -130,9 +130,7 @@ export function transformJsx(code: string, filename: string, options: TransformO
         children.push(child);
       }
     }
-    children.forEach((child, index) => {
-      if (index > 0) s.appendRight(child.start, ", ");
-    });
+    for (const child of children.slice(1)) s.appendRight(child.start, ", ");
 
     const callee = classic ? name("createElement") : children.length > 1 ? name("jsxs") : name("jsx");
 
@@ -291,11 +289,11 @@ function attributeString(literal: StringLiteral): string {
 function cleanText(raw: string): string | null {
   const lines = raw.split(/\r\n|\n|\r/);
   let lastNonEmpty = 0;
-  lines.forEach((line, index) => {
+  for (const [index, line] of lines.entries()) {
     if (/[^ \t]/.test(line)) lastNonEmpty = index;
-  });
+  }
   let out = "";
-  lines.forEach((line, index) => {
+  for (const [index, line] of lines.entries()) {
     let trimmed = line;
     if (index !== 0) trimmed = trimmed.replace(/^[ \t]+/, "");
     if (index !== lines.length - 1) trimmed = trimmed.replace(/[ \t]+$/, "");
@@ -303,6 +301,6 @@ function cleanText(raw: string): string | null {
       if (index !== lastNonEmpty) trimmed += " ";
       out += trimmed;
     }
-  });
+  }
   return out === "" ? null : decodeEntities(out);
 }

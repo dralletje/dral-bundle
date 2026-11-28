@@ -29,7 +29,7 @@ export async function handleBinFiles(packageJson: PackageJson, outDir: string): 
       
       // Ensure shebang is present; preserve existing one as-is
       const lines = content.split('\n');
-      if (!lines[0] || !lines[0].startsWith('#!')) {
+      if (!lines[0]?.startsWith('#!')) {
         // Add shebang only if there isn't one already
         lines.unshift('#!/usr/bin/env node');
         content = lines.join('\n');
@@ -38,7 +38,7 @@ export async function handleBinFiles(packageJson: PackageJson, outDir: string): 
       
       // Set executable permissions (755)
       await chmod(fullPath, 0o755);
-    } catch (error) {
+    } catch {
       // Silently skip if file doesn't exist or can't be processed
       // (it might not have been compiled if it was a non-compilable format)
     }

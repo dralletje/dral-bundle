@@ -80,6 +80,7 @@ export async function bundle(options: BundleOptions): Promise<BundleSummary> {
         `Failed to compile private workspace dependency "${member.name}" from ${member.dir}: ${
           error instanceof Error ? error.message : String(error)
         }`,
+        { cause: error },
       );
     }
 

@@ -8,36 +8,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * A source path as the file the build writes for it (hello.ts to
- * hello.ts.js, …). A .d.ts is shipped as it is.
- */
-function rewritePath(path: string): string {
-  return outputNameFor(path);
-}
-
-/**
- * The declaration file the build writes for a source path (hello.ts:
- * hello.ts.d.ts, x.mjs: x.d.mts). A .d.ts stays as it is.
- */
-function rewritePathToDts(path: string): string {
-  return declarationNameFor(path);
-}
-
-/**
- * TypeScript and JavaScript sources get a generated .d.ts, so only they get
- * a "types" condition. A .json or .css export is left without one.
- */
-function isTypeScriptSource(path: string): boolean {
-  return isCodeFile(path);
-}
-
-/**
  * Deep walk an object and rewrite any string values ending in .ts/.tsx to .js
  * Also adds "types" conditions to subpath exports
  */
 function deepRewriteExports(obj: unknown): unknown {
   if (typeof obj === 'string') {
-    return rewritePath(obj);
+    return outputNameFor(obj);
   }
 
   if (Array.isArray(obj)) {
@@ -53,11 +29,12 @@ function deepRewriteExports(obj: unknown): unknown {
       // Recurse into each subpath, converting string values to condition objects
       const result: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(obj)) {
-        if (typeof value === 'string' && isTypeScriptSource(value)) {
+        // Only code files get a generated .d.ts: a .json or .css export gets no "types"
+        if (typeof value === 'string' && isCodeFile(value)) {
           // Convert string subpath to object with types + default
           result[key] = {
-            types: rewritePathToDts(value),
-            default: rewritePath(value),
+            types: declarationNameFor(value),
+            default: outputNameFor(value),
           };
         } else if (typeof value === 'string') {
           result[key] = value;
@@ -74,17 +51,17 @@ function deepRewriteExports(obj: unknown): unknown {
       // Derive the types path from the first TypeScript source among the conditions
       if (!('types' in obj)) {
         const firstTypeScriptSource = Object.values(obj).find(
-          (v): v is string => typeof v === 'string' && isTypeScriptSource(v),
+          (v): v is string => typeof v === 'string' && isCodeFile(v),
         );
         if (firstTypeScriptSource) {
-          result.types = rewritePathToDts(firstTypeScriptSource);
+          result.types = declarationNameFor(firstTypeScriptSource);
         }
       }
 
       for (const [key, value] of Object.entries(obj)) {
         if (key === 'types') {
           // Rewrite existing types to .d.ts
-          result.types = typeof value === 'string' ? rewritePathToDts(value) : deepRewriteExports(value);
+          result.types = typeof value === 'string' ? declarationNameFor(value) : deepRewriteExports(value);
         } else {
           result[key] = deepRewriteExports(value);
         }
@@ -116,37 +93,37 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
   // Copy all fields except those we're transforming
   for (const [key, value] of Object.entries(packageJson)) {
     if (key === 'main') {
-      outputPackageJson[key] = rewritePath(String(value));
+      outputPackageJson[key] = outputNameFor(String(value));
     } else if (key === 'module') {
-      outputPackageJson[key] = rewritePath(String(value));
+      outputPackageJson[key] = outputNameFor(String(value));
     } else if (key === 'types') {
       // Rewrite types from .ts/.tsx to .d.ts
       const typesPath = String(value);
       if (typesPath.endsWith('.ts') || typesPath.endsWith('.tsx')) {
-        outputPackageJson[key] = rewritePathToDts(typesPath);
+        outputPackageJson[key] = declarationNameFor(typesPath);
       } else {
         outputPackageJson[key] = value;
       }
     } else if (key === 'bin') {
       // Rewrite all bin values
       if (typeof value === 'string') {
-        outputPackageJson[key] = rewritePath(value);
+        outputPackageJson[key] = outputNameFor(value);
       } else if (isRecord(value)) {
         const bin: Record<string, string> = {};
         for (const [binName, binPath] of Object.entries(value)) {
-          bin[binName] = rewritePath(String(binPath));
+          bin[binName] = outputNameFor(String(binPath));
         }
         outputPackageJson[key] = bin;
       }
     } else if (key === 'exports') {
-      if (typeof value === 'string' && !isTypeScriptSource(value)) {
+      if (typeof value === 'string' && !isCodeFile(value)) {
         outputPackageJson[key] = value;
       } else if (typeof value === 'string') {
         // Convert string exports to object with types
         outputPackageJson[key] = {
           '.': {
-            types: rewritePathToDts(value),
-            default: rewritePath(value),
+            types: declarationNameFor(value),
+            default: outputNameFor(value),
           },
         };
       } else {
@@ -159,7 +136,7 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
         const result: Record<string, unknown> = {};
         for (const [importKey, importValue] of Object.entries(value)) {
           if (typeof importValue === 'string') {
-            result[importKey] = rewritePath(importValue);
+            result[importKey] = outputNameFor(importValue);
           } else if (isRecord(importValue)) {
             // Handle conditional imports like { "node": "./src/utils.ts", "default": "./src/utils.ts" }
             result[importKey] = deepRewriteExports(importValue);
@@ -189,8 +166,8 @@ export async function rewritePackageJson(packageDir: string, outDir: string): Pr
 
   // If there's a main field but no types field, point types at main's declarations
   const main = packageJson.main;
-  if (typeof main === 'string' && !outputPackageJson.types && isTypeScriptSource(main)) {
-    outputPackageJson.types = rewritePathToDts(main);
+  if (typeof main === 'string' && !outputPackageJson.types && isCodeFile(main)) {
+    outputPackageJson.types = declarationNameFor(main);
   }
 
   const outputPath = join(outDir, 'package.json');

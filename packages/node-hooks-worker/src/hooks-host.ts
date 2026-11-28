@@ -22,6 +22,8 @@ export interface HooksWorker {
   resolve(specifier: string, parentURL: string | undefined, attributes: Record<string, string>): Promise<ResolveAnswer>
   load(url: string, attributes: Record<string, string>): Promise<LoadAnswer>
   close(): Promise<void>
+  /** The same as close(), for `await using`. */
+  [Symbol.asyncDispose](): Promise<void>
 }
 
 /** A request waiting for its answer. */
@@ -52,36 +54,36 @@ export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> 
     pending.clear()
   }
 
-  await new Promise<void>((resolve, reject) => {
-    worker.on("message", (message: unknown) => {
-      const parsed = v.safeParse(WorkerMessageSchema, message)
-      if (!parsed.success) {
-        failAll(new Error(`Invalid message from the hooks worker: ${v.summarize(parsed.issues)}`))
-        return
-      }
-      if ("ready" in parsed.output) {
-        resolve()
-        return
-      }
-      const request = pending.get(parsed.output.id)
-      if (request === undefined) return
-      pending.delete(parsed.output.id)
-      if (pending.size === 0) worker.unref()
-      if (!request.accept(message)) {
-        failAll(new Error(`Invalid answer from the hooks worker to request ${parsed.output.id}`))
-      }
-    })
-    worker.on("error", (thrown: unknown) => {
-      const error = thrown instanceof Error ? thrown : new Error(String(thrown))
-      failAll(error)
-      reject(error)
-    })
-    worker.on("exit", (code) => {
-      const error = new Error(`Hooks worker exited with code ${code}`)
-      failAll(error)
-      reject(error)
-    })
+  const ready = Promise.withResolvers<void>()
+  worker.on("message", (message: unknown) => {
+    const parsed = v.safeParse(WorkerMessageSchema, message)
+    if (!parsed.success) {
+      failAll(new Error(`Invalid message from the hooks worker: ${v.summarize(parsed.issues)}`))
+      return
+    }
+    if ("ready" in parsed.output) {
+      ready.resolve()
+      return
+    }
+    const request = pending.get(parsed.output.id)
+    if (request === undefined) return
+    pending.delete(parsed.output.id)
+    if (pending.size === 0) worker.unref()
+    if (!request.accept(message)) {
+      failAll(new Error(`Invalid answer from the hooks worker to request ${parsed.output.id}`))
+    }
   })
+  worker.on("error", (thrown: unknown) => {
+    const error = thrown instanceof Error ? thrown : new Error(String(thrown))
+    failAll(error)
+    ready.reject(error)
+  })
+  worker.on("exit", (code) => {
+    const error = new Error(`Hooks worker exited with code ${code}`)
+    failAll(error)
+    ready.reject(error)
+  })
+  await ready.promise
 
   // A build that never closes the worker can still exit: the worker only
   // keeps the process alive while a request waits for its answer
@@ -90,26 +92,29 @@ export async function startHooksWorker(setup: HooksSetup): Promise<HooksWorker> 
   const ask = <Answer>(request: Request, schema: v.GenericSchema<unknown, Answer>, failed: (error: string) => Answer): Promise<Answer> => {
     if (failure) return Promise.resolve(failed(failure.message))
     const id = nextId++
-    return new Promise((settle) => {
-      if (pending.size === 0) worker.ref()
-      pending.set(id, {
-        accept(message) {
-          const answer = v.safeParse(schema, message)
-          if (answer.success) settle(answer.output)
-          return answer.success
-        },
-        fail: (error) => settle(failed(error.message)),
-      })
-      worker.postMessage({ id, ...request })
+    const answer = Promise.withResolvers<Answer>()
+    if (pending.size === 0) worker.ref()
+    pending.set(id, {
+      accept(message) {
+        const parsed = v.safeParse(schema, message)
+        if (parsed.success) answer.resolve(parsed.output)
+        return parsed.success
+      },
+      fail: (error) => answer.resolve(failed(error.message)),
     })
+    worker.postMessage({ id, ...request })
+    return answer.promise
+  }
+
+  const close = async () => {
+    await worker.terminate()
   }
 
   return {
     resolve: (specifier, parentURL, attributes) =>
       ask({ type: "resolve", specifier, parentURL, attributes }, ResolveAnswerSchema, failedAnswer),
     load: (url, attributes) => ask({ type: "load", url, attributes }, LoadAnswerSchema, failedAnswer),
-    close: async () => {
-      await worker.terminate()
-    },
+    close,
+    [Symbol.asyncDispose]: close,
   }
 }

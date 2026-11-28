@@ -178,22 +178,28 @@ async function emitDeclarationsFor(
 
   let output = "";
   let failure: unknown = null;
-  try {
-    await writeFile(generated, JSON.stringify(config, null, 2), "utf-8");
-    const result = await execFileAsync(process.execPath, [tscPath, "-p", generated, "--pretty", "false"], {
-      cwd: packageDir,
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    output = result.stdout;
-  } catch (error) {
-    // tsc exits non-zero for type errors too; its diagnostics are on stdout
-    failure = error;
-    output =
-      typeof error === "object" && error != null && "stdout" in error
-        ? String(error.stdout)
-        : "";
-  } finally {
-    await rm(generated, { force: true });
+  {
+    // The temporary config goes when tsc is done, written or not
+    await using _generatedConfig = {
+      async [Symbol.asyncDispose]() {
+        await rm(generated, { force: true });
+      },
+    };
+    try {
+      await writeFile(generated, JSON.stringify(config, null, 2), "utf-8");
+      const result = await execFileAsync(process.execPath, [tscPath, "-p", generated, "--pretty", "false"], {
+        cwd: packageDir,
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      output = result.stdout;
+    } catch (error) {
+      // tsc exits non-zero for type errors too; its diagnostics are on stdout
+      failure = error;
+      output =
+        typeof error === "object" && error != null && "stdout" in error
+          ? String(error.stdout)
+          : "";
+    }
   }
 
   const diagnostics = parseDiagnostics(output);
@@ -208,7 +214,7 @@ async function emitDeclarationsFor(
   if (failure != null && diagnostics.length === 0) {
     // tsc failed without saying why in diagnostics (crashed, could not start)
     const message = failure instanceof Error ? failure.message : String(failure);
-    throw new Error(`tsc failed for ${tsconfigName}: ${message}`);
+    throw new Error(`tsc failed for ${tsconfigName}: ${message}`, { cause: failure });
   }
   if (diagnostics.length > 0) {
     console.warn(

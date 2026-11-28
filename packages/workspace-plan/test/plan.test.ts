@@ -229,4 +229,66 @@ describe('planWorkspace', () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  it('leaves out a package excluded with a "!" pattern, and what is under it', async () => {
+    const root = await workspace({
+      'pnpm-workspace.yaml': 'packages:\n  - "packages/**"\n  - "!packages/excluded"\n',
+      'packages/app/package.json': { name: 'app', dependencies: { lib: 'workspace:*', excluded: 'workspace:*' } },
+      'packages/lib/package.json': { name: 'lib', private: true },
+      'packages/excluded/package.json': { name: 'excluded', private: true },
+      'packages/excluded/nested/package.json': { name: 'nested', private: true },
+    });
+    try {
+      await assert.rejects(
+        planWorkspace(join(root, 'packages/app')),
+        (error) => {
+          assert.ok(error instanceof Error);
+          assert.match(error.message, /Workspace dependency "excluded" referenced in package\.json but not found in workspace members/);
+          assert.match(error.message, /Available members: (app, lib|lib, app)$/);
+          return true;
+        },
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('leaves out packages matched by a "!" glob pattern', async () => {
+    const root = await workspace({
+      'pnpm-workspace.yaml': 'packages:\n  - "packages/**"\n  - "!**/test/**"\n',
+      'packages/app/package.json': { name: 'app', dependencies: { lib: 'workspace:*' } },
+      'packages/lib/package.json': { name: 'lib', private: true },
+      'packages/test/package.json': { name: 'top-fixture', private: true },
+      'packages/lib/test/fixture/package.json': { name: 'deep-fixture', private: true },
+    });
+    try {
+      const plan = await planWorkspace(join(root, 'packages/app'));
+      assert.equal(plan.kind, 'workspace');
+      if (plan.kind !== 'workspace') return;
+      assert.deepEqual(plan.vendored.map((member) => member.name), ['lib']);
+
+      const withFixture = join(root, 'packages/other');
+      await mkdir(withFixture);
+      await writeFile(join(withFixture, 'package.json'), JSON.stringify({ name: 'other', dependencies: { 'deep-fixture': 'workspace:*' } }));
+      await assert.rejects(planWorkspace(withFixture), /Workspace dependency "deep-fixture" referenced in package\.json but not found/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('never takes a package under node_modules as a member', async () => {
+    const root = await workspace({
+      'pnpm-workspace.yaml': 'packages:\n  - "packages/**"\n',
+      'packages/app/package.json': { name: 'app', dependencies: { installed: 'workspace:*' } },
+      'packages/app/node_modules/installed/package.json': { name: 'installed', private: true },
+    });
+    try {
+      await assert.rejects(
+        planWorkspace(join(root, 'packages/app')),
+        /Workspace dependency "installed" referenced in package\.json but not found in workspace members\. Available members: app$/,
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

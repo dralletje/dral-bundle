@@ -81,19 +81,20 @@ async function compilePackage(packageDir: string, outDir: string, mapSpecifier: 
   // The package's --import loaders (node.config.json, then scripts): files
   // load through them as Node would load them. Without any, from disk.
   const loaderSpecifiers = await packageImports(packageDir, packageJson);
-  const loading = loaderSpecifiers.length > 0 ? await hooksLoading(packageDir, loaderSpecifiers) : plainLoading(packageDir);
-  const context: CompileContext = { packageDir, outDir, packageJson, loading, mapSpecifier };
-
-  // Write what the entry points reach: each written item reports the items
-  // its code references (imports, import.meta.resolve, new URL), written next
-  const entries = await entryPoints(packageDir, packageJson);
-  for (const entry of entries) {
-    await checkReachedFile(packageDir, entry.path, `${entry.from} points at`);
-  }
   // By output path: one file is written once, whoever reaches it
   const written = new Map<string, Item>();
-  let next: Item[] = entries.map((entry) => isCodeFile(entry.path) ? { kind: 'code', path: entry.path } : { kind: 'asset', path: entry.path });
-  try {
+  {
+    // The loaders' workers close when the compile is done, before declarations
+    await using loading = loaderSpecifiers.length > 0 ? await hooksLoading(packageDir, loaderSpecifiers) : plainLoading(packageDir);
+    const context: CompileContext = { packageDir, outDir, packageJson, loading, mapSpecifier };
+
+    // Write what the entry points reach: each written item reports the items
+    // its code references (imports, import.meta.resolve, new URL), written next
+    const entries = await entryPoints(packageDir, packageJson);
+    for (const entry of entries) {
+      await checkReachedFile(packageDir, entry.path, `${entry.from} points at`);
+    }
+    let next: Item[] = entries.map((entry) => isCodeFile(entry.path) ? { kind: 'code', path: entry.path } : { kind: 'asset', path: entry.path });
     while (next.length > 0) {
       const wave = new Map<string, Item>();
       for (const item of next) {
@@ -112,8 +113,6 @@ async function compilePackage(packageDir: string, outDir: string, mapSpecifier: 
         return earlier === undefined || earlier.path !== item.path || earlier.kind !== item.kind;
       });
     }
-  } finally {
-    await loading.close();
   }
 
   // The package's own files the build wrote, compiled or copied

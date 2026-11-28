@@ -16,7 +16,7 @@ npx @dral/bundle            # bundle the package in . into ./out
 npx @dral/bundle path/to/package --out dist
 ```
 
-Needs Node 24 or newer, and a pnpm workspace.
+Needs Node 26 or newer, and a pnpm workspace.
 
 ## Rules
 

@@ -31,6 +31,8 @@ export interface Loading {
    */
   resolve(specifier: string, fromFile: string, attributes: Record<string, string>): Promise<{ target: string | null; attributes: Record<string, string> }>;
   close(): Promise<void>;
+  /** The same as close(), for `await using`. */
+  [Symbol.asyncDispose](): Promise<void>;
 }
 
 /** Without loaders: the file from disk, Node's format for its extension. */
@@ -55,6 +57,7 @@ export function plainLoading(packageDir: string): Loading {
       return { target: null, attributes };
     },
     async close() {},
+    async [Symbol.asyncDispose]() {},
   };
 }
 
@@ -122,6 +125,9 @@ export async function hooksLoading(packageDir: string, specifiers: string[]): Pr
     },
     async close() {
       await Promise.all([hooked.close(), plain.close()]);
+    },
+    async [Symbol.asyncDispose]() {
+      await Promise.all([hooked[Symbol.asyncDispose](), plain[Symbol.asyncDispose]()]);
     },
   };
 }

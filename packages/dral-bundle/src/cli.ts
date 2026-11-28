@@ -17,28 +17,24 @@ Options:
   --help        show this help
   --version     show the version`;
 
-async function main() {
-  try {
-    const { values, positionals } = parseArgs({
-      allowPositionals: true,
-      options: {
-        out: { type: 'string' },
-        help: { type: 'boolean' },
-        version: { type: 'boolean' },
-      },
-    });
+try {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      out: { type: 'string' },
+      help: { type: 'boolean' },
+      version: { type: 'boolean' },
+    },
+  });
 
-    if (values.help) {
-      console.log(help);
-      process.exit(0);
-    }
-    if (values.version) {
-      // ../package.json from src/cli.ts, in the repo and in the published package alike
-      const packageJsonUrl = new URL('../package.json', import.meta.url);
-      const packageJson = parsePackageJson(readFileSync(packageJsonUrl, 'utf-8'), fileURLToPath(packageJsonUrl));
-      console.log(packageJson.version);
-      process.exit(0);
-    }
+  if (values.help) {
+    console.log(help);
+  } else if (values.version) {
+    // ../package.json from src/cli.ts, in the repo and in the published package alike
+    const packageJsonUrl = new URL('../package.json', import.meta.url);
+    const packageJson = parsePackageJson(readFileSync(packageJsonUrl, 'utf-8'), fileURLToPath(packageJsonUrl));
+    console.log(packageJson.version);
+  } else {
     if (positionals.length > 1) {
       throw new Error(`Expected one package folder, got ${positionals.length}: ${positionals.join(' ')}`);
     }
@@ -46,6 +42,8 @@ async function main() {
     const absolutePackageDir = resolve(positionals[0] ?? '.');
     const absoluteOutDir = values.out ? resolve(values.out) : resolve(absolutePackageDir, 'out');
 
+    // dral-build's hooks workers are unref'd while idle, so nothing keeps
+    // the process alive once the bundle is done: no process.exit() needed
     const summary = await bundle({
       packageDir: absolutePackageDir,
       outDir: absoluteOutDir,
@@ -55,11 +53,8 @@ async function main() {
     console.log(`  Files compiled: ${summary.filesCompiled}`);
     console.log(`  Vendored packages: ${summary.vendoredPackages.length > 0 ? summary.vendoredPackages.join(', ') : '(none)'}`);
     console.log(`  Output directory: ${summary.outDir}`);
-    process.exit(0);
-  } catch (error) {
-    console.error('✗ Bundle failed:', error instanceof Error ? error.message : String(error));
-    process.exit(1);
   }
+} catch (error) {
+  console.error('✗ Bundle failed:', error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
 }
-
-main();

@@ -32,7 +32,9 @@ export async function nodeConfigImports(packageDir: string): Promise<string[]> {
   try {
     config = JSON.parse(content);
   } catch (error) {
-    throw new Error(`node.config.json is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`node.config.json is not valid JSON: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    });
   }
 
   if (!isRecord(config)) {

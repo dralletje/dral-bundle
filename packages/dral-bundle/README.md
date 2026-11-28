@@ -10,7 +10,7 @@ The output is what Node itself would run: your TypeScript with its types strippe
 npx @dral/bundle [dir] [--out dir]    # dir defaults to ., --out to <dir>/out
 ```
 
-Also `--help` and `--version`. Needs Node 24 or newer.
+Also `--help` and `--version`. Needs Node 26 or newer.
 
 ```ts
 import { bundle } from '@dral/bundle';

@@ -106,7 +106,7 @@ export async function planWorkspace(packageDir: string): Promise<WorkspacePlan> 
         if (!member) {
           throw new Error(
             `Workspace dependency "${name}" in ${field} of "${listedBy.packageJson.name}" not found in workspace members. ` +
-            `Available members: ${Array.from(members.keys()).join(', ')}`
+            `Available members: ${[...members.keys()].join(', ')}`
           );
         }
         if (member.packageJson.private === true) {

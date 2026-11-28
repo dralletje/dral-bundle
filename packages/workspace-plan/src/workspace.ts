@@ -44,7 +44,8 @@ export function findWorkspaceRoot(startDir: string): string | null {
 
 /**
  * Discover all workspace members by reading pnpm-workspace.yaml
- * and globbing for package directories
+ * and globbing for package directories. Patterns starting with `!` exclude
+ * what they match, and nothing under node_modules is a member, as in pnpm.
  * @param workspaceRoot - The workspace root directory
  * @returns Map from package name to WorkspaceMember
  */
@@ -53,7 +54,6 @@ export async function discoverWorkspaceMembers(
 ): Promise<Map<string, WorkspaceMember>> {
   const workspaceYamlPath = join(workspaceRoot, 'pnpm-workspace.yaml');
 
-  // Read and parse pnpm-workspace.yaml
   let workspaceConfig: unknown;
   try {
     const yamlContent = readFileSync(workspaceYamlPath, 'utf-8');
@@ -62,7 +62,8 @@ export async function discoverWorkspaceMembers(
     throw new Error(
       `Failed to read or parse pnpm-workspace.yaml at ${workspaceYamlPath}: ${
         error instanceof Error ? error.message : String(error)
-      }`
+      }`,
+      { cause: error }
     );
   }
 
@@ -74,47 +75,58 @@ export async function discoverWorkspaceMembers(
     );
   }
 
+  const includes: string[] = [];
+  const excludes: string[] = [];
+  for (const pattern of config.output.packages) {
+    if (pattern.startsWith('!')) {
+      excludes.push(pattern.slice(1));
+    } else {
+      includes.push(pattern);
+    }
+  }
+  // glob's ignore pattern `dir` drops only dir itself, `dir/**` drops dir and
+  // everything under it: an excluded directory takes its subdirectories along.
+  const ignore = [
+    '**/node_modules/**',
+    ...excludes.flatMap((pattern) => (pattern.endsWith('/**') ? [pattern] : [pattern, `${pattern}/**`])),
+  ];
+
   const members = new Map<string, WorkspaceMember>();
-  const patterns = config.output.packages;
+  try {
+    const matchedDirs = await glob(includes, {
+      cwd: workspaceRoot,
+      absolute: false,
+      ignore,
+    });
 
-  // Process each glob pattern
-  for (const pattern of patterns) {
-    try {
-      const matchedDirs = await glob(pattern, {
-        cwd: workspaceRoot,
-        absolute: false,
-      });
+    for (const relativeDir of matchedDirs) {
+      const absoluteDir = join(workspaceRoot, relativeDir);
 
-      // Process each matched directory
-      for (const relativeDir of matchedDirs) {
-        const absoluteDir = join(workspaceRoot, relativeDir);
+      try {
+        const packageJson = await readPackageJson(absoluteDir);
 
-        // Try to read package.json
-        try {
-          const packageJson = await readPackageJson(absoluteDir);
-
-          // Skip if no name field
-          if (!packageJson.name) {
-            continue;
-          }
-
-          members.set(packageJson.name, {
-            dir: absoluteDir,
-            name: packageJson.name,
-            packageJson,
-          });
-        } catch (error) {
-          // Skip directories without valid package.json
+        // A package without a name is not a member
+        if (!packageJson.name) {
           continue;
         }
+
+        members.set(packageJson.name, {
+          dir: absoluteDir,
+          name: packageJson.name,
+          packageJson,
+        });
+      } catch {
+        // Skip directories without valid package.json
+        continue;
       }
-    } catch (error) {
-      throw new Error(
-        `Failed to glob pattern "${pattern}" in workspace root ${workspaceRoot}: ${
-          error instanceof Error ? error.message : String(error)
-        }`
-      );
     }
+  } catch (error) {
+    throw new Error(
+      `Failed to glob pattern "${includes.join('", "')}" in workspace root ${workspaceRoot}: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      { cause: error }
+    );
   }
 
   return members;

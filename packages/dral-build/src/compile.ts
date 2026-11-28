@@ -119,12 +119,13 @@ function takeInlineMap(source: string, path: string): { source: string; map: Inl
   const match = source.match(/\n?\/\/# sourceMappingURL=data:application\/json;(?:charset=utf-8;)?base64,([A-Za-z0-9+/=]+)\s*$/);
   if (match === null) return { source, map: null };
   const [, base64 = ''] = match;
-  const invalid = (details: string) => new Error(`${path}: the loader's inline source map is not valid: ${details}`);
+  const invalid = (details: string, options?: ErrorOptions) =>
+    new Error(`${path}: the loader's inline source map is not valid: ${details}`, options);
   let json: unknown;
   try {
     json = JSON.parse(new TextDecoder().decode(Uint8Array.fromBase64(base64)));
   } catch (error) {
-    throw invalid(error instanceof Error ? error.message : String(error));
+    throw invalid(error instanceof Error ? error.message : String(error), { cause: error });
   }
   const result = v.safeParse(inlineMapSchema, json);
   if (!result.success) throw invalid(v.summarize(result.issues));
@@ -197,7 +198,7 @@ export async function compileItem(item: Item, context: CompileContext): Promise<
       code = stripTypes(original);
     } catch (error) {
       if (!(error instanceof TypeScriptSyntaxError)) throw error;
-      throw new Error(`${item.path}: ${error.message} (${error.code}). Node only strips types: a loader can compile this`);
+      throw new Error(`${item.path}: ${error.message} (${error.code}). Node only strips types: a loader can compile this`, { cause: error });
     }
   }
 
