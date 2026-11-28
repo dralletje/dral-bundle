@@ -3,3 +3,5 @@ packages:
   - "package-template"
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - "@dral/tsconfig@1.9.0"
