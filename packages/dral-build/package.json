@@ -2,7 +2,6 @@
   "name": "@dral/build",
   "version": "1.0.0",
   "private": true,
-  "description": "Zero-config tool to compile a TypeScript/TSX package for distribution — strips types, rewrites paths, updates package.json",
   "type": "module",
   "main": "src/index.ts",
   "bin": {
@@ -12,14 +11,6 @@
     "test": "node --test tests/test.ts 'tests/*.test.ts'",
     "typecheck": "tsc -p src/tsconfig.json && tsc -p tests/tsconfig.json"
   },
-  "keywords": [
-    "typescript",
-    "compile",
-    "bundle",
-    "strip-types",
-    "jsx",
-    "tsx"
-  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
