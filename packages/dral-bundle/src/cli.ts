@@ -3,7 +3,9 @@
 import { bundle } from './index.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { parsePackageJson } from 'package-json';
 
 const help = `Usage: dral-bundle [dir] [--out <dir>]
 
@@ -32,7 +34,8 @@ async function main() {
     }
     if (values.version) {
       // ../package.json from src/cli.ts, in the repo and in the published package alike
-      const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8'));
+      const packageJsonUrl = new URL('../package.json', import.meta.url);
+      const packageJson = parsePackageJson(readFileSync(packageJsonUrl, 'utf-8'), fileURLToPath(packageJsonUrl));
       console.log(packageJson.version);
       process.exit(0);
     }

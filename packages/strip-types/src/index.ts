@@ -195,15 +195,14 @@ export function stripTypes(code: string): string {
     }
   };
 
-  /** `{ type A, B }`: a type-only specifier blanked, with its comma when another follows. */
+  /** `{ type A, B }`: a type-only specifier blanked, with the comma after it (a trailing one too). */
   const removeTypeSpecifiers = (specifiers: (ImportDeclarationSpecifier | ExportSpecifier)[]): void => {
-    specifiers.forEach((specifier, index) => {
+    for (const specifier of specifiers) {
       const typeOnly =
         (specifier.type === "ImportSpecifier" && specifier.importKind === "type") ||
         (specifier.type === "ExportSpecifier" && specifier.exportKind === "type");
-      if (!typeOnly) return;
-      blank(specifier.start, index < specifiers.length - 1 ? throughComma(specifier.end) : specifier.end);
-    });
+      if (typeOnly) blank(specifier.start, throughComma(specifier.end));
+    }
   };
 
   /** `x as T`, `x satisfies T`: the keyword and the type. */

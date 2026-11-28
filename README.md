@@ -36,4 +36,4 @@ More detail in the [`@dral/bundle` README](packages/dral-bundle/README.md).
 
 - [`@dral/bundle`](packages/dral-bundle): the CLI, bundles a package with its private workspace dependencies
 - [`@dral/build`](packages/dral-build): compiles one package to `out/`
-- [`package-exports`](packages/package-exports), [`package-loaders`](packages/package-loaders), [`workspace-plan`](packages/workspace-plan), [`jsx-transform`](packages/jsx-transform), [`node-hooks-worker`](packages/node-hooks-worker): the pieces they are built from
+- [`package-exports`](packages/package-exports), [`package-loaders`](packages/package-loaders), [`workspace-plan`](packages/workspace-plan), [`jsx-transform`](packages/jsx-transform), [`node-hooks-worker`](packages/node-hooks-worker), [`strip-types`](packages/strip-types), [`package-json`](packages/package-json): the pieces they are built from

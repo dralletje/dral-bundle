@@ -74,6 +74,7 @@ const SAME_AS_NODE = [
   "x = y satisfies\n T",
   // Imports and exports
   "import { type A, B, type C } from 'a';\nimport { type D } from 'd';\nimport type E from 'e';\nimport type * as ns from 'g';",
+  "import { a, type B, } from 'b';\nimport {\n  c,\n  type D,\n} from 'd';",
   "export { type A, B };\nexport type { A } from 'a';\nexport type * from 'b';\nexport type * as ns from 'c';",
   "let a = b\nexport { type A }\n(c)",
   // Classes

@@ -15,13 +15,6 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { transformJsx } from "jsx-transform";
 
-// Node 26 has Uint8Array.prototype.toBase64; the TypeScript and @types/node in use do not declare it yet
-declare global {
-  interface Uint8Array<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> {
-    toBase64(): string;
-  }
-}
-
 registerHooks({
   load(url, context, nextLoad) {
     if (!url.startsWith("file:")) return nextLoad(url, context);

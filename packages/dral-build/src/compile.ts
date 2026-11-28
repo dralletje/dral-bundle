@@ -1,4 +1,3 @@
-/// <reference lib="esnext.typedarrays" />
 import { mkdir, stat, writeFile, copyFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
