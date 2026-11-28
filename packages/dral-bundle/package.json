@@ -1,6 +1,6 @@
 {
   "name": "@dral/bundle",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Workspace-aware bundler that compiles and vendors workspace dependencies into a single publishable package",
   "keywords": [
     "pnpm",
