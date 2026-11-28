@@ -1,0 +1,7 @@
+{
+  "extends": [
+    "@dral/tsconfig/modern",
+    "@dral/tsconfig/reasonable",
+    "@tsconfig/node26/tsconfig.json"
+  ]
+}

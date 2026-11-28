@@ -133,6 +133,91 @@ describe('planWorkspace', () => {
     }
   });
 
+  it('gives each vendored member its name', async () => {
+    const root = await workspace({
+      'pnpm-workspace.yaml': 'packages:\n  - "packages/*"\n',
+      'packages/app/package.json': { name: 'app', dependencies: { '@scope/lib': 'workspace:*' } },
+      'packages/lib/package.json': { name: '@scope/lib', private: true },
+    });
+    try {
+      const plan = await planWorkspace(join(root, 'packages/app'));
+      assert.equal(plan.kind, 'workspace');
+      if (plan.kind !== 'workspace') return;
+      // `'name' in member` only so this typechecks before WorkspaceMember has `name: string`
+      assert.deepEqual(plan.vendored.map((member) => ('name' in member ? member.name : undefined)), ['@scope/lib']);
+      assert.deepEqual(plan.vendored.map((member) => member.packageJson.name), ['@scope/lib']);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('skips a member whose package.json is invalid, as it skips an unparsable one', async () => {
+    const root = await workspace({
+      'pnpm-workspace.yaml': 'packages:\n  - "packages/*"\n',
+      'packages/app/package.json': { name: 'app', dependencies: { broken: 'workspace:*' } },
+      // A wrong-typed field: not a member
+      'packages/broken/package.json': { name: 'broken', private: true, dependencies: { leftpad: 1 } },
+      // Not JSON: not a member (as today)
+      'packages/garbled/package.json': '{ "name": "garbled",',
+      'packages/fine/package.json': { name: 'fine', private: true },
+    });
+    try {
+      await assert.rejects(
+        planWorkspace(join(root, 'packages/app')),
+        (error) => {
+          assert.ok(error instanceof Error);
+          assert.match(error.message, /Workspace dependency "broken" referenced in package\.json but not found in workspace members/);
+          // The members it lists are the valid ones only
+          assert.match(error.message, /Available members: (app, fine|fine, app)$/);
+          return true;
+        },
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("fails when the package's own package.json has a field of the wrong type, naming the field", async () => {
+    const root = await workspace({
+      'pnpm-workspace.yaml': 'packages:\n  - "packages/*"\n',
+      // Today a string "dependencies" is read as its characters: standalone
+      'packages/app/package.json': { name: 'app', dependencies: 'workspace:*' },
+    });
+    try {
+      await assert.rejects(
+        planWorkspace(join(root, 'packages/app')),
+        (error) => {
+          assert.ok(error instanceof Error);
+          assert.ok(
+            error.message.startsWith(`${join(root, 'packages/app/package.json')}: "dependencies"`),
+            error.message,
+          );
+          return true;
+        },
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('fails on a pnpm-workspace.yaml whose packages are not a list of strings, with the same message as today', async () => {
+    for (const yaml of ['packages: "packages/*"\n', 'packages:\n  - 1\n', 'other: true\n']) {
+      const root = await workspace({
+        'pnpm-workspace.yaml': yaml,
+        'packages/app/package.json': { name: 'app', dependencies: { lib: 'workspace:*' } },
+      });
+      try {
+        await assert.rejects(
+          planWorkspace(join(root, 'packages/app')),
+          /^Error: Invalid pnpm-workspace\.yaml format at .*pnpm-workspace\.yaml\. Expected 'packages' field with array of glob patterns\.$/,
+          yaml,
+        );
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    }
+  });
+
   it('fails on a public workspace dependency without a version', async () => {
     const root = await workspace({
       'pnpm-workspace.yaml': 'packages:\n  - "packages/*"\n',
