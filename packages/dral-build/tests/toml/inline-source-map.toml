@@ -1,0 +1,56 @@
+# A loader's inline source map (base64 JSON after its code) is checked
+# before it is composed into the written map. Its valid case, where the
+# written map composes through it, is in tests/inline-source-map.test.ts:
+# TOML cases leave maps out of the comparison.
+
+[[tests]]
+name = "fails when a loader's inline source map is not JSON"
+throws = '''^src/index\.js: the loader's inline source map is not valid: .+'''
+
+[tests.input]
+"package.json" = """
+{ "name": "inline-map-not-json-test", "version": "1.0.0", "type": "module", "main": "src/index.js" }
+"""
+"node.config.json" = """
+{ "nodeOptions": { "import": "./loaders/bad-map.mjs" } }
+"""
+"loaders/bad-map.mjs" = '''
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (!url.endsWith('/src/index.js')) return nextLoad(url, context);
+    const inline = Buffer.from('not json').toString('base64');
+    const source = readFileSync(new URL(url), 'utf-8') + '//# sourceMappingURL=data:application/json;base64,' + inline + '\n';
+    return { format: 'module', source, shortCircuit: true };
+  },
+});
+'''
+"src/index.js" = "export const a = 1;\n"
+
+[[tests]]
+name = "fails when a loader's inline source map has the wrong shape, naming what is wrong"
+throws = '''^src/index\.js: the loader's inline source map is not valid: [\s\S]*mappings'''
+
+[tests.input]
+"package.json" = """
+{ "name": "inline-map-wrong-shape-test", "version": "1.0.0", "type": "module", "main": "src/index.js" }
+"""
+"node.config.json" = """
+{ "nodeOptions": { "import": "./loaders/bad-map.mjs" } }
+"""
+"loaders/bad-map.mjs" = '''
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (!url.endsWith('/src/index.js')) return nextLoad(url, context);
+    const inline = Buffer.from(JSON.stringify({ version: 3, sources: [url], mappings: 5 })).toString('base64');
+    const source = readFileSync(new URL(url), 'utf-8') + '//# sourceMappingURL=data:application/json;base64,' + inline + '\n';
+    return { format: 'module', source, shortCircuit: true };
+  },
+});
+'''
+"src/index.js" = "export const a = 1;\n"
